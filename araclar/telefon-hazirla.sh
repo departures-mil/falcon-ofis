@@ -44,4 +44,6 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-181.py "$f"; done
 # v1.82: Sham Cash dekontu — her alan, karşı taraf kişi, geç okuma / yeniden okuma ile tamamlama; dekont kutusunda diğer alanlar
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-182.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-182.py "$f"; done
+# v1.82.1: scDocFill güvenliği (yeniden okumada tutar yalnız kuruş farkıysa) + 1.82.0 hasarının onarımı ('repair')
+for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-1821.py "$f"; done
 echo "hazır: $W ($V)"

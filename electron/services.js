@@ -344,8 +344,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
     try { old = JSON.parse(t.sc_doc) || {}; } catch { old = {}; }
     const nd = scKeep(doc && typeof doc === 'object' ? doc : {});
     const late = mode === 'late';
+    const repair = mode === 'repair' && !!(doc && doc._amount_ok); // falcon-1821-guard
     const changed = [];
     const out = Object.assign({}, old);
+    const junkNote = (v) => /^[A-Za-z]{1,3}$/.test(String(v || '').trim());
     const fileTime = (() => { const m = /(20\d{2})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})/.exec(String(old.file_name || '')); return m ? m[4] + ':' + m[5] + ':' + m[6] : ''; })();
     for (const k of SC_KEYS) {
       if (k === 'file_name' || k === 'time_src') continue;
@@ -355,6 +357,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
       if (!take && k === 'time') take = out.time_src === 'file' || (fileTime && out.time === fileTime && nd.time_src !== 'file');
       if (!take && k === 'amount') take = toNum(out.amount) !== toNum(nv) && Math.trunc(toNum(out.amount)) === Math.trunc(toNum(nv)) && /[.,]\d{1,2}$/.test(nv);
       if (!take && late && k !== 'read_by') take = true;
+      if (!take && mode === 'repair' && k === 'note' && junkNote(out.note) && String(nv).trim().length >= 4) take = true;
+      if (!take && repair && k === 'amount' && toNum(nv) > 0 && toNum(out.amount) > 0 && (toNum(nv) / toNum(out.amount) >= 10 || toNum(out.amount) / toNum(nv) >= 10)) take = true;
+      // yeniden okumada kayıttaki tutarla tam sayı kısmı tutmayan okuma dekonta da yazılmaz (yanlış okuma kalıcı olmasın)
+      if (take && k === 'amount' && !late && !repair && Math.trunc(toNum(nv)) !== Math.trunc(Number(t.amount))) take = false;
       if (k === 'read_by') take = true;
       if (take && k === 'time' && nd.time_src === 'file' && out.time) take = false;
       if (take) { out[k] = nv; changed.push(k); }
@@ -368,7 +374,8 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const sets = [], vals = [];
     // tutar: kayıttaki tutar eski okumanınkiyle aynıysa (kullanıcı değiştirmemiş)
     const oldAmt = toNum(old.amount), newAmt = toNum(out.amount);
-    if (newAmt > 0 && newAmt !== Number(t.amount) && (oldAmt === Number(t.amount) || !old.amount)) {
+    const amtOk = late || (repair && oldAmt === Number(t.amount)) || Math.trunc(newAmt) === Math.trunc(Number(t.amount));
+    if (newAmt > 0 && newAmt !== Number(t.amount) && amtOk && (oldAmt === Number(t.amount) || !old.amount)) {
       const cur = accountCurrency(t.account_id);
       sets.push('amount=?'); vals.push(roundCur(newAmt, cur)); changed.push('tx.amount');
     }
@@ -376,8 +383,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const newIso = isoOf(out.date);
     if (newIso && newIso !== t.date && (isoOf(old.date) === t.date || !old.date)) { sets.push('date=?'); vals.push(newIso); changed.push('tx.date'); }
     const dnote = scNoteOf(out);
-    if (dnote && !optText(t.sc_note)) { sets.push('sc_note=?'); vals.push(dnote); changed.push('sc_note'); }
-    if (dnote && !optText(t.description)) { sets.push('description=?'); vals.push(dnote); changed.push('description'); }
+    const oldNote = String(old.note || '').trim();
+    const noteFix = mode === 'repair' && junkNote(oldNote) && dnote && dnote !== oldNote;
+    if (dnote && (!optText(t.sc_note) || (noteFix && String(t.sc_note).trim() === oldNote))) { sets.push('sc_note=?'); vals.push(dnote); changed.push('sc_note'); }
+    if (dnote && (!optText(t.description) || (noteFix && String(t.description).trim() === oldNote))) { sets.push('description=?'); vals.push(dnote); changed.push('description'); }
     const oo = scOther(t.direction, old), no = scOther(t.direction, out);
     if (no.name && no.name !== t.sc_name && (!t.sc_name || t.sc_name === oo.name)) { sets.push('sc_name=?'); vals.push(no.name); changed.push('sc_name'); }
     if (no.account && no.account !== t.sc_account && (!t.sc_account || t.sc_account === oo.account)) { sets.push('sc_account=?'); vals.push(no.account); changed.push('sc_account'); }

@@ -717,3 +717,32 @@ test('Sham Cash dekontu (1.82): her alan saklanır, karşı taraf kişi olur, ge
   s.call('scDocFill', { id: r.id, mode: 'reread', doc: Object.assign({}, doc, { note: 'BAŞKA' }) });
   assert.strictEqual(db.get('SELECT sc_note FROM cash_transactions WHERE id = ?', [r.id]).sc_note, 'benim notum');
 });
+
+test('Sham Cash (1.82.1): yeniden okumada tutar yalnız kuruş farkıysa değişir; onarım güvenilir okumayla 1.82.0 hasarını düzeltir', async () => {
+  const db = await openDb();
+  const s = require('../electron/services').createServices(db);
+  const acc = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1").id;
+  const mk = (ref, doc, amount, extra) => { const r = s.call('importShamCashReceipt', Object.assign({ doc: Object.assign({ kind: 'RECEIVE', ref, date: '29/11/2026', currency: 'USD' }, doc), direction: 'in', account_id: acc, amount, date: '2026-11-29' }, extra || {})); return (r.data || r).id; };
+  const amt = (id) => db.get('SELECT amount FROM cash_transactions WHERE id = ?', [id]).amount;
+  // 1.82.0 durumu: dekontta tutar yok, okuma «1234556» → reread artık kaydı bozmaz
+  let id = mk('800000001', {}, 1234);
+  s.call('scDocFill', { id, doc: { amount: '1234556' }, mode: 'reread' });
+  assert.strictEqual(amt(id), 1234);
+  s.call('scDocFill', { id, doc: { amount: '1,234.56' }, mode: 'reread' }); // kuruş kaybı düzelir
+  assert.strictEqual(amt(id), 1234.56);
+  // bozulmuş kayıt (tutar 1234556, not CC) → güvenilir okumayla onarım; açıklama kullanıcınınsa korunur
+  id = mk('800000002', { amount: '1234556', note: 'CC' }, 1234556, { note: 'CC', description: 'benim' });
+  s.call('scDocFill', { id, doc: { amount: '1,234.56', note: 'TEST PROJE NOTU' }, mode: 'repair' }); // güvenilir değil → tutar aynı
+  assert.strictEqual(amt(id), 1234556);
+  s.call('scDocFill', { id, doc: { amount: '1,234.56', note: 'TEST PROJE NOTU', _amount_ok: true }, mode: 'repair' });
+  const t = db.get('SELECT * FROM cash_transactions WHERE id = ?', [id]);
+  assert.strictEqual(t.amount, 1234.56); assert.strictEqual(JSON.parse(t.sc_doc).note, 'TEST PROJE NOTU');
+  assert.strictEqual(t.sc_note, 'TEST PROJE NOTU'); assert.strictEqual(t.description, 'benim');
+  // kullanıcının değiştirdiği tutar: onarım dokunmaz
+  id = mk('800000003', { amount: '12.5' }, 12.5);
+  db.run('UPDATE cash_transactions SET amount = 12500 WHERE id = ?', [id]);
+  s.call('scDocFill', { id, doc: { amount: '12,500', _amount_ok: true }, mode: 'repair' });
+  assert.strictEqual(amt(id), 12500);
+  const src = read('dist/assets/shamcash-falcon.js');
+  assert.ok(src.includes("REREAD_KEY = 'sc_reread_1821'") && src.includes('AMT_FMT') && src.includes("'repair'"));
+});

@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.82.0';
+  var VERSION = '1.82.1';
 
   // ---------- dil ----------
   var TX = {
@@ -367,15 +367,18 @@
   ];
   // Örnek dekonttaki satır yükseklikleri (sayfa yüksekliğine oran) — etiket bulunamazsa
   var ROWS = { kind: 0.166, ref: 0.233, date: 0.300, from_name: 0.401, from_account: 0.469, to_name: 0.537, to_account: 0.606, amount: 0.673, note: 0.740, generated: 0.950 };
-  function crop(src, x, y, w, h, mode) {
-    var c = document.createElement('canvas'), sc = mode === 'name' ? 1 : 1;
+  // o (v1.82.1): { blur (px @2480), thr, scale } — tutar / tarih birkaç ön işlemle okunup oylanır
+  function crop(src, x, y, w, h, mode, o) {
+    o = o || {};
+    var c = document.createElement('canvas'), sc = o.scale || 1;
     c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
     var cx = c.getContext('2d', { willReadFrequently: true });
     cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
-    if (mode === 'digits') cx.filter = 'blur(' + Math.max(1, Math.round(3 * src.width / 2480)) + 'px)';
+    var bl = o.blur != null ? o.blur : mode === 'digits' ? 3 : 0;
+    if (bl) cx.filter = 'blur(' + Math.max(1, Math.round(bl * src.width / 2480)) + 'px)';
     cx.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
     cx.filter = 'none';
-    var img = cx.getImageData(0, 0, c.width, c.height), d = img.data, thr = mode === 'digits' ? 200 : 170;
+    var img = cx.getImageData(0, 0, c.width, c.height), d = img.data, thr = o.thr || (mode === 'digits' ? 200 : 170);
     for (var i = 0; i < d.length; i += 4) { var v = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < thr ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
     cx.putImageData(img, 0, 0);
     return c;
@@ -387,6 +390,9 @@
     var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, m, m);
     return o;
   }
+  // Sham Cash tutar biçimi: 1,234 · 1,234.5 · 1,234.56 · 300 · 0.50
+  var AMT_FMT = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/;
+  function amtPart(t) { var m = /([\d][\d.,]*)/.exec(String(t || '').replace(/\s+(?=[\d.,])/g, '').replace(/([\d.,])\s+(?=\d)/g, '$1')); return m ? m[1].replace(/[.,]+$/, '') : ''; }
   function viaOcr(cv) {
     return ocrWorkers().then(function (W) {
       var H = cv.height, Wd = cv.width;
@@ -427,7 +433,74 @@
         };
         field('kind', 'digits', 0.55); field('ref', 'digits', 0.55); field('date', 'digits', 0.42);
         field('from_name', 'name', 0.40); field('from_account', 'last4', 0.42); field('to_name', 'name', 0.40); field('to_account', 'last4', 0.42);
-        field('amount', 'digits', 0.55); field('note', 'digits', 0.25); field('generated', 'digits', 0.55);
+        // v1.82.1: gerçek dekontlarda (nokta vuruşlu yazı) tek okuma virgül / nokta / rakamı karıştırıyordu: 1,234.56 → 1.234.556, 12,500 → 12.500 (= 12.5!).
+        // Tutar birkaç ön işlemle okunur; Sham Cash biçimine (1,234.56) uyan en sık okuma seçilir.
+        var rec = function (w, c, prm) { prm.user_defined_dpi = '300'; return w.setParameters(prm).then(function () { return w.recognize(c); }); };
+        var box = function (k, x0) { var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * x0), xr = right(k); return { x: x, y: Math.max(0, b.y0 - pad), w: xr - x, h: Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad) }; };
+        seq = seq.then(function () {
+          var r = box('amount', 0.55), V = [[3, 200, 1], [2, 200, 1], [3, 215, 1], [2, 200, 0.5], [3, 200, 0.5], [4, 220, 0.5]], res = [];
+          var vote = function () { var cnt = {}; res.forEach(function (q) { var a = amtPart(q.text); if (AMT_FMT.test(a)) cnt[a] = (cnt[a] || 0) + 1 + q.conf / 1000; }); return cnt; };
+          var one = function (i) {
+            if (i >= V.length) return null;
+            var c = crop(cv, r.x, r.y, r.w, r.h, 'digits', { blur: V[i][0], thr: V[i][1], scale: V[i][2] });
+            return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZ' }).then(function (x) {
+              res.push({ text: clean(x.data.text), conf: x.data.confidence });
+              var cnt = vote(); for (var a in cnt) if (cnt[a] >= 3) return null; // üç okuma aynıysa yeter
+              return one(i + 1);
+            }, function () { return one(i + 1); });
+          };
+          return one(0).then(function () {
+            var cnt = vote(), best = null;
+            for (var a in cnt) if (!best || cnt[a] > cnt[best]) best = a;
+            var pick = best ? res.filter(function (q) { return amtPart(q.text) === best; })[0] : res[0];
+            out.amount = pick ? { text: pick.text, conf: pick.conf, votes: res.map(function (q) { return q.text; }) } : { text: '', conf: 0 };
+            out._amountOk = !!best;
+          });
+        });
+        // v1.82.1: NOT yeni dekontlarda etiketin ALTINDAKİ satır(lar)da, sola yaslı (birden çok satır olabilir); eski dekontlarda etiketin sağında
+        seq = seq.then(function () {
+          var nb = pos.note, gb = pos.generated, lh = nb ? nb.y1 - nb.y0 : Math.round(0.024 * H);
+          var top = (nb ? nb.y1 : Math.round(ROWS.note * H + 0.012 * H)) + Math.round(lh * 0.3);
+          var bot = (gb ? gb.y0 : Math.round(ROWS.generated * H - 0.012 * H)) - Math.round(lh * 1.6); // alttaki çizgi dahil değil
+          var below = null;
+          var tryBelow = bot - top > lh * 0.8 ? function () {
+            var c = crop(cv, Math.round(Wd * 0.03), top, Math.round(Wd * 0.94), bot - top, 'digits', { blur: 2, thr: 200 });
+            return rec(W.eng, c, { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).then(function (x) {
+              var tx = String(x.data.text || '').split('\n').map(clean).filter(function (l) { return /[A-Za-z0-9\u0600-\u06FF]/.test(l) && !/^[_\-–—=~. ]+$/.test(l); }).join(' ');
+              below = { text: clean(tx.replace(/[|_]{2,}/g, ' ')), conf: x.data.confidence };
+              if (below.text && below.conf >= 55) return;
+              // Arapça not: İngilizce okuma güvenilmezse Arapça motorla
+              var c2 = crop(cv, Math.round(Wd * 0.03), top, Math.round(Wd * 0.94), bot - top, 'name');
+              return rec(W.ara, c2, { tessedit_pageseg_mode: '6', tessedit_char_whitelist: '', preserve_interword_spaces: '1' }).then(function (a) {
+                var at = clean(String(a.data.text || '').replace(/\n+/g, ' '));
+                if ((at.match(/[\u0600-\u06FF]/g) || []).length >= 3 && a.data.confidence > (below.conf || 0)) below = { text: at, conf: a.data.confidence };
+              });
+            }, function () {});
+          } : function () { return Promise.resolve(); };
+          return tryBelow().then(function () {
+            if (below && below.text && below.conf >= 40) { out.note = below; return; }
+            var r = box('note', 0.30);
+            var c = crop(cv, r.x, r.y, r.w, r.h, 'digits');
+            return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '' }).then(function (x) {
+              out.note = { text: clean(String(x.data.text || '').replace(/^.*?NOTE\s*/i, '')), conf: x.data.confidence };
+            });
+          });
+        });
+        // v1.82.1: GENERATED BY tarihi (29-11-2626 gibi yanlış yıl okunuyordu) — geçerli tarih çıkana kadar birkaç ön işlem
+        seq = seq.then(function () {
+          var r = box('generated', 0.55), V = [[3, 200, 1], [2, 200, 1], [3, 200, 0.5], [2, 215, 0.5], [4, 220, 0.5]], first = null;
+          var one = function (i) {
+            if (i >= V.length) { out.generated = first || { text: '', conf: 0 }; return null; }
+            var c = crop(cv, r.x, r.y, r.w, r.h, 'digits', { blur: V[i][0], thr: V[i][1], scale: V[i][2] });
+            return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ' }).then(function (x) {
+              var q = { text: clean(x.data.text), conf: x.data.confidence }; if (!first) first = q;
+              var m = /(\d{1,2}[\/7\-.]+\d{1,2}[\/7\-.]+\d{4})/.exec(q.text);
+              if (m && dateFix(m[1])) { out.generated = q; return null; }
+              return one(i + 1);
+            }, function () { return one(i + 1); });
+          };
+          return one(0);
+        });
         // v1.82: tutar bulanıklaştırmadan da okunur (küçük ondalık noktası bulanıklıkta kaybolabiliyor: 2,145.75 → 2,145)
         seq = seq.then(function () {
           var b = y('amount'), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * 0.55), xr = right('amount');
@@ -504,11 +577,12 @@
     // v1.82: iki okumadan biçimi düzgün olan (1,234.56 / 1234.56 / 1,500,000) esas; ikisi de değilse kuruşlu olan
     var good = function (a) { return /^\d{1,3}(,\d{3})+(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/.test(a || ''); };
     var a2 = am2 ? am2[1] : '';
+    if (o._amountOk) { d.amount = amtPart(g('amount')); a2 = ''; d._amountVoted = d.amount; } // v1.82.1: oylanmış, biçime uyan okuma esas
     if (a2 && amountNum(a2) && (!good(d.amount) || !amountNum(d.amount)) && (good(a2) || !amountNum(d.amount))) d.amount = a2;
     else if (a2 && good(a2) && /[.,]\d{2}$/.test(a2) && !/[.,]\d{2}$/.test(d.amount) && Math.trunc(amountNum(a2)) === Math.trunc(amountNum(d.amount) || -1)) d.amount = a2;
     if (good(d.amount) === false && amountNum(d.amount)) { var nn = amountNum(d.amount); d.amount = String(Math.round(nn * 100) / 100); }
-    d.note = /^[-–—~_]?$/.test(g('note')) ? '-' : g('note');
-    d._conf = {}; for (var k in o) d._conf[k] = o[k].conf;
+    d.note = /^[-–—~_.]*$/.test(g('note')) ? '-' : g('note');
+    d._conf = {}; for (var k in o) if (o[k] && o[k].conf != null) d._conf[k] = o[k].conf;
     return d;
   }
   // "26/711/72026" gibi: bölü çizgisinden sonra fazladan okunan 7 / 1 atılır; geçerli tarih aranır
@@ -713,6 +787,7 @@
     if (t.extra) out.extra = Object.assign({}, t.extra, out.extra || {});
     ['from_account', 'to_account'].forEach(function (k) { if (/^\*{12}\d{4}$/.test(t[k] || '') && !t._partial) out[k] = t[k]; });
     if (t._conf) out._conf = t._conf;
+    if (t._amountVoted) out._amountVoted = t._amountVoted;
     delete out._partial;
     return out;
   }
@@ -946,6 +1021,11 @@
       [nm, doc[nm] || '', t('other_' + dir)], [ac, doc[ac] || '', t('other_acc_' + dir)],
       ['ref', doc.ref || '', t('ref')], ['note', doc.note && doc.note !== '-' ? doc.note : '', t('note')]
     ];
+    // v1.82.1: okuma tablosunda dekonttaki her bilgi: öbür taraf (sizin adınız / hesabınız), oluşturma tarihi, başka alanlar
+    var nm2 = dir === 'out' ? 'from_name' : 'to_name', ac2 = dir === 'out' ? 'from_account' : 'to_account';
+    list.splice(7, 0, [nm2, doc[nm2] || '', t(nm2)], [ac2, doc[ac2] || '', t(ac2)]);
+    if (!list.some(function (x) { return x[0] === 'generated'; })) list.push(['generated', doc.generated || '', t('generated')]);
+    if (doc.extra && typeof doc.extra === 'object' && !list.some(function (x) { return /^x:/.test(x[0]); })) Object.keys(doc.extra).forEach(function (k) { list.push(['x:' + k, doc.extra[k], k]); });
     var shown = list.map(function (x) { return x[0]; }).concat(['currency']);
     FIELDS.forEach(function (k) { if (ch[k] === 'diff' && shown.indexOf(k) < 0) list.push([k, doc[k] || '', t(k)]); });
     var out = [];
@@ -1375,7 +1455,7 @@
   // kullanıcının değiştirdiği tutar / tarih / not ezilmez)
   function fill(id, d, mode, x) {
     if (!id || !d) return Promise.resolve(null);
-    var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz;
+    var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz; delete doc._amountVoted;
     if (x && x.source) doc.read_by = x.source + (x.model ? ':' + x.model : '');
     return call('scDocFill', { id: id, doc: doc, mode: mode }).then(function (r) {
       var rf = window.__falconScRefresh || window.__falconLanRefresh;
@@ -1385,7 +1465,8 @@
   }
   // v1.82: eski Sham Cash dekontlu kayıtlar ekli dekonttan bir kez yeniden okunur ve eksikleri tamamlanır (masaüstü; sonuç eşitlemeyle telefona gider).
   // Okunamayan (internet / yapay zekâ yok, dosya yok) kayıt sonraki açılışta yeniden denenir.
-  var REREAD_KEY = 'sc_reread_182';
+  // v1.82.1: anahtar değişti — 1.82.0'ın hatalı çevrimdışı okumasıyla dokunulan kayıtlar düzeltilmiş okuyucuyla bir kez daha ('repair')
+  var REREAD_KEY = 'sc_reread_1821';
   function rereadOld(limit) {
     var done = {}; try { done = JSON.parse(localStorage.getItem(REREAD_KEY) || '{}') || {}; } catch (e) { done = {}; }
     var mark = function (id) { done[id] = 1; try { localStorage.setItem(REREAD_KEY, JSON.stringify(done)); } catch (e) {} };
@@ -1404,7 +1485,12 @@
                 if (x && x.aiDoc && res.offDoc) d = Object.assign({}, res.offDoc, x.aiDoc);
                 if (!d || !(d.ref || d.amount)) return;
                 if (d.ref && old.ref && String(d.ref).replace(/\D/g, '') !== String(old.ref).replace(/\D/g, '')) { mark(r.id); return; } // başka dekont
-                return fill(r.id, d, 'reread', x || res).then(function (f) { if (f) { mark(r.id); if (f.changed && f.changed.length) n++; } });
+                // v1.82.1: çevrimdışı oylama Sham Cash biçimine uyduysa (ve yapay zekâ okuması varsa onunla aynıysa) tutar güvenilir → onarım
+                var off = (x && x.offDoc) || res.offDoc || null, ai = (x && x.aiDoc) || res.aiDoc || null, voted = off && off._amountVoted;
+                d = Object.assign({}, d);
+                if (voted && (!ai || !ai.amount || amountNum(ai.amount) === amountNum(voted))) { d.amount = voted; d._amount_ok = true; }
+                if (off && off.note && off.note !== '-' && (!d.note || d.note === '-' || /^[A-Za-z]{1,3}$/.test(d.note))) d.note = off.note;
+                return fill(r.id, d, 'repair', x || res).then(function (f) { if (f) { mark(r.id); if (f.changed && f.changed.length) n++; } });
               });
             });
           }).catch(function () {});

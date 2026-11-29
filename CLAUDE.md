@@ -252,3 +252,11 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   («2.145.75»); çevrimdışı tutar bulanık + düz okuma, adlarda Latin harf için İngilizce motor, hesap son 4 hane üç okuma oylaması (bulanık / düz / çerçeveli bulanık, `framed`),
   not x0 0,25, tam sayfa metninden eksikler + `extrasOf`; iki okumadan kuruşlu olan esas; `autoImport` geç okumayı `fill` ile kayda işler; `rereadOld` (masaüstü, açılıştan 45 sn sonra,
   40 kayıt, `localStorage.sc_reread_182`). Test: `test/app.test.js` (1.82), `araclar/sham-182-e2e.js <görüntü dekont>` (örnek depoda yok; üretici claude/surum-1.82.0.md).
+- 1.82.1 SHAM CASH ÇEVRİMDIŞI OKUMA (gerçek dekontlar) + GÜVENLİK: 1.82.0'ın çevrimdışı okuması gerçek nokta vuruşlu dekontlarda binlik / ondalık ayracını karıştırıyordu (12,500 → 12.5;
+  1,234.56 → 1234556), alt satırdaki notu «CC» gibi okuyordu, GENERATED yılı yanlış. `viaOcr`: `crop(…, o)` {blur, thr, scale}; tutar 6 ön işleme kadar okunup `AMT_FMT` (1,234.56) uyan en sık
+  okuma seçilir (`amtPart`, `out._amountOk` → `parseOcr` esas alır, `d._amountVoted`; `mergeOff` taşır); not NOTE kutusunun altından GENERATED'in üstüne (psm 6; Arapça not için ara; yoksa eski
+  düzen sağdaki değer); GENERATED geçerli tarih çıkana kadar. Okuma tablosu (`rows`) iki tarafı + oluşturma tarihi + extra gösterir. Sunucu `araclar/patch-srv-1821.py` (`scDocFill`): `reread`de
+  kayıttaki ve dekonttaki tutar yalnız tam sayı kısmı aynıysa (kuruş) değişir; `repair` modu (`doc._amount_ok` = çevrimdışı oylama biçime uydu, yapay zekâ varsa aynı): dekont tutarı ≥10 kat
+  farklıysa düzeltilir, kayıttaki tutar yalnız eski dekont tutarına eşitse; ≤3 harfli anlamsız not (ve aynı metinse Notum / Açıklama) gerçek notla değişir. `rereadOld` anahtarı `sc_reread_1821`,
+  mod `repair`. telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.82.1), `SHAM_ORNEK=<dekont-a.pdf, dekont-b.pdf, beklenen.json> node araclar/dekont-1821-e2e.js` (gerçek dekontlar ve
+  beklenen değerler depoda YOK).
