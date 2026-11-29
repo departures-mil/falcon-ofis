@@ -805,3 +805,53 @@ test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım h
   assert.deepStrictEqual(D.stems('kiralari'), ['kira']);
   assert.ok(D.stems('kitabi').includes('kitap'));
 });
+
+test('kalibrasyonlar kalabalık yapmaz (1.85.0): günde kasa başına tek hareket; listelerde gizli, bakiye aynı', async () => {
+  const db = await openDb();
+  const acc = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1");
+  const s = require('../electron/services').createServices(db);
+  db.run("INSERT INTO cash_transactions (account_id, direction, amount, date, category, description) VALUES (?, 'in', 23102.08, '2026-11-01', 'sale', 'Satış')", [acc.id]);
+  const bal = () => Math.round(db.get("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount ELSE -amount END),0) AS b FROM cash_transactions WHERE account_id=? AND info_only=0", [acc.id]).b * 100) / 100;
+  const KAL = "(COALESCE(t.description,'') LIKE '⚖%' AND COALESCE(t.description,'') NOT LIKE '%)')";
+  const kals = () => db.all('SELECT t.* FROM cash_transactions t WHERE t.account_id = ? AND ' + KAL, [acc.id]);
+  // ilk kalibrasyon: tek hareket
+  let r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '23128', description: '⚖️ Kalibrasyon: 23.102,08 → 23.128 USD' });
+  assert.strictEqual(r.calibrated.diff, 25.92);
+  assert.strictEqual(r.calibrated.merged, false);
+  assert.strictEqual(kals().length, 1);
+  const first = r.calibrated.tx_id;
+  // aynı gün ikinci ve üçüncü: yeni satır YOK, aynı hareket güncellenir (ilk önce → son sonra)
+  r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '23100', description: '⚖️ Kalibrasyon: 23.128 → 23.100 USD' });
+  assert.strictEqual(r.calibrated.merged, true);
+  assert.strictEqual(r.calibrated.tx_id, first);
+  let k = kals();
+  assert.strictEqual(k.length, 1);
+  assert.ok(k[0].direction === 'out' && Math.abs(k[0].amount - 2.08) < 1e-9, JSON.stringify(k[0]));
+  assert.strictEqual(k[0].description, '⚖️ Kalibrasyon: 23.102,08 → 23.100 USD');
+  assert.strictEqual(bal(), 23100);
+  r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '23150.5', description: '⚖️ Kalibrasyon: 23.100 → 23.150,5 USD' });
+  assert.strictEqual(kals().length, 1);
+  assert.strictEqual(bal(), 23150.5);
+  // fark sıfıra dönerse hareket kalkar
+  r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '23102,08', description: '⚖️ Kalibrasyon: 23.150,5 → 23.102,08 USD' });
+  assert.strictEqual(r.calibrated.tx_id, null);
+  assert.strictEqual(kals().length, 0);
+  assert.strictEqual(bal(), 23102.08);
+  // başka günün kalibrasyonu ile birleşmez; açılış bakiyesi kalibrasyon sayılmaz; açıklamasız kayıt görünür kalır
+  db.run("INSERT INTO cash_transactions (account_id, direction, amount, date, category, description) VALUES (?, 'in', 5, '2026-11-02', 'other', '⚖️ Kalibrasyon: 1 → 6 USD')", [acc.id]);
+  db.run("INSERT INTO cash_transactions (account_id, direction, amount, date, category, description) VALUES (?, 'in', 7, '2026-10-01', 'other', '⚖️ Açılış bakiyesi (kalibrasyon)')", [acc.id]);
+  db.run("INSERT INTO cash_transactions (account_id, direction, amount, date, category) VALUES (?, 'out', 1, '2026-11-03', 'expense')", [acc.id]);
+  r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '23200', description: '⚖️ معايرة: 23.113,08 → 23.200 USD' });
+  assert.strictEqual(r.calibrated.merged, false);
+  assert.strictEqual(kals().length, 2);
+  const shown = db.all('SELECT t.description FROM cash_transactions t WHERE t.account_id = ? AND NOT ' + KAL, [acc.id]).map((x) => x.description);
+  assert.deepStrictEqual(shown.sort(), ['Satış', '⚖️ Açılış bakiyesi (kalibrasyon)', null].sort());
+  // arayüz: iki bundle yaması + telefon
+  const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + bundle);
+  assert.ok(js.includes('falcon-185-kalibrasyon') && js.includes("? = 'kal' OR ? <> '' OR NOT " + KAL) && js.includes('value:`kal`') && js.includes('⚖️ المعايرات') && js.includes('⚖️ Calibrations'));
+  assert.ok(js.includes('WHERE NOT ' + KAL + ' ORDER BY t.date DESC, t.id DESC LIMIT 8'));
+  const sh = read('araclar/telefon-hazirla.sh');
+  assert.ok(sh.includes('patch-srv-185.py') && sh.includes('patch-ui-185.py'));
+  assert.ok(read('electron/services.js').includes('falcon-185-kalibrasyon'));
+});

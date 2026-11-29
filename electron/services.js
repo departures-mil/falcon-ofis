@@ -631,9 +631,27 @@ function createServices(db, { removeFile = () => {} } = {}) {
       const before = roundCur(accountBalance(id), cur);
       const diff = roundCur(roundCur(want, cur) - before, cur);
       if (diff) {
-        const txId = db.run('INSERT INTO cash_transactions (account_id, direction, amount, date, category, description) VALUES (?,?,?,?,?,?)',
-          [id, diff > 0 ? 'in' : 'out', Math.abs(diff), localDate(new Date()), 'other', optText(description) || '⚖️ Kalibrasyon']).lastInsertRowid;
-        calibrated = { tx_id: txId, before, after: roundCur(want, cur), diff };
+        // falcon-185-kalibrasyon: günde kasa başına TEK kalibrasyon hareketi (kayıtlar kalabalıklaşmasın)
+        const today = localDate(new Date());
+        const desc = optText(description) || '⚖️ Kalibrasyon';
+        const prev = db.get("SELECT id, direction, amount, description FROM cash_transactions WHERE account_id = ? AND date = ? AND category = 'other' AND related_type IS NULL AND COALESCE(info_only, 0) = 0 AND description LIKE '⚖%' AND description NOT LIKE '%)' ORDER BY id DESC LIMIT 1", [id, today]);
+        let txId = null;
+        let merged = false;
+        if (prev) {
+          const net = roundCur((prev.direction === 'in' ? 1 : -1) * (Number(prev.amount) || 0) + diff, cur);
+          merged = true;
+          if (net) {
+            const a0 = String(prev.description || '').split('→');
+            const b0 = desc.split('→');
+            const d2 = a0.length > 1 && b0.length > 1 ? a0[0].trimEnd() + ' →' + b0[b0.length - 1] : desc;
+            db.run(`UPDATE cash_transactions SET direction=?, amount=?, description=?, updated_at=${now} WHERE id=?`, [net > 0 ? 'in' : 'out', Math.abs(net), d2, prev.id]);
+            txId = prev.id;
+          } else deleteCashTx({ id: prev.id });
+        } else {
+          txId = db.run('INSERT INTO cash_transactions (account_id, direction, amount, date, category, description) VALUES (?,?,?,?,?,?)',
+            [id, diff > 0 ? 'in' : 'out', Math.abs(diff), today, 'other', desc]).lastInsertRowid;
+        }
+        calibrated = { tx_id: txId, before, after: roundCur(want, cur), diff, merged };
       } else calibrated = { tx_id: null, before, after: before, diff: 0 };
     }
     return { id, calibrated };

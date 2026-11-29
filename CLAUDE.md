@@ -282,3 +282,9 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   geçen +puan. Çok kelimeli eş anlam (ör. «sham cash») tek terim. Sonuçlar puana göre; aynı sayfanın grupları birleşir, gruplar en iyi sonuca göre. `sub`: eşleşme görünmüyorsa «🔎 Dekont: …»
   parçası (`LABELS` tr/en/ar), `info`: «Eş anlamlılar da arandı: …». Eklenti yoksa eski arama aynen. Sayfa içi arama kutuları değişmedi.
   Test: `test/app.test.js` (1.84.0), uçtan uca `araclar/arama-184-e2e.js` (17 arama + tıklayınca sayfa + Arapça arayüz).
+- 1.85.0 KALİBRASYONLAR KALABALIK YAPMAZ: kalibrasyon hareketi = açıklaması «⚖» ile başlayan ve «)» ile bitmeyen kasa hareketi (`KAL` SQL koşulu; açılış bakiyesi
+  «⚖️ Açılış bakiyesi (kalibrasyon)» kalibrasyon SAYILMAZ, görünür kalır). Servis `araclar/patch-srv-185.py` (`saveAccount`): aynı kasanın aynı günkü kalibrasyon hareketi varsa
+  yeni satır yazılmaz, o hareket net farkla güncellenir (açıklama «ilk önce → son sonra», `updated_at`), net 0 olursa `deleteCashTx`; dönüş `calibrated.merged`. Arayüz
+  `araclar/patch-ui-185.py` (masaüstü index + telefon main): Kasa listesinde kalibrasyonlar varsayılan GİZLİ (yön süzgeci `kal` = «⚖️ Kalibrasyonlar» yalnız onları gösterir; arama
+  doluysa da görünür; listedeki giriş / çıkış toplamına girmez), ana sayfa son hareketler, belgesi eksik çıkışlar ve günlük özet de saymaz. Bakiye, kategori raporu, analiz ve derin
+  arama değişmedi (hareket veritabanında durur). telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.85.0), uçtan uca `araclar/kalibrasyon-185-e2e.js` (tr + ar).
