@@ -760,5 +760,16 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
   } finally { fs.rmSync(w, { recursive: true, force: true }); }
   assert.ok(read('araclar/kabuk6/build-apk.sh').includes('for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js'));
   const src = read('dist/assets/paylas-falcon.js');
-  assert.ok(src.includes("VERSION = '1.83.1'") && src.includes('noreader') && src.includes("t('got')"));
+  assert.ok(/VERSION = '1\.83\.\d+'/.test(src) && src.includes('noreader') && src.includes("t('got')"));
+});
+
+test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Tesseract.js telefona kopyalanır, tutar yoksa geç okuma beklenir', () => {
+  const sc = read('dist/assets/shamcash-falcon.js');
+  assert.ok(/function ocrAvailable\(\) \{ return isDesk\(\) \? [^:]+: typeof Worker !== 'undefined'/.test(sc), 'telefonda bölge OCR');
+  assert.ok(sc.includes("langPath: isDesk() ? 'falcon://app/ocr' : B + 'ocr'"), 'telefonda dil verisi assets/ocr');
+  assert.ok(sc.includes('if (amountNum((res.doc || {}).amount) || !res.late) return res;'), 'geç okuma beklenir');
+  const ty = read('araclar/telefon-yayinla.js');
+  for (const f of ['ocr/tesseract.min.js', 'ocr/worker.min.js']) { assert.ok(ty.includes("'" + f + "'"), f); assert.ok(fs.existsSync(path.join(__dirname, '..', 'dist', 'assets', f)), f); }
+  const py = read('dist/assets/paylas-falcon.js');
+  assert.ok(py.includes("VERSION = '1.83.2'") && py.includes('why_amount'), 'paylaş hata nedeni');
 });
