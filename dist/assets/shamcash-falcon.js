@@ -1431,7 +1431,7 @@
             var a = list.filter(function (x) { return x.id === acc; })[0];
             return setting('shamcash_cat_' + dir).then(function (cat) {
               var doc = Object.assign({}, d); delete doc._conf; delete doc._model;
-              return saveItem({ doc: doc, direction: dir, account_id: acc, category: cat || 'other', description: opts.description || '', note: '', add_to_cash: true,
+              return saveItem({ doc: doc, direction: dir, account_id: acc, category: cat || 'other', description: opts.description || '', note: opts.note || '', add_to_cash: true,
                 file: { relPath: file.relPath, originalName: file.originalName || name, mime: file.mime || mime }, source: res.source, model: res.model }).then(function (sv) {
                 if (sv && sv.duplicate) return { id: sv.id, duplicate: true, ref: d.ref, file: file };
                 var rf = window.__falconScRefresh || window.__falconLanRefresh;

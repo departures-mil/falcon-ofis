@@ -37,6 +37,8 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   'yz-falcon.js', ...fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets', 'yz'), { recursive: true }).filter((f) => !fs.statSync(path.join(__dirname, '..', 'dist', 'assets', 'yz', f)).isDirectory()).map((f) => 'yz/' + f.split(path.sep).join('/')),
   // v1.80: hızlı güncelleme (yama + paralel + çok kaynak + Wi‑Fi)
   'hizli-guncelleme.js',
+  // v1.83: «Paylaş → Falcon Ofis» (kabuk 6 ShareActivity + window.FalconShare)
+  'paylas-falcon.js',
   '../cekirdek/fc-yerel-zeka-ui.js'].map((f) => f.replace(/^\.\.\/cekirdek\//, '../cekirdek/'))) {
   fs.mkdirSync(path.dirname(path.join(www, 'assets', f)), { recursive: true });
   fs.copyFileSync(path.join(__dirname, '..', 'dist', 'assets', f), path.join(www, 'assets', f));
@@ -60,6 +62,10 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   }
   if (!h.includes('fatura-pdf.js')) {
     h = h.replace(/(<script src="\.\/assets\/fatura-falcon\.js"><\/script>)/, '<script src="./assets/qrcode-gen.js"></script>\n    $1\n    <script src="./assets/fatura-pdf.js"></script>');
+    fs.writeFileSync(ih, h);
+  }
+  if (!h.includes('paylas-falcon.js')) { // v1.83: Paylaş ile dekont (dekont okuyucusundan sonra)
+    h = h.replace(/(<script src="\.\/assets\/shamcash-falcon\.js"><\/script>)/, '$1\n    <script src="./assets/paylas-falcon.js"></script>');
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('telegram-falcon.js')) {
