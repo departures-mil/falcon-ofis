@@ -746,3 +746,19 @@ test('Sham Cash (1.82.1): yeniden okumada tutar yalnız kuruş farkıysa değiş
   const src = read('dist/assets/shamcash-falcon.js');
   assert.ok(src.includes("REREAD_KEY = 'sc_reread_1821'") && src.includes('AMT_FMT') && src.includes("'repair'"));
 });
+
+test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım eklentisini içerir; build-apk eksik www\'yi reddeder', () => {
+  const cp = require('child_process'); const osm = require('os');
+  const w = fs.mkdtempSync(path.join(osm.tmpdir(), 'pyf-'));
+  try {
+    cp.execFileSync('sh', ['araclar/telefon-hazirla.sh', w, '1.83.1'], { cwd: path.join(__dirname, '..'), stdio: 'pipe' });
+    const h = fs.readFileSync(path.join(w, 'index.html'), 'utf8');
+    assert.ok(h.includes('./assets/paylas-falcon.js'), 'index.html etiketi');
+    assert.ok(h.indexOf('shamcash-falcon.js') < h.indexOf('paylas-falcon.js'), 'okuyucudan sonra');
+    assert.strictEqual(fs.readFileSync(path.join(w, 'assets', 'paylas-falcon.js'), 'utf8'), read('dist/assets/paylas-falcon.js'));
+    assert.strictEqual(fs.readFileSync(path.join(w, 'assets', 'shamcash-falcon.js'), 'utf8'), read('dist/assets/shamcash-falcon.js'));
+  } finally { fs.rmSync(w, { recursive: true, force: true }); }
+  assert.ok(read('araclar/kabuk6/build-apk.sh').includes('for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js'));
+  const src = read('dist/assets/paylas-falcon.js');
+  assert.ok(src.includes("VERSION = '1.83.1'") && src.includes('noreader') && src.includes("t('got')"));
+});

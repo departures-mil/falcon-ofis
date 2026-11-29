@@ -46,4 +46,6 @@ for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-182.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-182.py "$f"; done
 # v1.82.1: scDocFill güvenliği (yeniden okumada tutar yalnız kuruş farkıysa) + 1.82.0 hasarının onarımı ('repair')
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-1821.py "$f"; done
+# v1.83.1: eklentiler + index.html etiketleri burada da (APK'ya gömülen www eksiksiz olsun; telefon-yayinla.js aynı işi tekrar yapar, zararsız)
+node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"

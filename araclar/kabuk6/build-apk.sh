@@ -9,6 +9,10 @@ BASE="$1"; WWW="$2"; V="$3"; JKS="$4"; PWF="$5"; OUT="$6"
 T=${T:-/home/claude/apk/tools}; BT=$T/android-14; AJ=$T/android-34/android.jar
 D=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d /tmp/kabuk6.XXXX)
 VC=$(echo "$V" | awk -F. '{printf "%d", $1*10000+$2*100+$3}')
+# v1.83.1: gömülü www eksiksiz mi? (1.83.0'da paylas-falcon.js yoktu → Paylaş sessiz kalıyordu)
+for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js; do
+  [ -f "$WWW/assets/$f" ] && grep -q "assets/$f" "$WWW/index.html" || { echo "HATA: www'de $f yok — önce telefon-hazirla.sh (eklentileri kopyalar)"; exit 1; }
+done
 echo "taban $BASE → $V (versionCode $VC), iş klasörü $W"
 apktool d -f -o "$W/dec" "$BASE" >/dev/null
 OLDV=$(grep -o "versionName: .*" "$W/dec/apktool.yml" | awk '{print $2}' | tr -d "'")

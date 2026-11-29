@@ -18,10 +18,14 @@ if (process.argv[2] === '--cdn') {
   console.log('cdn', mj.cdn);
   process.exit(0);
 }
-const [version, www, notes = '', apkPath, minShell] = process.argv.slice(2);
-if (!version || !www) throw new Error('kullanım: sürüm www-klasörü "notlar" [apk] [minShell]');
+// v1.83.1: yalnız eklentileri kopyala + index.html etiketleri (telefon-hazirla.sh sonunda çağırır; APK'ya gömülen www de eksiksiz olsun —
+// 1.83.0'da build-apk.sh bu adımdan ÖNCE çalıştığı için APK'nın içindeki www'de paylas-falcon.js yoktu):  node araclar/telefon-yayinla.js --kopya <www>
+const KOPYA = process.argv[2] === '--kopya';
+const [version, www, notes = '', apkPath, minShell] = KOPYA ? ['', process.argv[3]] : process.argv.slice(2);
+if (KOPYA && !www) throw new Error('kullanım: --kopya <www>');
+if (!KOPYA && (!version || !www)) throw new Error('kullanım: sürüm www-klasörü "notlar" [apk] [minShell]');
 const G = path.join(__dirname, '..', 'guncelleme');
-const pem = fs.readFileSync(process.env.OZEL_ANAHTAR || '', 'utf8');
+
 // v1.54: Ayarlar > Kullanım Limitleri kartı telefona da girer (masaüstündeki dist/assets kopyaları kullanılır)
 // v1.59: Fatura sekmesi eklentisi de (dist/assets/fatura-falcon.js) telefona girer
 // v1.59.1: duyuru-falcon.js (yüzen 🔔 gizli, Ayarlar'da "Bildirimler ve Duyurular" kartı) da masaüstü kopyasından gelir
@@ -93,6 +97,8 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
     fs.writeFileSync(ih, h);
   }
 }
+if (KOPYA) { console.log('eklentiler kopyalandı:', www); process.exit(0); }
+const pem = fs.readFileSync(process.env.OZEL_ANAHTAR || '', 'utf8');
 const files = pack.listFiles(www).map((r) => ({ path: r, file: path.join(www, r) }));
 const gz = pack.createPack(version, files);
 const sha256 = pack.sha256(gz);

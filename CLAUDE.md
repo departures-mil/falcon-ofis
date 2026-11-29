@@ -268,3 +268,7 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   (Türkçe harfli yolu apktool okuyamıyor → ASCII bir klasöre kopyala). Web: `dist/assets/paylas-falcon.js` (yalnız telefon; açılış / öne gelme / 3 sn yoklama → `FalconShamDekont.autoImport`
   (`opts.note`), «ekle kira» → Notum, açıklama «📲 Paylaş», Ayarlar kartı `.pyf-kart`, eski kabukta «güncelleyin», tr/en/ar), telefon-yayinla.js kopyalar. Yayın: telefon-hazirla.sh → build-apk.sh
   → `telefon-yayinla.js 1.83.0 <www> "notlar" <apk> 6` (minShell 6: kabuk 5 telefonlar Güncelle ile APK'yı indirip kurar). Test: `araclar/paylas-183-e2e.js` (köprü taklidi).
+- 1.83.1 PAYLAŞ DÜZELTMESİ: 1.83.0 APK'sına gömülen www'de `paylas-falcon.js` YOKTU (build-apk.sh, eklentileri kopyalayan telefon-yayinla.js'ten ÖNCE çalıştı; APK'nın www'si
+  1.83.0 olduğu için telefon paketi de inmedi) → Paylaş programı açıyor ama hiçbir şey olmuyordu. Kabuk / ShareActivity doğruydu, paylaşımlar `falcon_native` prefs `shared`'da bekler.
+  Düzeltme: `telefon-yayinla.js --kopya <www>` (yalnız eklentiler + index.html etiketleri, anahtarsız) `telefon-hazirla.sh` sonunda çağrılır; `build-apk.sh` www'de paylas / shamcash /
+  hizli-guncelleme yoksa durur. paylas-falcon.js: okuyucu yoksa «alındı» + 20 sn'de uyarı. 1.83.1 yalnız telefon paketi (yeni APK yok, minShell 6). Test: `test/app.test.js` (1.83.1).
