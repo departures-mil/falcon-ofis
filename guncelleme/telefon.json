@@ -1,47 +1,47 @@
 {
- "version": "1.83.1",
- "notes": "- Telefon: «Paylaş → Falcon Ofis» artık çalışıyor. 1.83.0'da telefon uygulamasının içine paylaşım eklentisi konmamıştı; Telegram, WhatsApp, Dosyalar ya da Gmail'den paylaşılan dekont programı açıyor ama kaydedilmiyordu. Şimdi paylaşılan PDF / resim hemen «alındı» diye gösterilir, okunur ve kasaya işlenir; sonuç (eklendi / zaten kayıtlı / okunamadı) ekranda yazar.\n- Daha önce paylaştığın ve kaydedilmeyen dekontlar kaybolmadı: güncellemeden sonra program açılınca kendiliğinden kaydedilir.\n- Telefona 1.82.1'in Sham Cash çevrimdışı okuma düzeltmeleri de geldi. Bu güncelleme için yeni APK kurmak gerekmez, Güncelle düğmesi yeter.",
- "size": 16556799,
- "sha256": "2cd5af7000ab501379015baaccfbbdc71e118cd620f7c5aa4a3caaf72235aefa",
- "sig": "MEUCIQD+b1822RoATr/UdU9E8d8Z99uzRmLIZpkPKAl5DwZmlAIgFiT1cgE3wrRBv1LlF7vYPFJtcOAbQobxKMOiqI6q4WM=",
- "file": "telefon-1.83.1.fopk",
+ "version": "1.83.2",
+ "notes": "- Telefon: Telegram'dan (ve diğer uygulamalardan) «Paylaş → Falcon Ofis» ile gelen Sham Cash dekontu artık okunup kendiliğinden kaydediliyor. Telefonda dekontun nokta vuruşlu rakamlarını okuyan kaliteli okuyucu yoktu; bu yüzden gerçek dekontlarda tutar okunamıyor ve «Dekont okunamadı» çıkıyordu. Şimdi masaüstündeki okuyucunun aynısı telefonda da çalışıyor (internet varsa önce yapay zekâ).\n- Tutar ilk okumada çıkmazsa arkada süren okuma beklenir; yine de okunamazsa mesajda nedeni yazar ve dosya saklanır.",
+ "size": 16602797,
+ "sha256": "84cc90cd1b215bf652673ab35a6c85b85f3a520392a07cccbe8b01d40cac85fe",
+ "sig": "MEQCIATcNYqbvk8ZjAl+SeAC+BY21Mdx51IjxOG+9oG60bSLAiAYNW8dGeo8oNOyRqMq+hTTRr2Dn8TVcLcngzRQnx5rTg==",
+ "file": "telefon-1.83.2.fopk",
  "minShell": 6,
- "publishedAt": "2026-11-29T11:36:04.473Z",
+ "publishedAt": "2026-11-29T12:05:55.284Z",
  "raw": {
-  "size": 26846966,
-  "sha256": "ed33cb6d1c6b8de845a9b1f5b6628c0b3dcf9e42b68616e8717296742834bed0",
-  "sig": "MEUCIQCE/iy4Gx4UYdnkgObaJL9hwdKtV3LeKhWjR71U2+4tDAIgXSb5v3V0ngW/G78gtkNqvBRnG/u58tJvZ0ad1ukGlrE="
+  "size": 27034754,
+  "sha256": "a0658b61e6db30527a5cc0b6b05b4a2da007253a8144ad8e1f34a762bd653e8b",
+  "sig": "MEUCIFa+JTsK6dOUmE4dnRoqNHUHOE9/lCmCoUSgyaCS2ilFAiEAy51iL/LFYBSxaZfCh1A2ePa/VrpSYaHKqzcDaD3pkrA="
  },
  "patches": {
+  "1.83.1": {
+   "file": "telefon-yama-1.83.1-1.83.2.fopk",
+   "size": 196121,
+   "sha256": "9899afc9ae21d1eff2e87866e65ef9c647360ef506fa65b4ff6886a43c495dde",
+   "changed": 7
+  },
   "1.83.0": {
-   "file": "telefon-yama-1.83.0-1.83.1.fopk",
-   "size": 149189,
-   "sha256": "e20fe504e90694e5af189735295c7ad3b30201fa6b7a14ddbe3637b141bda941",
-   "changed": 5
+   "file": "telefon-yama-1.83.0-1.83.2.fopk",
+   "size": 196883,
+   "sha256": "2718c740f3d60e4ecdff3a75befe7110978962abff2bf850aa47692c5c70a67d",
+   "changed": 8
   },
   "1.82.0": {
-   "file": "telefon-yama-1.82.0-1.83.1.fopk",
-   "size": 149192,
-   "sha256": "5cb59e04666aa1697b51d050e47a057aea16bc63e6c56987a3d36cd77a0cd23f",
-   "changed": 5
+   "file": "telefon-yama-1.82.0-1.83.2.fopk",
+   "size": 196885,
+   "sha256": "ad6a220e56dc561353d727956cc78a6eef2c204db6c67718fb707000043ed9ae",
+   "changed": 8
   },
   "1.78.0": {
-   "file": "telefon-yama-1.78.0-1.83.1.fopk",
-   "size": 553235,
-   "sha256": "3c25c6479d7e7978b9599843fa043d39916b371ea516d12224afbb5b3d9451fa",
-   "changed": 8
+   "file": "telefon-yama-1.78.0-1.83.2.fopk",
+   "size": 600787,
+   "sha256": "d2b00ca12d1ba81ab8bf9ef4040da96639c1af2e600c7351d79347d28ad135c6",
+   "changed": 11
   },
   "1.77.0": {
-   "file": "telefon-yama-1.77.0-1.83.1.fopk",
-   "size": 553234,
-   "sha256": "3de789fdd983d30b24805e6c12944cf565eafd34d703c2ae3a68f1af29d626cd",
-   "changed": 8
-  },
-  "1.76.3": {
-   "file": "telefon-yama-1.76.3-1.83.1.fopk",
-   "size": 712497,
-   "sha256": "b73f68516b0f2b312598fa45437229afe84a0cd3d47824d86b09ec55f1dfba01",
-   "changed": 10
+   "file": "telefon-yama-1.77.0-1.83.2.fopk",
+   "size": 600787,
+   "sha256": "43ddce168c46bbcdee606fdcfd231dadd7a34ef826dcc857393bd31e37dc614d",
+   "changed": 11
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "4322844670ca376c9cbaf56cbdd88f989a4c8596021fd8fbfde48990ed218aef"
+   "36c412f275928593d0f399206f511405915d967841198bc6b4d9db75bac85617"
   ],
   [
    "assets/colornames-data-_E3cGux-.js",
@@ -93,7 +93,7 @@
   [
    "assets/index-j5p7v7a8.js",
    377385,
-   "c8281a38fde2124414ed1011fd86bce5f8929180f8d1bcc23c4e9639f6e1886d"
+   "0b58e0e9a09215b5300e4ab70ab6fa28601c045bb44d630cf3a4120df8473321"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -576,6 +576,11 @@
    "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
   ],
   [
+   "assets/ocr/LICENSE-tesseract.js.md",
+   11357,
+   "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+  ],
+  [
    "assets/ocr/ara.traineddata.gz",
    1661906,
    "f4746c44b02342dd5b3d4f0198000f47d7c49f1a229e63e0f436c0592dcd9639"
@@ -591,14 +596,24 @@
    "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38"
   ],
   [
+   "assets/ocr/tesseract.min.js",
+   62961,
+   "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e"
+  ],
+  [
    "assets/ocr/tur.traineddata.gz",
    4825700,
    "8258cacb0bbf5ba3df7962c48426c7aa354ac05c78ea1a30f9c5b1ba34a85187"
   ],
   [
+   "assets/ocr/worker.min.js",
+   111307,
+   "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+  ],
+  [
    "assets/paylas-falcon.js",
-   14866,
-   "52e9f2391dc4da5931919b9c06df7d97a30076a456c052882a87ddb957926f4c"
+   15794,
+   "fa317a6347e937c7f5296351be18073550b287ac7594a8e95dea1ab714824d12"
   ],
   [
    "assets/pdfjs/LICENSE.txt",
@@ -622,8 +637,8 @@
   ],
   [
    "assets/shamcash-falcon.js",
-   127235,
-   "2bd0178d8b27d56ab2b53daecf5ce810cecc5bd4b673750589cf529f589ba619"
+   128336,
+   "ce276857f9192db66bc4c7d88b0120d21e4226e5bd7b09ae33ce0a2085d6a158"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -730,6 +745,5 @@
  "apkVersion": "1.83.0",
  "apkSize": 17594600,
  "apkSha256": "1597b04854d82b23be9909ddded4ffcc82282cabd16cd6f411315c466514ab37",
- "apkSig": "MEUCIQDk2/Q2lLEQTH1+wXjtFZSLgYDd02bhZ7d518yCJaPGxAIgLu5tHJPR9r3Bmpiw/6oFQl3Jr1GbuoUTuI6boJeo5SM=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@d1fb85d12788d2e2be42d822dfeb31eb6498f7b8/guncelleme/"
+ "apkSig": "MEQCIBRJQz8ZbqTkmeMgCyX/Ouc5IPlN0DinF09DBpmw2b4HAiAFfGzA/pSKp9GE+rEOTc19MOQkV6jQuSAa9Wru/gv3Lg=="
 }
