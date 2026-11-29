@@ -32,7 +32,9 @@ const G = path.join(__dirname, '..', 'guncelleme');
 // v1.60: PDF'den doldur (fatura-pdf.js + pdf.js çevrimdışı okuyucu) ve karekod (qrcode-gen.js)
 for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatura-falcon.js', 'duyuru-falcon.js', 'fatura-pdf.js', 'qrcode-gen.js', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/LICENSE.txt', 'shamcash-falcon.js',
   // v1.66: fatura tahsilatı dekont okuyucu (Sham Cash / genel; çevrimdışı OCR ana iş parçacığında: Tesseract çekirdeği + Arapça / İngilizce)
-  'dekont-falcon.js', 'ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/ara.traineddata.gz', 'ocr/eng.traineddata.gz', 'ocr/LICENSE-tesseract-core.txt',
+  'dekont-falcon.js', 'ocr/tesseract-core-simd-lstm.wasm.js',
+  // v1.83.2: Sham Cash bölge OCR'ı (nokta vuruşlu rakamlar) telefonda da — Tesseract.js + iş parçacığı (önceden yalnız masaüstü)
+  'ocr/tesseract.min.js', 'ocr/worker.min.js', 'ocr/LICENSE-tesseract.js.md', 'ocr/ara.traineddata.gz', 'ocr/eng.traineddata.gz', 'ocr/LICENSE-tesseract-core.txt',
   // v1.71: belge (fatura / teklif fotoğrafı) OCR'ı için Türkçe model; faturaya özel dosyalar Wi‑Fi eşitlemesinde de (lan-falcon.js FILE_COLUMNS)
   'ocr/tur.traineddata.gz', 'ocr/LICENSE-tessdata.txt', 'lan-falcon.js',
   // v1.68: Telegram «Kayıtlı Mesajlar» → Sham Cash dekontu otomatik kayıt (GramJS tarayıcı paketi yalnız açılınca yüklenir)

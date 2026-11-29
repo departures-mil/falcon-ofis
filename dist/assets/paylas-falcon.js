@@ -5,25 +5,26 @@
  * beklemeden kaydeder (online → offline teyit, yön, kopya engeli, geç gelen okumayla tamamlama). Paylaşımla gelen yazı Notum olur
  * («ekle kira» → «kira»). Sonuç ekranda kısa mesaj + bildirim; Ayarlar'da «📲 Paylaş ile dekont ekleme» kartı (son kayıtlar).
  * Eski kabukta (≤5) Paylaş yok → kartta «uygulamayı güncelleyin».
+ * v1.83.2: telefonda da Sham Cash bölge OCR'ı (nokta vuruşlu rakamlar; önceden yalnız masaüstü → gerçek dekontta tutar boş, «okunamadı»); okunamazsa nedeni yazılır.
  * v1.83.1: dekont okuyucusu yüklenmemişse sessiz beklemez (20 sn sonra uyarı, paylaşım kaybolmaz); paylaşım fark edilir edilmez «alındı» mesajı.
  */
 (function () {
   'use strict';
-  var VERSION = '1.83.1';
+  var VERSION = '1.83.2';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
     tr: { got: '📲 Paylaşılan dekont alındı, okunuyor…', noreader: '⚠ Dekont okuyucusu yüklenemedi — paylaşım saklandı, programı kapatıp açın.', title: '📲 Paylaş ile dekont ekleme', desc: 'Telegram, WhatsApp, Dosyalar ya da Gmail\'de Sham Cash dekontuna (PDF / resim) uzun basın → Paylaş → «Falcon Ofis». Program açılır ve dekontu onay beklemeden kasaya işler. Birden fazla dosya da paylaşılabilir; paylaşırken yazdığınız metin Notum olur. İnternet yoksa çevrimdışı okunur.',
       old: '⚠ Bu özellik için uygulamayı güncelleyin (üst çubuktaki Güncelle). Yeni sürümde «Falcon Ofis» paylaşım listesinde görünür.', ready: '✓ Hazır — paylaşım listesinde «Falcon Ofis» görünür.', last: 'Son paylaşılanlar', none: 'Henüz paylaşılan dekont yok.',
-      added: '✅ {d} eklendi · {a} {c} · {acc}', dup: 'ℹ Bu dekont zaten kayıtlı (#{r})', fail: '⚠ Dekont okunamadı — dosya saklandı, elle ekleyin: {n}', big: '⚠ Dosya çok büyük (en çok 25 MB): {n}', nofile: '⚠ Paylaşılan şeyde dosya yok', notype: '⚠ Yalnız PDF ve resim: {n}',
-      reading: '📲 Paylaşılan dekont okunuyor… ({i}/{n})', open: 'Aç', in: 'Para Girişi', out: 'Para Çıkışı', review: 'gözden geçirin' },
+      added: '✅ {d} eklendi · {a} {c} · {acc}', dup: 'ℹ Bu dekont zaten kayıtlı (#{r})', fail: '⚠ Dekont okunamadı ({w}) — dosya saklandı: {n}', big: '⚠ Dosya çok büyük (en çok 25 MB): {n}', nofile: '⚠ Paylaşılan şeyde dosya yok', notype: '⚠ Yalnız PDF ve resim: {n}',
+      reading: '📲 Paylaşılan dekont okunuyor… ({i}/{n})', open: 'Aç', in: 'Para Girişi', out: 'Para Çıkışı', review: 'gözden geçirin', why_amount: 'tutar okunamadı', why_type: 'PDF / resim değil', why_save: 'dosya saklanamadı', why_acc: 'kasa yok', why_dup: '', why_x: 'okuma hatası' },
     en: { got: '📲 Shared receipt received, reading…', noreader: '⚠ The receipt reader did not load — the share is kept, close and reopen the app.', title: '📲 Add receipts by sharing', desc: 'In Telegram, WhatsApp, Files or Gmail long-press a Sham Cash receipt (PDF / image) → Share → «Falcon Ofis». The app opens and records it to the cash box without asking. Several files can be shared at once; text you type while sharing becomes My note. Without internet it is read offline.',
       old: '⚠ Update the app for this feature (Update on the top bar). In the new version «Falcon Ofis» appears in the share list.', ready: '✓ Ready — «Falcon Ofis» appears in the share list.', last: 'Recently shared', none: 'No receipts shared yet.',
-      added: '✅ {d} added · {a} {c} · {acc}', dup: 'ℹ This receipt is already recorded (#{r})', fail: '⚠ The receipt could not be read — file kept, add it by hand: {n}', big: '⚠ File too large (max 25 MB): {n}', nofile: '⚠ Nothing to add: no file was shared', notype: '⚠ Only PDF and images: {n}',
-      reading: '📲 Reading the shared receipt… ({i}/{n})', open: 'Open', in: 'Money in', out: 'Money out', review: 'please review' },
+      added: '✅ {d} added · {a} {c} · {acc}', dup: 'ℹ This receipt is already recorded (#{r})', fail: '⚠ The receipt could not be read ({w}) — file kept: {n}', big: '⚠ File too large (max 25 MB): {n}', nofile: '⚠ Nothing to add: no file was shared', notype: '⚠ Only PDF and images: {n}',
+      reading: '📲 Reading the shared receipt… ({i}/{n})', open: 'Open', in: 'Money in', out: 'Money out', review: 'please review', why_amount: 'amount not readable', why_type: 'not a PDF / image', why_save: 'file could not be stored', why_acc: 'no cash box', why_dup: '', why_x: 'read error' },
     ar: { got: '📲 تم استلام الإيصال المُشارَك، جارٍ القراءة…', noreader: '⚠ تعذّر تحميل قارئ الإيصالات — حُفظت المشاركة، أغلق البرنامج وافتحه من جديد.', title: '📲 إضافة الإيصال بالمشاركة', desc: 'في تيليغرام أو واتساب أو الملفات أو Gmail اضغط مطولاً على إيصال شام كاش (PDF / صورة) ← مشاركة ← «Falcon Ofis». يُفتح البرنامج ويسجّل الإيصال في الصندوق دون انتظار موافقة. يمكن مشاركة عدة ملفات معاً، والنص الذي تكتبه عند المشاركة يصبح «ملاحظتي». بدون إنترنت يُقرأ دون اتصال.',
       old: '⚠ حدّث التطبيق لاستخدام هذه الميزة (زر التحديث في الشريط العلوي). في الإصدار الجديد يظهر «Falcon Ofis» في قائمة المشاركة.', ready: '✓ جاهز — يظهر «Falcon Ofis» في قائمة المشاركة.', last: 'آخر المشاركات', none: 'لم تتم مشاركة أي إيصال بعد.',
-      added: '✅ أُضيف {d} · {a} {c} · {acc}', dup: 'ℹ هذا الإيصال مسجّل مسبقاً (#{r})', fail: '⚠ تعذّرت قراءة الإيصال — حُفظ الملف، أضفه يدوياً: {n}', big: '⚠ الملف كبير جداً (25 ميغابايت كحد أقصى): {n}', nofile: '⚠ لا يوجد ملف في المشاركة', notype: '⚠ ملفات PDF والصور فقط: {n}',
-      reading: '📲 جارٍ قراءة الإيصال المُشارَك… ({i}/{n})', open: 'فتح', in: 'إيداع', out: 'سحب', review: 'يرجى المراجعة' }
+      added: '✅ أُضيف {d} · {a} {c} · {acc}', dup: 'ℹ هذا الإيصال مسجّل مسبقاً (#{r})', fail: '⚠ تعذّرت قراءة الإيصال ({w}) — حُفظ الملف: {n}', big: '⚠ الملف كبير جداً (25 ميغابايت كحد أقصى): {n}', nofile: '⚠ لا يوجد ملف في المشاركة', notype: '⚠ ملفات PDF والصور فقط: {n}',
+      reading: '📲 جارٍ قراءة الإيصال المُشارَك… ({i}/{n})', open: 'فتح', in: 'إيداع', out: 'سحب', review: 'يرجى المراجعة', why_amount: 'تعذّرت قراءة المبلغ', why_type: 'ليس PDF / صورة', why_save: 'تعذّر حفظ الملف', why_acc: 'لا يوجد صندوق', why_dup: '', why_x: 'خطأ في القراءة' }
   };
   var ui = function () { var l = (document.documentElement.lang || 'tr').slice(0, 2); return TX[l] ? l : 'tr'; };
   var t = function (k, o) { var s = (TX[ui()] || TX.tr)[k] || TX.tr[k] || k; if (o) Object.keys(o).forEach(function (x) { s = s.split('{' + x + '}').join(o[x] == null ? '' : o[x]); }); return s; };
@@ -96,7 +97,7 @@
         var nm = it.name || 'dekont';
         if (it.error === 'nofile') { toast(t('nofile')); return; }
         if (it.error === 'big') { toast(t('big', { n: nm })); addLog({ at: Date.now(), n: nm, err: 'big' }); return; }
-        if (it.error || !it.path) { toast(t('fail', { n: nm })); addLog({ at: Date.now(), n: nm, err: 'read' }); return; }
+        if (it.error || !it.path) { toast(t('fail', { n: nm, w: t('why_x') })); addLog({ at: Date.now(), n: nm, err: 'read' }); return; }
         if (!isOk(it)) { toast(t('notype', { n: nm })); S().remove(it.path); addLog({ at: Date.now(), n: nm, err: 'type' }); return; }
         var wait = toast(t('reading', { i: i, n: n }));
         return bytesOf(it).then(function (u8) {
@@ -112,7 +113,8 @@
           addLog({ at: Date.now(), n: nm, tx: r.id, dir: r.direction, amt: r.amount, cur: r.currency, ref: r.ref, other: r.other || '', rv: r.review || [] });
         }).catch(function (e) {
           wait.remove();
-          toast(t('fail', { n: nm }), { label: t('open'), fn: goCash });
+          var c = String((e && (e.code || e.message)) || ''), w = /AMOUNT/.test(c) ? t('why_amount') : /type|FILE_TYPE/i.test(c) ? t('why_type') : /^save$/.test(c) ? t('why_save') : /ACCOUNT/.test(c) ? t('why_acc') : t('why_x');
+          toast(t('fail', { n: nm, w: w }), { label: t('open'), fn: goCash });
           addLog({ at: Date.now(), n: nm, err: (e && (e.code || e.message)) || 'fail' });
         });
       });

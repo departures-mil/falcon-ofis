@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.82.1';
+  var VERSION = '1.83.2';
 
   // ---------- dil ----------
   var TX = {
@@ -346,12 +346,15 @@
 
   // ---------- 2) çevrimdışı okuma (masaüstü) ----------
   var ocrP = null;
-  function ocrAvailable() { return isDesk() && !!(F().files && F().files.read); }
+  // v1.83.2: telefonda da (kabuk www'yi https://appassets.androidplatform.net'ten verir → Web Worker + fetch çalışır). 1.83.1'e kadar telefonda
+  // yalnız tüm sayfa OCR'ı vardı; Sham Cash'in nokta vuruşlu rakamları onunla okunamadığı için Paylaş'la gelen gerçek dekontlarda tutar boş kalıyordu.
+  function ocrAvailable() { return isDesk() ? !!(F().files && F().files.read) : typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined'; }
+  var absBase = function () { try { return new URL(base, location.href).href; } catch (e) { return base; } };
   function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ocrWorkers() {
     if (!ocrP) {
-      ocrP = (window.Tesseract ? Promise.resolve() : loadScript(base + 'ocr/tesseract.min.js')).then(function () {
-        var o = { workerPath: base + 'ocr/worker.min.js', corePath: base + 'ocr/tesseract-core-simd-lstm.wasm.js', langPath: 'falcon://app/ocr', workerBlobURL: false, cacheMethod: 'none', gzip: true };
+      ocrP = (window.Tesseract ? Promise.resolve() : loadScript(absBase() + 'ocr/tesseract.min.js')).then(function () {
+        var B = absBase(), o = { workerPath: B + 'ocr/worker.min.js', corePath: B + 'ocr/tesseract-core-simd-lstm.wasm.js', langPath: isDesk() ? 'falcon://app/ocr' : B + 'ocr', workerBlobURL: false, cacheMethod: 'none', gzip: true };
         return Promise.all([window.Tesseract.createWorker('eng', 1, o), window.Tesseract.createWorker('ara', 1, o)]);
       }).then(function (w) { return { eng: w[0], ara: w[1] }; });
       ocrP.catch(function () { ocrP = null; });
@@ -1411,6 +1414,14 @@
       var p = read(u8, mime, name, null, function () { if (!my && waiting) my = waiting; });
       if (!my && waiting) my = waiting;
       return p.then(function (res) { clearInterval(poke); return res; }, function (e) { clearInterval(poke); throw e; }).then(function (res) {
+        // v1.83.2: tutar ilk okumada yoksa arkada süren okuma (online ya da offline) beklenir — «okunamadı» demeden önce
+        if (amountNum((res.doc || {}).amount) || !res.late) return res;
+        return res.late.then(function (x) {
+          var nd = x && (x.aiDoc || x.offDoc);
+          if (nd && amountNum(nd.amount)) { res.doc = Object.assign({}, res.doc || {}, nd); res.source = x.source || res.source; res.diffs = x.diffs || res.diffs; res.late = null; }
+          return res;
+        }, function () { return res; });
+      }).then(function (res) {
         var d = res.doc || normDoc({});
         if (res.source === 'none') review.push('unread');
         if (res.diffs && res.diffs.length) review.push('diff');
