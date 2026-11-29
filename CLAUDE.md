@@ -293,3 +293,7 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   telefon-hazirla.sh (ESKI artık telefon.json'dan kendiliğinden) → telefon-yayinla.js (APK bilgisi + minShell korunur) → commit A → `--cdn` → commit B. İmza anahtarı depo sırrı
   `TELEFON_OZEL_ANAHTAR` (ozel-anahtar.pem içeriği; kullanıcı ekler, depoya / günlüğe girmez). SIR YOKSA iş hiçbir şey yapmaz → eski elle yol (imza klasörü) geçerli.
   Yeni telefon yaması ekleyen sürüm yalnız telefon-hazirla.sh'a satır ekler; yeni APK (kabuk değişimi) hâlâ elle.
+- 1.86.0 AKTARIMDA SON SEÇİM: «Kasalar Arası Aktarım» (`cash.transfer`) penceresi son seçilen çıkan / giren kasayı hatırlar. `araclar/patch-ui-186.py` (masaüstü index + telefon main;
+  telefon-hazirla.sh'ta): `useState(()=>FalconTrInit(liste, {...}))` — `localStorage.falcon_tr_last` {from, to} (bu cihaz, eşitlenmez) kasa görünür listede varsa uygulanır, yoksa eski varsayılan;
+  `FalconTrSave` seçim değişince ve Kaydet'te. Tutar / açıklama hatırlanmaz, tarih bugün. Test: `test/app.test.js` (1.86.0), uçtan uca `araclar/aktarim-186-e2e.js` (tr + ar: kaydet, iptal,
+  yeniden açılış, gizlenen kasa).
