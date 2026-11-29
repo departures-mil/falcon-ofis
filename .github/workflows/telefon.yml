@@ -1,0 +1,52 @@
+# Falcon Ofis — telefon güncelleme paketi KENDİLİĞİNDEN: masaüstü yayını (release) bitince package.json sürümü
+# guncelleme/telefon.json'dakinden yeniyse www üretilir, paket + son 5 sürüme yama imzalanır ve main'e iki commit olarak girer
+# (paketler → jsDelivr adresi). İmza anahtarı depo sırrı TELEFON_OZEL_ANAHTAR (ozel-anahtar.pem içeriği); sır yoksa iş hiçbir şey yapmaz.
+# APK bilgisi ve minShell aynen korunur (yeni APK yalnız kabuk değişince, elle).
+name: telefon
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telefon
+  cancel-in-progress: false
+
+jobs:
+  telefon:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Paketi hazırla ve imzala
+        id: hazirla
+        env:
+          ANAHTAR: ${{ secrets.TELEFON_OZEL_ANAHTAR }}
+        run: |
+          if [ -z "$ANAHTAR" ]; then echo "::notice::TELEFON_OZEL_ANAHTAR sırrı yok — telefon paketi hazırlanmadı"; exit 0; fi
+          umask 077
+          printf '%s\n' "$ANAHTAR" > "$RUNNER_TEMP/anahtar.pem"
+          OZEL_ANAHTAR="$RUNNER_TEMP/anahtar.pem" sh araclar/telefon-ci.sh | tee "$RUNNER_TEMP/cikti.txt"
+          rm -f "$RUNNER_TEMP/anahtar.pem"
+          if grep -q '^HAZIR:' "$RUNNER_TEMP/cikti.txt"; then echo "hazir=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Yayınla (paketler → jsDelivr adresi)
+        if: steps.hazirla.outputs.hazir == '1'
+        run: |
+          v="$(node -p "require('./guncelleme/telefon.json').version")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A guncelleme
+          git commit -q -m "Telefon $v: paket + yamalar (otomatik)"
+          git push origin HEAD:main
+          node araclar/telefon-yayinla.js --cdn "$(git rev-parse HEAD)"
+          git add -A guncelleme
+          git commit -q -m "Telefon $v: cdn adresi (otomatik)"
+          git push origin HEAD:main
+          echo "::notice::Telefon $v yayınlandı"

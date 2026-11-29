@@ -288,3 +288,8 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   `araclar/patch-ui-185.py` (masaüstü index + telefon main): Kasa listesinde kalibrasyonlar varsayılan GİZLİ (yön süzgeci `kal` = «⚖️ Kalibrasyonlar» yalnız onları gösterir; arama
   doluysa da görünür; listedeki giriş / çıkış toplamına girmez), ana sayfa son hareketler, belgesi eksik çıkışlar ve günlük özet de saymaz. Bakiye, kategori raporu, analiz ve derin
   arama değişmedi (hareket veritabanında durur). telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.85.0), uçtan uca `araclar/kalibrasyon-185-e2e.js` (tr + ar).
+- TELEFON OTOMATİK YAYIN (1.85.0'dan sonra): `.github/workflows/telefon.yml` — `release` iş akışı main'de başarıyla bitince (ya da elle) `araclar/telefon-ci.sh`: package.json sürümü
+  `guncelleme/telefon.json`'dakinden farklıysa son 5 telefon paketini git geçmişinden toplar (`git log --no-renames --diff-filter=A`; APK sürümünün tabanı APK'nın gömülü www'si),
+  telefon-hazirla.sh (ESKI artık telefon.json'dan kendiliğinden) → telefon-yayinla.js (APK bilgisi + minShell korunur) → commit A → `--cdn` → commit B. İmza anahtarı depo sırrı
+  `TELEFON_OZEL_ANAHTAR` (ozel-anahtar.pem içeriği; kullanıcı ekler, depoya / günlüğe girmez). SIR YOKSA iş hiçbir şey yapmaz → eski elle yol (imza klasörü) geçerli.
+  Yeni telefon yaması ekleyen sürüm yalnız telefon-hazirla.sh'a satır ekler; yeni APK (kabuk değişimi) hâlâ elle.
