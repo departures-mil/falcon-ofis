@@ -678,3 +678,42 @@ test('kasa kalibrasyonu (1.81): açılış bakiyesi harekete döner, bakiye koru
   assert.ok(ui.includes('Uygulamalarda ve gerçek kasalarda görünen miktarın aynı olması için kalibrasyon.'));
   assert.ok(ui.includes('cash.calibTip') && ui.includes('معايرة') && ui.includes('Calibration'));
 });
+
+test('Sham Cash dekontu (1.82): her alan saklanır, karşı taraf kişi olur, geç okuma kuruşu ve saati düzeltir', async () => {
+  const db = await openDb();
+  const s = require('../electron/services').createServices(db);
+  const acc = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1");
+  // çevrimdışı okuma: kuruş kaybı + saat dosya adından
+  const doc = { kind: 'RECEIVE', ref: '631922322', date: '29/11/2026', time: '10:55:47', time_src: 'file', from_name: 'MUSA IBRAHIM', from_account: '************0921',
+    to_name: 'متن ارجن جولر', to_account: '************0951', amount: '2,145', currency: 'USD', note: 'SW NUH CONNECTORS PROJECT', generated: '29/11/2026',
+    file_name: 'sham_cash_receipt_20261129_105547_x.pdf', extra: { FEE: '0.00 USD' } };
+  const r = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'in', amount: 2145, date: '2026-11-29', doc, note: '' });
+  let t = db.get('SELECT * FROM cash_transactions WHERE id = ?', [r.id]);
+  assert.strictEqual(t.sc_note, 'SW NUH CONNECTORS PROJECT');
+  assert.strictEqual(t.description, 'SW NUH CONNECTORS PROJECT');
+  const p = db.get('SELECT * FROM people WHERE id = ?', [t.person_id]);
+  assert.ok(p && p.name === 'MUSA IBRAHIM' && p.note.includes('************0921'));
+  assert.deepStrictEqual(JSON.parse(t.sc_doc).extra, { FEE: '0.00 USD' });
+  // geç gelen yapay zekâ okuması: 2,145.75 ve dekonttaki saat
+  const f = s.call('scDocFill', { id: r.id, mode: 'late', doc: Object.assign({}, doc, { amount: '2,145.75', time: '10:55:29', time_src: 'doc', read_by: 'both:gemini' }) });
+  t = db.get('SELECT * FROM cash_transactions WHERE id = ?', [r.id]);
+  assert.strictEqual(t.amount, 2145.75);
+  const d = JSON.parse(t.sc_doc);
+  assert.strictEqual(d.time, '10:55:29'); assert.strictEqual(d.amount, '2,145.75');
+  assert.ok(f.changed.includes('tx.amount'));
+  // aynı kişi ikinci dekontta (küçük harf / boşluk farkı) yeniden oluşturulmaz
+  const r2 = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'in', amount: 10, date: '2026-11-29', doc: Object.assign({}, doc, { ref: '631922399', from_name: 'Musa  Ibrahim', extra: undefined }) });
+  assert.strictEqual(db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [r2.id]).person_id, p.id);
+  // Arapça yazım farkı (hemze / te merbuta) da eşleşir; çıkışta karşı taraf alıcıdır
+  const r3 = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'out', amount: 5, date: '2026-11-29', doc: Object.assign({}, doc, { ref: '631922400', kind: 'SEND', to_name: 'أحمد سعادة', to_account: '************1111' }) });
+  const r4 = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'out', amount: 6, date: '2026-11-29', doc: Object.assign({}, doc, { ref: '631922401', kind: 'SEND', to_name: 'احمد سعاده', to_account: '************1111' }) });
+  assert.strictEqual(db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [r3.id]).person_id, db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [r4.id]).person_id);
+  // kullanıcının değiştirdiği tutar yeniden okumada ezilmez
+  db.run('UPDATE cash_transactions SET amount = 9 WHERE id = ?', [r2.id]);
+  s.call('scDocFill', { id: r2.id, mode: 'reread', doc: Object.assign({}, doc, { ref: '631922399', amount: '2,145.75' }) });
+  assert.strictEqual(db.get('SELECT amount FROM cash_transactions WHERE id = ?', [r2.id]).amount, 9);
+  // yeniden okuma: boş not doldurulur, kullanıcının notu ezilmez
+  db.run("UPDATE cash_transactions SET sc_note = 'benim notum' WHERE id = ?", [r.id]);
+  s.call('scDocFill', { id: r.id, mode: 'reread', doc: Object.assign({}, doc, { note: 'BAŞKA' }) });
+  assert.strictEqual(db.get('SELECT sc_note FROM cash_transactions WHERE id = ?', [r.id]).sc_note, 'benim notum');
+});

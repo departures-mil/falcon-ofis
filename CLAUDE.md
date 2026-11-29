@@ -243,3 +243,12 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   bakiye aynen kalır; eski istemcinin gönderdiği opening_balance da hemen dönüştürülür. Yamalar `araclar/patch-srv-181.py` (electron/services.js + telefon index) ve
   `araclar/patch-ui-181.py` (masaüstü index + telefon main; adlar regex ile), telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.81), uçtan uca `araclar/kalibrasyon-181-e2e.js` (tr + ar;
   admin duyurusu `.aduy-ort` gizlenir).
+- 1.82.0 SHAM CASH DEKONTU — HER ALAN + KİŞİ: `importShamCashReceipt` / `attachShamDoc` sc_doc'a `scKeep` (bilinen alanlar + `generated` + `time_src` doc|file + `extra` {ETİKET: değer},
+  bilinmeyen etiket atılmaz); karşı taraf (girişte gönderen, çıkışta alıcı) `scPerson` ile kişi: ad `scNorm` (küçük harf, boşluk/noktalama, Arapça hemze/te merbuta/elif maksure/hareke)
+  ya da kişi notundaki «Sham Cash: <hesap>» eşleşirse o, yoksa yeni kişi (not = hesap); Notum boşsa NOTE, Açıklama boşsa NOTE. `scDocFill({id, doc, mode: late|reread})`: boş alanları
+  doldurur, dosya saatini dekont saatiyle değiştirir, `late`de yapay zekâ esas; tutar / tarih yalnız kayıttaki değer eski okumanınkiyle aynıysa (kullanıcı değiştirmemiş), `reread`de tutar
+  yalnız kuruş kaybıysa; kişi yoksa ekler. Yamalar `araclar/patch-srv-182.py` (services + telefon index) ve `araclar/patch-ui-182.py` (dekont kutusunda oluşturma tarihi + «Diğer alanlar»,
+  giriş kaydında başlık «Sham Cash girişi» / artı tutar / «Gönderen»), telefon-hazirla.sh'ta. Okuyucu (`shamcash-falcon.js` 1.82.0): istem kuruş + `extra`; `amountNum` tekrarlı ayraç
+  («2.145.75»); çevrimdışı tutar bulanık + düz okuma, adlarda Latin harf için İngilizce motor, hesap son 4 hane üç okuma oylaması (bulanık / düz / çerçeveli bulanık, `framed`),
+  not x0 0,25, tam sayfa metninden eksikler + `extrasOf`; iki okumadan kuruşlu olan esas; `autoImport` geç okumayı `fill` ile kayda işler; `rereadOld` (masaüstü, açılıştan 45 sn sonra,
+  40 kayıt, `localStorage.sc_reread_182`). Test: `test/app.test.js` (1.82), `araclar/sham-182-e2e.js <görüntü dekont>` (örnek depoda yok; üretici claude/surum-1.82.0.md).

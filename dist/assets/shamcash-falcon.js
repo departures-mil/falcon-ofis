@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.68.0';
+  var VERSION = '1.82.0';
 
   // ---------- dil ----------
   var TX = {
@@ -25,7 +25,7 @@
       readSide: '✓ Doğrulanmış bilgilerle', readNone: '⚠ Okunamadı — alanları dekonttan doldurun', readNoAi: 'Yapay zekâ anahtarı yok / internet yok: çevrimdışı okundu',
       docInfo: 'Dekonttaki bilgiler (olduğu gibi)', docHint: 'Adlar ve hesaplar dekontta nasıl yazıyorsa öyle kaydedilir. Okuma hatası varsa yalnız hatalı harfi düzeltin.',
       kind: 'İşlem türü', ref: 'İşlem no', date: 'Tarih', time: 'Saat', dateTime: 'Tarih / saat', from_name: 'Gönderen', from_account: 'Gönderen hesap',
-      to_name: 'Alıcı', to_account: 'Alıcı hesap', amount: 'Tutar', currency: 'Para birimi', amountCur: 'Tutar', docNote: 'Dekont notu', note: 'Dekont notu',
+      to_name: 'Alıcı', to_account: 'Alıcı hesap', amount: 'Tutar', currency: 'Para birimi', amountCur: 'Tutar', docNote: 'Dekont notu', note: 'Dekont notu', inTitle: 'Sham Cash girişi', generated: 'Dekont oluşturma', extraFields: 'Diğer alanlar', readBy: 'Okuyan',
       record: 'Kayıt', dir: 'Yön', in: 'Giriş', out: 'Çıkış', account: 'Kasa', category: 'Kategori', description: 'Açıklama', descPh: 'İsteğe bağlı',
       myNote: 'Notum', myNotePh: 'Ör. gerçek sahibi, ne için', addToCash: 'Kasaya işle (işaretsizse yalnız bilgi kaydı)',
       meSender: 'Gönderen sizsiniz → çıkış', meRecipient: 'Alıcı sizsiniz → giriş', meUnknown: 'Hangisi sizsiniz?',
@@ -65,7 +65,7 @@
       readSide: '✓ From verified details', readNone: '⚠ Could not be read — fill in the fields from the receipt', readNoAi: 'No AI key / no internet: read offline',
       docInfo: 'Details on the receipt (as printed)', docHint: 'Names and accounts are saved exactly as printed. If a letter was misread, correct only that letter.',
       kind: 'Transaction type', ref: 'Transaction no', date: 'Date', time: 'Time', dateTime: 'Date / time', from_name: 'Sender', from_account: 'Sender account',
-      to_name: 'Recipient', to_account: 'Recipient account', amount: 'Amount', currency: 'Currency', amountCur: 'Amount', docNote: 'Receipt note', note: 'Receipt note',
+      to_name: 'Recipient', to_account: 'Recipient account', amount: 'Amount', currency: 'Currency', amountCur: 'Amount', docNote: 'Receipt note', note: 'Receipt note', inTitle: 'Sham Cash money in', generated: 'Receipt generated', extraFields: 'Other fields', readBy: 'Read by',
       record: 'Record', dir: 'Direction', in: 'Cash in', out: 'Cash out', account: 'Cash box', category: 'Category', description: 'Description', descPh: 'Optional',
       myNote: 'My note', myNotePh: 'e.g. actual owner, purpose', addToCash: 'Post to the cash box (unticked: record only)',
       meSender: 'You are the sender → cash out', meRecipient: 'You are the recipient → cash in', meUnknown: 'Which one are you?',
@@ -105,7 +105,7 @@
       readSide: '✓ من بيانات مُتحقَّق منها', readNone: '⚠ تعذّرت القراءة — املأ الحقول من الإيصال', readNoAi: 'لا يوجد مفتاح ذكاء اصطناعي / لا يوجد إنترنت: قُرئ دون اتصال',
       docInfo: 'بيانات الإيصال (كما هي)', docHint: 'تُحفظ الأسماء والحسابات كما وردت في الإيصال تماماً. إن أُخطئ في قراءة حرف فصحّح ذلك الحرف فقط.',
       kind: 'نوع العملية', ref: 'رقم العملية', date: 'التاريخ', time: 'الوقت', dateTime: 'التاريخ / الوقت', from_name: 'المرسل', from_account: 'حساب المرسل',
-      to_name: 'المستلم', to_account: 'حساب المستلم', amount: 'المبلغ', currency: 'العملة', amountCur: 'المبلغ', docNote: 'ملاحظة الإيصال', note: 'ملاحظة الإيصال',
+      to_name: 'المستلم', to_account: 'حساب المستلم', amount: 'المبلغ', currency: 'العملة', amountCur: 'المبلغ', docNote: 'ملاحظة الإيصال', inTitle: 'إيداع شام كاش', generated: 'تاريخ إنشاء الإيصال', extraFields: 'حقول أخرى', readBy: 'قُرئ بواسطة', note: 'ملاحظة الإيصال',
       record: 'القيد', dir: 'الاتجاه', in: 'إدخال', out: 'إخراج', account: 'الصندوق', category: 'التصنيف', description: 'الوصف', descPh: 'اختياري',
       myNote: 'ملاحظتي', myNotePh: 'مثلاً: المالك الفعلي، الغرض', addToCash: 'ترحيل إلى الصندوق (دون تحديد: قيد للعلم فقط)',
       meSender: 'أنت المرسل ← إخراج', meRecipient: 'أنت المستلم ← إدخال', meUnknown: 'أيّهما أنت؟',
@@ -177,8 +177,14 @@
     return '';
   }
   function amountNum(s) {
-    var x = String(s || '').replace(/[^\d.,]/g, '');
+    var x = String(s || '').replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
     if (!x) return null;
+    // v1.82: aynı ayraç birden çok kez (OCR «2.145.75» / «2,145,75»): son ayraçtan sonra 1–2 hane varsa ondalık, öncekiler binlik
+    var seps = x.replace(/\d/g, '');
+    if (seps.length >= 2 && /^(.)\1+$/.test(seps)) {
+      var lm = /^(.*\d)[.,](\d{1,2})$/.exec(x);
+      x = lm && !/[.,]\d{1,2}$/.test(lm[1]) ? lm[1].replace(/[.,]/g, '') + '.' + lm[2] : x.replace(/[.,]/g, '');
+    }
     if (/,\d{3}(\D|$)/.test(x) && x.indexOf('.') < 0) x = x.replace(/,/g, '');
     else if (x.indexOf(',') >= 0 && x.indexOf('.') >= 0) x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
     else if (x.indexOf(',') >= 0) x = x.replace(',', '.');
@@ -275,7 +281,9 @@
     '(same letters, hamza, dots, spaces and word order). Keep masked account numbers with their asterisks (e.g. "************0951").',
     'Keys: {"kind":"TRANSACTION value, e.g. SEND / RECEIVE","ref":"TRANSACTION NUMBER","date":"DD/MM/YYYY","time":"HH:MM:SS",',
     '"from_name":"SENDER NAME","from_account":"SENDER ACCOUNT","to_name":"RECIPIENT NAME","to_account":"RECIPIENT ACCOUNT",',
-    '"amount":"number only as printed, e.g. 300 or 1,500,000","currency":"as printed, e.g. USD or SYP","note":"NOTE value (\\"-\\" if empty)","generated":"GENERATED BY date"}',
+    '"amount":"number as printed WITH its decimals and separators, e.g. 2,145.75 or 1,500,000 (never drop the decimals)","currency":"as printed, e.g. USD or SYP","note":"NOTE value (\\"-\\" if empty)","generated":"GENERATED BY date",',
+    '"extra":{"LABEL":"value"} for EVERY other labelled field printed on the receipt (fee, commission, balance, reference, status …), labels as printed; {} if none}',
+    'time: copy the transaction time exactly with seconds (HH:MM:SS) from the TRANSACTION DATE line.',
     'If the receipt labels are in Arabic, map them the same way. Unknown → "". Do not guess.'
   ].join('\n');
   function viaAi(u8, mime) {
@@ -329,6 +337,10 @@
     if (!d.currency) d.currency = curOf(o.amount);
     d.amount = d.amount.replace(/[^\d.,]/g, '');
     d.kind = d.kind.toUpperCase();
+    // v1.82: dekonttaki öteki etiketli alanlar (atılmaz) ve saatin kaynağı
+    var ex = {}; if (o.extra && typeof o.extra === 'object') Object.keys(o.extra).forEach(function (k) { var v = clean(o.extra[k]); if (clean(k) && v && !/^[-–—]$/.test(v)) ex[clean(k)] = v; });
+    if (Object.keys(ex).length) d.extra = ex;
+    if (o.time_src) d.time_src = String(o.time_src);
     return d;
   }
 
@@ -368,6 +380,13 @@
     cx.putImageData(img, 0, 0);
     return c;
   }
+  // v1.82: kenara değen yazıyı Tesseract okumuyor — çevresine beyaz pay
+  function framed(c) {
+    var m = Math.round(c.height * 0.4), o = document.createElement('canvas');
+    o.width = c.width + 2 * m; o.height = c.height + 2 * m;
+    var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, m, m);
+    return o;
+  }
   function viaOcr(cv) {
     return ocrWorkers().then(function (W) {
       var H = cv.height, Wd = cv.width;
@@ -388,18 +407,62 @@
           seq = seq.then(function () {
             var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * x0), xr = right(k);
             // hesap no: yalnız son 4 hane okunur (yıldızlar rakam sanılmasın); bir karakter ≈ satır yüksekliğinin 1,2 katı
-            if (mode === 'last4') { x = Math.max(0, xr - Math.round((b.y1 - b.y0) * 1.25 * 4.6)); }
+            if (mode === 'last4') { x = Math.max(0, xr - Math.round((b.y1 - b.y0) * 1.25 * 6.6)); }
             var c = crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), mode === 'last4' ? 'digits' : mode);
             var w = mode === 'name' ? W.ara : W.eng;
-            var prm = mode === 'name' ? { tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' } : { tessedit_pageseg_mode: '7', tessedit_char_whitelist: mode === 'last4' ? '0123456789' : mode === 'digits' ? '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '' };
+            var prm = mode === 'name' ? { tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' } : { tessedit_pageseg_mode: '7', tessedit_char_whitelist: mode === 'last4' ? '0123456789*' : mode === 'digits' ? '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '' };
             prm.user_defined_dpi = '300';
-            return w.setParameters(prm).then(function () { return w.recognize(c, {}, { blocks: mode === 'name' }); }).then(function (x) { out[k] = { text: mode === 'name' ? (spacedName(x.data, c.height) || clean(x.data.text)) : clean(x.data.text), conf: x.data.confidence }; });
+            return w.setParameters(prm).then(function () { return w.recognize(c, {}, { blocks: mode === 'name' }); }).then(function (x) { out[k] = { text: mode === 'name' ? (spacedName(x.data, c.height) || clean(x.data.text)) : clean(x.data.text), conf: x.data.confidence }; })
+              .then(function () {
+                // v1.82: Latin harfli ad (MUSA IBRAHIM) Arapça motorla okunamaz → İngilizce motorla da okunur
+                if (mode !== 'name') return;
+                return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
+                  .then(function () { return W.eng.recognize(c); }).then(function (x) {
+                    var tx = clean(x.data.text).replace(/[^A-Za-z .'\-]/g, '').trim();
+                    var arOk = /[\u0600-\u06FF]{2,}/.test(out[k].text) && !/\d/.test(out[k].text) && out[k].conf >= 60;
+                    if (/^[A-Za-z][A-Za-z .'\-]{2,}$/.test(tx) && x.data.confidence >= 60 && !arOk) out[k] = { text: tx, conf: x.data.confidence };
+                  }, function () {});
+              });
           });
         };
         field('kind', 'digits', 0.55); field('ref', 'digits', 0.55); field('date', 'digits', 0.42);
         field('from_name', 'name', 0.40); field('from_account', 'last4', 0.42); field('to_name', 'name', 0.40); field('to_account', 'last4', 0.42);
-        field('amount', 'digits', 0.55); field('note', 'digits', 0.55); field('generated', 'digits', 0.55);
-        return seq.then(function () { return parseOcr(out); });
+        field('amount', 'digits', 0.55); field('note', 'digits', 0.25); field('generated', 'digits', 0.55);
+        // v1.82: tutar bulanıklaştırmadan da okunur (küçük ondalık noktası bulanıklıkta kaybolabiliyor: 2,145.75 → 2,145)
+        seq = seq.then(function () {
+          var b = y('amount'), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * 0.55), xr = right('amount');
+          var c = crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain');
+          return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,ABCDEFGHIJKLMNOPQRSTUVWXYZ ', user_defined_dpi: '300' })
+            .then(function () { return W.eng.recognize(c); }).then(function (x2) { out.amount2 = { text: clean(x2.data.text), conf: x2.data.confidence }; }, function () {});
+        });
+        // v1.82: hesapların son 4 hanesi bulanıklaştırmadan da okunur; bulanık / düz / tam sayfa okumalarından en az ikisi aynıysa o
+        ['from_account', 'to_account'].forEach(function (k) {
+          seq = seq.then(function () {
+            var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), xr = right(k), x = Math.max(0, xr - Math.round((b.y1 - b.y0) * 1.25 * 4.2));
+            var c = framed(crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain'));
+            return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789', user_defined_dpi: '300' })
+              .then(function () { return W.eng.recognize(c); }).then(function (x2) { out[k + '2'] = { text: clean(x2.data.text), conf: x2.data.confidence }; }, function () {})
+              .then(function () {
+                var c3 = framed(crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'digits'));
+                return W.eng.recognize(c3).then(function (x3) { out[k + '3'] = { text: clean(x3.data.text), conf: x3.data.confidence }; }, function () {});
+              });
+          });
+        });
+        return seq.then(function () {
+          var d = parseOcr(out);
+          var whole = parseText(lines.map(function (l) { return l.text; }).join('\n'));
+          ['kind', 'ref', 'date', 'time', 'amount', 'currency', 'note'].forEach(function (k) { if ((!d[k] || d[k] === '-') && whole[k] && whole[k] !== '-') d[k] = whole[k]; });
+          if (whole.amount && amountNum(whole.amount) && Math.trunc(amountNum(whole.amount)) === Math.trunc(amountNum(d.amount) || -1) && /[.,]\d{1,2}$/.test(whole.amount) && !/[.,]\d{1,2}$/.test(d.amount)) d.amount = whole.amount;
+          if (whole.extra) d.extra = whole.extra;
+          ['from_account', 'to_account'].forEach(function (k) {
+            var l4 = function (v) { var m = /(\d{4})\D*$/.exec(String(v || '').replace(/\s/g, '')); return m ? m[1] : ''; };
+            var c = [l4(d[k]), l4(out[k + '2'] && out[k + '2'].text), l4(out[k + '3'] && out[k + '3'].text), /\*{4,}\s*\d{4}\s*$/.test(whole[k] || '') ? l4(whole[k]) : ''].filter(Boolean), cnt = {};
+            c.forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; });
+            var best = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+            if (best && cnt[best] >= 2) d[k] = '************' + best;
+          });
+          return d;
+        });
       });
     });
   }
@@ -436,7 +499,14 @@
     var acc = function (s) { var m = /(\d{4})\D*$/.exec(String(s).replace(/\s/g, '')); return m ? '************' + m[1] : ''; };
     d.from_account = acc(g('from_account')); d.to_account = acc(g('to_account'));
     var am = /([\d.,]+)\s*([A-Z]{3})?/.exec(g('amount').replace(/\s+(?=[\d])/g, ''));
-    d.amount = am ? am[1] : ''; d.currency = curOf(g('amount')) || '';
+    d.amount = am ? am[1] : ''; d.currency = curOf(g('amount')) || curOf(g('amount2')) || '';
+    var am2 = /([\d.,]+)/.exec(g('amount2').replace(/\s+(?=[\d])/g, ''));
+    // v1.82: iki okumadan biçimi düzgün olan (1,234.56 / 1234.56 / 1,500,000) esas; ikisi de değilse kuruşlu olan
+    var good = function (a) { return /^\d{1,3}(,\d{3})+(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/.test(a || ''); };
+    var a2 = am2 ? am2[1] : '';
+    if (a2 && amountNum(a2) && (!good(d.amount) || !amountNum(d.amount)) && (good(a2) || !amountNum(d.amount))) d.amount = a2;
+    else if (a2 && good(a2) && /[.,]\d{2}$/.test(a2) && !/[.,]\d{2}$/.test(d.amount) && Math.trunc(amountNum(a2)) === Math.trunc(amountNum(d.amount) || -1)) d.amount = a2;
+    if (good(d.amount) === false && amountNum(d.amount)) { var nn = amountNum(d.amount); d.amount = String(Math.round(nn * 100) / 100); }
     d.note = /^[-–—~_]?$/.test(g('note')) ? '-' : g('note');
     d._conf = {}; for (var k in o) d._conf[k] = o[k].conf;
     return d;
@@ -562,7 +632,14 @@
           if (doc.time && fn.time && doc.date === fn.date && Math.abs(secs(doc.time) - secs(fn.time)) > 600 && source === 'offline') diffs.push('time');
         }
         if (!doc.currency && off && off.currency) doc.currency = off.currency;
-        if (fn && !doc.time && fn.time && validDate(doc.date) && doc.date === fn.date) doc.time = fn.time;
+        // v1.82: iki okumadan biri tutarın kuruşlarını kaybetmişse (tam sayı kısmı aynı) kuruşlu olan esas
+        var oth = doc === ai ? off : ai;
+        if (oth && oth.amount && doc.amount && /[.,]\d{1,2}$/.test(oth.amount) && !/[.,]\d{1,2}$/.test(doc.amount) && Math.trunc(amountNum(oth.amount) || 0) === Math.trunc(amountNum(doc.amount) || -1)) doc.amount = oth.amount;
+        if (!doc.time && oth && oth.time) doc.time = oth.time;
+        ['note', 'generated', 'from_name', 'from_account', 'to_name', 'to_account', 'kind'].forEach(function (k) { if ((!doc[k] || doc[k] === '-') && oth && oth[k] && oth[k] !== '-' && !(oth._partial && PARTIAL_SKIP.indexOf(k) >= 0)) doc[k] = oth[k]; });
+        if (oth && oth.extra) doc.extra = Object.assign({}, oth.extra, doc.extra || {});
+        if (doc.time) doc.time_src = 'doc';
+        if (fn && !doc.time && fn.time && validDate(doc.date) && doc.date === fn.date) { doc.time = fn.time; doc.time_src = 'file'; }
         // alan alan: ok (iki okuma aynı) · diff (farklı) · ai (yalnız online) · off (yalnız offline)
         var checks = {};
         FIELDS.forEach(function (k) {
@@ -633,6 +710,7 @@
     if (!t) return y;
     var out = Object.assign({}, y);
     FIELDS.forEach(function (k) { if (!out[k] && t[k]) out[k] = t[k]; });
+    if (t.extra) out.extra = Object.assign({}, t.extra, out.extra || {});
     ['from_account', 'to_account'].forEach(function (k) { if (/^\*{12}\d{4}$/.test(t[k] || '') && !t._partial) out[k] = t[k]; });
     if (t._conf) out._conf = t._conf;
     delete out._partial;
@@ -685,7 +763,20 @@
     d.to_name = get(/RECIPIENT\s+NAME\s+(.+)$/i); d.to_account = get(/RECIPIENT\s+ACCOUNT\s+(\S+)/i);
     var am = get(/AMOUNT\s+(.+)$/i); d.amount = am.replace(/[^\d.,]/g, ''); d.currency = curOf(am);
     d.note = get(/NOTE\s+(.*)$/i) || '-';
+    var ex = extrasOf(L); if (ex) d.extra = ex;
     return d;
+  }
+  // v1.82: bilinen etiketler dışındaki «ETİKET değer» satırları (ücret, komisyon, bakiye, referans …) — atılmaz
+  var KNOWN_LBL = /^(TRANSACTION|SENDER|RECIPIENT|AMOUNT|NOTE|GENERATED|SHAM ?CASH|RECEIPT|TRANSFER RECEIPT)\b/i;
+  var EXTRA_LBL = /^((?:FEES?|COMMISSION|CHARGES?|SERVICE FEE|TOTAL(?: AMOUNT)?|NET AMOUNT|BALANCE|AVAILABLE BALANCE|REFERENCE(?: NUMBER| NO)?|REF(?:ERENCE)? ?NO|STATUS|CHANNEL|SERVICE|PURPOSE|DESCRIPTION|EXCHANGE RATE|RATE|TAX|VAT|PHONE(?: NUMBER)?|MOBILE|BRANCH|AGENT|TERMINAL|OPERATION(?: NUMBER| ID)?|ORDER(?: NUMBER| ID)?|INVOICE(?: NUMBER)?))\s*[:：]?\s+(.+)$/i;
+  function extrasOf(L) {
+    var ex = {}, n = 0;
+    (L || []).forEach(function (l) {
+      if (!l || KNOWN_LBL.test(l)) return;
+      var m = EXTRA_LBL.exec(l) || /^([A-Z][A-Z ]{2,28}[A-Z])\s*:\s*(\S.*)$/.exec(l);
+      if (m && !ex[m[1].toUpperCase()]) { ex[m[1].toUpperCase().replace(/\s+/g, ' ')] = clean(m[2]); n++; }
+    });
+    return n ? ex : null;
   }
 
   // ---------- kasalar / kategoriler ----------
@@ -1267,7 +1358,11 @@
                 if (rf) try { rf(); } catch (e) {}
                 return { id: sv && sv.id, duplicate: false, direction: dir, amount: amount, currency: cur, ref: d.ref, source: res.source, model: res.model || '',
                   review: review, doc: doc, accountName: a ? a.name : '', file: file, other: dir === 'out' ? d.to_name : d.from_name,
-                  late: res.late ? res.late.then(function (x) { return x || null; }, function () { return null; }) : null };
+                  late: res.late ? res.late.then(function (x) {
+                    // v1.82: geç gelen okuma kayda işlenir (kuruşlar, saat, adlar, hesaplar, not, diğer alanlar); kullanıcının değiştirdiği alanlara dokunulmaz
+                    if (x && !x.offFailed && sv && sv.id) fill(sv.id, x.aiDoc || x.offDoc, x.aiDoc ? 'late' : 'reread', x);
+                    return x || null;
+                  }, function () { return null; }) : null };
               });
             });
           });
@@ -1275,6 +1370,50 @@
       });
     });
   }
+
+  // v1.82: kaydın dekont bilgisini sonradan gelen okumayla tamamlar (sunucu scDocFill: yalnız boş / kaybolmuş alanlar,
+  // kullanıcının değiştirdiği tutar / tarih / not ezilmez)
+  function fill(id, d, mode, x) {
+    if (!id || !d) return Promise.resolve(null);
+    var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz;
+    if (x && x.source) doc.read_by = x.source + (x.model ? ':' + x.model : '');
+    return call('scDocFill', { id: id, doc: doc, mode: mode }).then(function (r) {
+      var rf = window.__falconScRefresh || window.__falconLanRefresh;
+      if (r && r.changed && r.changed.length && rf) try { rf(); } catch (e) {}
+      return r;
+    }, function () { return null; });
+  }
+  // v1.82: eski Sham Cash dekontlu kayıtlar ekli dekonttan bir kez yeniden okunur ve eksikleri tamamlanır (masaüstü; sonuç eşitlemeyle telefona gider).
+  // Okunamayan (internet / yapay zekâ yok, dosya yok) kayıt sonraki açılışta yeniden denenir.
+  var REREAD_KEY = 'sc_reread_182';
+  function rereadOld(limit) {
+    var done = {}; try { done = JSON.parse(localStorage.getItem(REREAD_KEY) || '{}') || {}; } catch (e) { done = {}; }
+    var mark = function (id) { done[id] = 1; try { localStorage.setItem(REREAD_KEY, JSON.stringify(done)); } catch (e) {} };
+    return dbAll("SELECT t.id, t.sc_doc, json_extract(t.sc_doc,'$.file_path') AS fp, (SELECT r.file_path FROM receipts r WHERE r.transaction_id = t.id ORDER BY r.id LIMIT 1) AS rp, " +
+      "(SELECT r.original_name FROM receipts r WHERE r.transaction_id = t.id ORDER BY r.id LIMIT 1) AS rn FROM cash_transactions t WHERE t.sc_doc IS NOT NULL ORDER BY t.id DESC").then(function (rows) {
+      var todo = rows.filter(function (r) { return !done[r.id] && (r.fp || r.rp); }).slice(0, limit || 40), n = 0, seq = Promise.resolve();
+      todo.forEach(function (r) {
+        seq = seq.then(function () {
+          var old = {}; try { old = JSON.parse(r.sc_doc) || {}; } catch (e) {}
+          var name = old.file_name || r.rn || String(r.fp || r.rp).split('/').pop();
+          return bytesOf({ relPath: r.fp || r.rp }).then(function (u8) {
+            return read(u8, '', name, null).then(function (res) {
+              var wait = res.late ? res.late.catch(function () { return null; }) : Promise.resolve(null);
+              return wait.then(function (x) {
+                var d = (x && (x.aiDoc || x.offDoc)) || (res.source !== 'none' ? res.doc : null);
+                if (x && x.aiDoc && res.offDoc) d = Object.assign({}, res.offDoc, x.aiDoc);
+                if (!d || !(d.ref || d.amount)) return;
+                if (d.ref && old.ref && String(d.ref).replace(/\D/g, '') !== String(old.ref).replace(/\D/g, '')) { mark(r.id); return; } // başka dekont
+                return fill(r.id, d, 'reread', x || res).then(function (f) { if (f) { mark(r.id); if (f.changed && f.changed.length) n++; } });
+              });
+            });
+          }).catch(function () {});
+        });
+      });
+      return seq.then(function () { return n; });
+    }).catch(function () { return 0; });
+  }
+  if (isDesk()) setTimeout(function () { rereadOld(40); }, 45000);
 
   // Kayıttaki orijinal dekontu açar (dosyaya dokunmadan)
   function openOriginal(txId) {
@@ -1288,6 +1427,6 @@
   }
 
   try { css(); } catch (e) {}
-  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, checkInbox: checkInbox, autoImport: autoImport, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, version: VERSION,
+  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, checkInbox: checkInbox, autoImport: autoImport, fill: fill, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, version: VERSION,
     _test: { normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();
