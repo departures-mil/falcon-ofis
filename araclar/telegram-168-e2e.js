@@ -118,7 +118,7 @@ const GIRIS = { kind: 'SEND', ref: '900111222', date: '27/11/2026', time: '14:32
   await page.locator('.tgf-kart').waitFor({ timeout: 15000 });
   await page.locator('.tgf-kart .tgf-it').first().waitFor({ timeout: 10000 });
   const txt = await page.locator('.tgf-kart').textContent();
-  assert.ok(/Telegram → Sham Cash dekontu/.test(txt) && /Bağlı: Metin \(test\)/.test(txt) && /Para Girişi · 250/.test(txt) && /Metin Ercan Guler/.test(txt), txt.slice(0, 400));
+  assert.ok(/Sham Cash dekontu → otomatik kayıt/.test(txt) && /Bağlı: Metin \(test\)/.test(txt) && /Para Girişi · 250/.test(txt) && /Metin Ercan Guler/.test(txt), txt.slice(0, 400));
   const order = await page.evaluate(() => { const g = document.querySelector('.settings-grid'); return g ? g.lastElementChild.id : ''; });
   assert.strictEqual(order, 'fo-contact', 'Admin ile iletişim en sonda');
   await page.locator('.tgf-kart').scrollIntoViewIfNeeded();

@@ -260,3 +260,11 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   farklıysa düzeltilir, kayıttaki tutar yalnız eski dekont tutarına eşitse; ≤3 harfli anlamsız not (ve aynı metinse Notum / Açıklama) gerçek notla değişir. `rereadOld` anahtarı `sc_reread_1821`,
   mod `repair`. telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.82.1), `SHAM_ORNEK=<dekont-a.pdf, dekont-b.pdf, beklenen.json> node araclar/dekont-1821-e2e.js` (gerçek dekontlar ve
   beklenen değerler depoda YOK).
+
+- 1.83 PAYLAŞ → FALCON OFİS (telefon kabuğu 6): APK'ya `ShareActivity` (ACTION_SEND / SEND_MULTIPLE / VIEW; application/pdf, image/*) — paylaşılan dosya hemen
+  `files/paylasim/<id>`'ye bayt bayt kopyalanır (≤20 MB), liste prefs `falcon_native.shared`, ana uygulama açılır; JS köprüsü `window.FalconShare` (`FalconShare.java`:
+  list() / read(id, offset, len) base64 ≤1 MB / done(id) / level()=6). Kaynaklar proje dokümanında `claude/araclar/kabuk6/` (apktool d/b + javac/d8 classes3.dex, MainActivity
+  smali'de FalconNative.attach'ın arkasına FalconShare.attach, BuildInfo SHELL 6, Bridge.shellLevel 6). Sayfa: `telegram-falcon.js` `shareScan` (açılışta, 4 sn'de bir, öne gelince)
+  → `FalconShamDekont.autoImport` (açıklama «📤 Paylaşım»; paylaşım yazısı «ekle kira» → Notum) → alt şerit `.tgf-banner` («Kasa'da aç» → #/cash) + bildirim + `telegram_log` (`via:'share'`)
+  → `FalconShare.done`. Ayarlar kartı artık «Sham Cash dekontu → otomatik kayıt»: Paylaş bölümü (kabuk 6 → «Hazır», eski kabuk → «Güncelle», masaüstü → bilgi), Telegram bölümü yalnız
+  uygulama anahtarı varken (my.telegram.org bu hesaba anahtar vermiyor). Test: `araclar/paylas-183-e2e.js` (FalconShare taklit).
