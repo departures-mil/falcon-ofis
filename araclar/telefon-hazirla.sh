@@ -5,7 +5,7 @@
 # Eklentiler (kullanim, fatura, duyuru-falcon.js) ve index.html etiketleri telefon-yayinla.js'te eklenir. Sonra:
 #   OZEL_ANAHTAR=<ozel-anahtar.pem> node araclar/telefon-yayinla.js <yeni-sürüm> <hedef-www> "notlar"
 set -e
-W="$1"; V="$2"; ESKI=1.83.1  # taban: son yayınlanan telefon fopk (159 yamaları içinde; eklentiler telefon-yayinla.js'te güncel kopyadan gelir)
+W="$1"; V="$2"; ESKI=1.83.2  # taban: son yayınlanan telefon fopk (159 yamaları içinde; eklentiler telefon-yayinla.js'te güncel kopyadan gelir)
 [ -n "$W" ] && [ -n "$V" ] || { echo "kullanım: telefon-hazirla.sh <www> <sürüm>"; exit 1; }
 rm -rf "$W"; mkdir -p "$W"
 node -e "require('./electron/update-pack').extractPack(require('fs').readFileSync('guncelleme/telefon-$ESKI.fopk'),'$W')" >/dev/null
@@ -46,6 +46,8 @@ for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-182.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-182.py "$f"; done
 # v1.82.1: scDocFill güvenliği (yeniden okumada tutar yalnız kuruş farkıysa) + 1.82.0 hasarının onarımı ('repair')
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-1821.py "$f"; done
+# v1.84: derin genel arama (Ctrl K) — FX.SRC / eşleşme / alt satır arama-falcon.js'e (eklenti telefon-yayinla.js'te kopyalanır)
+for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-184.py "$f"; done
 # v1.83.1: eklentiler + index.html etiketleri burada da (APK'ya gömülen www eksiksiz olsun; telefon-yayinla.js aynı işi tekrar yapar, zararsız)
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"

@@ -273,3 +273,12 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   1.83.0 olduğu için telefon paketi de inmedi) → Paylaş programı açıyor ama hiçbir şey olmuyordu. Kabuk / ShareActivity doğruydu, paylaşımlar `falcon_native` prefs `shared`'da bekler.
   Düzeltme: `telefon-yayinla.js --kopya <www>` (yalnız eklentiler + index.html etiketleri, anahtarsız) `telefon-hazirla.sh` sonunda çağrılır; `build-apk.sh` www'de paylas / shamcash /
   hizli-guncelleme yoksa durur. paylas-falcon.js: okuyucu yoksa «alındı» + 20 sn'de uyarı. 1.83.1 yalnız telefon paketi (yeni APK yok, minShell 6). Test: `test/app.test.js` (1.83.1).
+- 1.84.0 DERİN GENEL ARAMA (Ctrl K): `dist/assets/arama-falcon.js` (`window.FalconDeepSearch`, masaüstü + telefon; index.html'de sözlükten sonra) + `araclar/patch-ui-184.py`
+  (masaüstü index + telefon main; telefon-hazirla.sh'ta): `FX.SRC` → `sources(FX)` (her tablonun BÜTÜN alanları `fieldsOf` — JSON alanlar (sc_doc, items, contacts, extra) açılır,
+  kategori / durum anahtarlarına Türkçe karşılık eklenir, tarih hem ISO hem gg.aa.yyyy; kasa hareketinde bağlı dekont dosya adları `rcpt`; yeni kaynaklar: faturalar, faturaya özel dosyalar,
+  müşteriler (nav `invoices`, `FX.pathOf` sarılır), alış / satış, elektrik, kasalar, Sham Cash alıcıları, borç / internet / düzenli ödeme ödemeleri, ürün / malzeme / demirbaş kodları).
+  `matcher(q, FX, data)`: her terim (VE) birebir (10) > sayı / tarih (9) > ek ayıklama (8; tr ünlü kuralları + yumuşama, ar ال/و/ب + ات/ين…, en s/ing/ed) > eş anlam (6; `SYN_RAW`
+  tr|en|ar grupları + `FalconSozluk.translate` en/ar) > yazım hatası (3; 5+ harf 1, 8+ harf 2 fark, Damerau; sözlük = verideki kelimeler `vocabOf`, panel açılışı başına); başlık / alt satırda
+  geçen +puan. Çok kelimeli eş anlam (ör. «sham cash») tek terim. Sonuçlar puana göre; aynı sayfanın grupları birleşir, gruplar en iyi sonuca göre. `sub`: eşleşme görünmüyorsa «🔎 Dekont: …»
+  parçası (`LABELS` tr/en/ar), `info`: «Eş anlamlılar da arandı: …». Eklenti yoksa eski arama aynen. Sayfa içi arama kutuları değişmedi.
+  Test: `test/app.test.js` (1.84.0), uçtan uca `araclar/arama-184-e2e.js` (17 arama + tıklayınca sayfa + Arapça arayüz).
