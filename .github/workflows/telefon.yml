@@ -31,8 +31,10 @@ jobs:
           ANAHTAR: ${{ secrets.TELEFON_OZEL_ANAHTAR }}
         run: |
           if [ -z "$ANAHTAR" ]; then echo "::notice::TELEFON_OZEL_ANAHTAR sırrı yok — telefon paketi hazırlanmadı"; exit 0; fi
+          set -o pipefail
           umask 077
           printf '%s\n' "$ANAHTAR" > "$RUNNER_TEMP/anahtar.pem"
+          node araclar/anahtar-duzelt.js "$RUNNER_TEMP/anahtar.pem" || { rm -f "$RUNNER_TEMP/anahtar.pem"; exit 1; }
           OZEL_ANAHTAR="$RUNNER_TEMP/anahtar.pem" sh araclar/telefon-ci.sh | tee "$RUNNER_TEMP/cikti.txt"
           rm -f "$RUNNER_TEMP/anahtar.pem"
           if grep -q '^HAZIR:' "$RUNNER_TEMP/cikti.txt"; then echo "hazir=1" >> "$GITHUB_OUTPUT"; fi

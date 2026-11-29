@@ -876,3 +876,21 @@ test('aktarımda son seçilen kasalar varsayılan (1.86.0)', () => {
   assert.deepStrictEqual(fns.FalconTrInit(list, { from_account: 2, to_account: 1 }), { from_account: 2, to_account: 1 });
   assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-ui-186.py'));
 });
+
+test('telefon imza sırrı onarılır ve doğrulanır (1.86.0)', () => {
+  const y = read('.github/workflows/telefon.yml');
+  assert.ok(y.includes('set -o pipefail') && y.includes('node araclar/anahtar-duzelt.js'));
+  const os = require('os'); const cp = require('child_process'); const crypto = require('crypto');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'anh-'));
+  const run = (txt) => { const f = path.join(d, 'k.pem'); fs.writeFileSync(f, txt); return cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'araclar', 'anahtar-duzelt.js'), f], { encoding: 'utf8' }); };
+  const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const pem = privateKey.export({ format: 'pem', type: 'pkcs8' });
+  for (const bad of ['\uFEFF' + pem.replace(/\n/g, '\r\n'), pem.replace(/\n/g, ' '), Buffer.from(pem).toString('base64'), '"' + pem.trim() + '"']) {
+    const r = run(bad);
+    assert.ok(/EŞLEŞMİYOR/.test(r.stderr) && !r.stderr.includes(pem.split('\n')[1]), 'onarıldı, anahtar yazdırılmadı');
+  }
+  assert.ok(/AÇIK anahtar/.test(run(crypto.createPublicKey(privateKey).export({ format: 'pem', type: 'spki' })).stderr));
+  assert.ok(/okunamadı/.test(run('çöp').stderr));
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
