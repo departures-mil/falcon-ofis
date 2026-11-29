@@ -38,4 +38,7 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-178.py "$f"; done
 # v1.80: hızlı güncelleme — __fgD hizli-guncelleme.js'e (yama, paralel + çok kaynak, Wi‑Fi); indirme penceresinde hız + indirme şekli
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-180.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-180.py "$f"; done
+# v1.81: kasa kalibrasyonu — açılış bakiyesi harekete döner; ✏️ penceresinde gerçek kasadaki tutar → fark hareketi
+for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-181.py "$f"; done
+for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-181.py "$f"; done
 echo "hazır: $W ($V)"

@@ -236,3 +236,10 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   `node araclar/telefon-yayinla.js --cdn <A'nın tam sha'sı>` → commit B. Test: `test/app.test.js` (1.80: istemci / sunucu ham paket aynı, yamalar, imza), uçtan uca
   `node araclar/hizli-180-e2e.js <eski www> <guncelleme klasörü> <eski sürüm>` (yama, tam, bozuk yerel dosya, bozuk kaynak, Range yok, Wi‑Fi, yavaş hatta paralel ≈5 kat).
   NOT: 1.80'in kendisi telefona eski (1.78) kodla tam paket olarak iner; hızlı yol 1.80'den sonraki güncellemelerde çalışır.
+- 1.81.0 KASA KALİBRASYONU: kasa kartındaki ✏️ (ipucu `cash.calibTip`) → pencere `cash.calibTitle`: ad + «Gerçek kasadaki tutar» (her açılışta BOŞ, yer tutucu 0; programdaki bakiye
+  `accountBalance` (call sonucu `{ok,data}`) ya da SQL ile, fark canlı). `saveAccount { id, name, actual, description }` → fark ≠ 0 ise bugünün tarihli 'other' giriş / çıkış hareketi
+  (açıklama «⚖️ Kalibrasyon: önce → sonra CUR»), dönüş `calibrated {tx_id, before, after, diff}`. «Açılış bakiyesi» alanı yok (`cash.openingBalance/openingHint` anahtarları kalktı).
+  `foldOpeningBalances()` açılışta: opening_balance ≠ 0 → kasanın ilk tarihli tek hareketi (id = 8e15 + kasa no; iki cihaz aynı anda dönüştürse eşitlemede tek kayıt), opening_balance = 0,
+  bakiye aynen kalır; eski istemcinin gönderdiği opening_balance da hemen dönüştürülür. Yamalar `araclar/patch-srv-181.py` (electron/services.js + telefon index) ve
+  `araclar/patch-ui-181.py` (masaüstü index + telefon main; adlar regex ile), telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.81), uçtan uca `araclar/kalibrasyon-181-e2e.js` (tr + ar;
+  admin duyurusu `.aduy-ort` gizlenir).

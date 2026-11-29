@@ -633,3 +633,48 @@ test('1.80: hızlı telefon güncellemesi — yama, ham paket, istemciyle bayt b
   assert.match(read('dist/assets/' + fs.readdirSync(path.join(ROOT, 'dist/assets')).find((f) => /^index-.*\.js$/.test(f))), /function FalconDlMode/);
   assert.match(read('araclar/telefon-hazirla.sh'), /patch-srv-180\.py/);
 });
+
+test('kasa kalibrasyonu (1.81): açılış bakiyesi harekete döner, bakiye korunur; gerçek tutar → fark hareketi', async () => {
+  const db = await openDb();
+  const acc = db.get("SELECT id, currency_code FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1");
+  db.run('UPDATE cash_accounts SET opening_balance = -3070 WHERE id = ?', [acc.id]);
+  db.run("INSERT INTO cash_transactions (account_id, direction, amount, date, category) VALUES (?, 'in', 11518.33, '2026-10-01', 'sale')", [acc.id]);
+  const bal = () => db.get(`SELECT a.opening_balance + COALESCE((SELECT SUM(CASE WHEN direction='in' THEN amount ELSE -amount END) FROM cash_transactions WHERE account_id=a.id AND info_only=0),0) AS b FROM cash_accounts a WHERE a.id=?`, [acc.id]).b;
+  assert.strictEqual(Math.round(bal() * 100) / 100, 8448.33);
+  // açılışta: açılış bakiyesi sıfırlanır, sabit numaralı hareket yazılır, bakiye aynı
+  const s = require('../electron/services').createServices(db);
+  assert.strictEqual(db.get('SELECT opening_balance AS o FROM cash_accounts WHERE id = ?', [acc.id]).o, 0);
+  const fold = db.get('SELECT * FROM cash_transactions WHERE id = ?', [8e15 + acc.id]);
+  assert.ok(fold && fold.direction === 'out' && fold.amount === 3070 && fold.date <= '2026-10-01');
+  assert.strictEqual(Math.round(bal() * 100) / 100, 8448.33);
+  // ikinci açılış hiçbir şey yazmaz
+  const n0 = db.get('SELECT COUNT(*) AS n FROM cash_transactions').n;
+  require('../electron/services').createServices(db);
+  assert.strictEqual(db.get('SELECT COUNT(*) AS n FROM cash_transactions').n, n0);
+  // gerçek tutar: fark giriş
+  let r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '8500', description: '⚖️ Kalibrasyon' });
+  assert.strictEqual(r.calibrated.diff, 51.67);
+  assert.strictEqual(Math.round(bal() * 100) / 100, 8500);
+  // gerçek tutar: fark çıkış (virgüllü)
+  r = s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '8400,5' });
+  assert.strictEqual(r.calibrated.diff, -99.5);
+  assert.strictEqual(Math.round(bal() * 100) / 100, 8400.5);
+  // aynı tutar / boş: hareket yok
+  const n1 = db.get('SELECT COUNT(*) AS n FROM cash_transactions').n;
+  s.call('saveAccount', { id: acc.id, name: 'Sham Cash USD', actual: '8400.50' });
+  s.call('saveAccount', { id: acc.id, name: 'Yeni ad', actual: '' });
+  assert.strictEqual(db.get('SELECT COUNT(*) AS n FROM cash_transactions').n, n1);
+  assert.strictEqual(db.get('SELECT name FROM cash_accounts WHERE id = ?', [acc.id]).name, 'Yeni ad');
+  // eski istemci açılış bakiyesi gönderirse hemen harekete döner
+  s.call('saveAccount', { id: acc.id, name: 'Yeni ad', opening_balance: 100 });
+  assert.strictEqual(db.get('SELECT opening_balance AS o FROM cash_accounts WHERE id = ?', [acc.id]).o, 0);
+  assert.strictEqual(Math.round(bal() * 100) / 100, 8500.5);
+  // gerçek tutar 0 → kasa sıfırlanır
+  s.call('saveAccount', { id: acc.id, name: 'Yeni ad', actual: '0' });
+  assert.strictEqual(Math.round(bal() * 100) / 100 + 0, 0);
+  // arayüz: açılış bakiyesi alanı yok, kalibrasyon metni üç dilde
+  const ui = read('dist/assets/' + fs.readdirSync(path.join(__dirname, '..', 'dist/assets')).find((f) => /^index-.*\.js$/.test(f)));
+  assert.ok(ui.includes('falcon-181-kalibrasyon') && !ui.includes('cash.openingHint') && !ui.includes('cash.openingBalance') && !ui.includes('Programa başlamadan önce'));
+  assert.ok(ui.includes('Uygulamalarda ve gerçek kasalarda görünen miktarın aynı olması için kalibrasyon.'));
+  assert.ok(ui.includes('cash.calibTip') && ui.includes('معايرة') && ui.includes('Calibration'));
+});
