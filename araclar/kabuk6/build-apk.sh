@@ -72,7 +72,7 @@ javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $AJ -cp $AJ -d 
 rm -f "$W/cls/com/falcon/ofis/MainActivity.class" "$W/cls/com/falcon/ofis/FalconNative.class"
 $BT/d8 --min-api 23 --lib $AJ --output "$W/dex" $(find "$W/cls" -name '*.class') 2>&1 | grep -v "Picked up" || true
 # 5) paketle + classes3.dex
-apktool b "$W/dec" -o "$W/unsigned-base.apk" >/dev/null
+apktool b --use-aapt2 -a "$BT/aapt2" "$W/dec" -o "$W/unsigned-base.apk" >/dev/null
 python3 - "$W" <<'PY'
 import zipfile, sys
 w = sys.argv[1]

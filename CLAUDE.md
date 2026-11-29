@@ -260,3 +260,11 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   farklıysa düzeltilir, kayıttaki tutar yalnız eski dekont tutarına eşitse; ≤3 harfli anlamsız not (ve aynı metinse Notum / Açıklama) gerçek notla değişir. `rereadOld` anahtarı `sc_reread_1821`,
   mod `repair`. telefon-hazirla.sh'ta. Test: `test/app.test.js` (1.82.1), `SHAM_ORNEK=<dekont-a.pdf, dekont-b.pdf, beklenen.json> node araclar/dekont-1821-e2e.js` (gerçek dekontlar ve
   beklenen değerler depoda YOK).
+- 1.83.0 «PAYLAŞ → FALCON OFİS» (telefon, KABUK 6): `araclar/kabuk6/` — `ShareActivity.java` (ACTION_SEND / SEND_MULTIPLE, application/pdf + image/*, dosyalar `filesDir/paylasilan`'a bayt bayt ≤25 MB,
+  EXTRA_TEXT, prefs `shared`, MainActivity'yi açar), `FalconShare.java` (window.FalconShare: level 6, pending, take, read(path, offset, len) base64 parça, remove; yalnız paylasilan klasörü).
+  `build-apk.sh <taban.apk (kabuk 5, 1.53.0)> <www> <sürüm> <jks> <şifre.txt> <çıktı>`: apktool d → manifest ShareActivity + intent-filter, SHELL / shellLevel / FalconNative.level 5→6,
+  FalconNative.attach başına FalconShare.attach, gömülü www, yeni sınıflar classes3.dex, `apktool b --use-aapt2 -a $BT/aapt2` (apt'nin apktool 2.7.0'ı sistem aapt'yle çöküyor),
+  zipalign + apksigner AYNI anahtar (SHA-256 a1f2c09c…; paket adı com.falcon.ofis2). Taban APK depoda / GitHub'da YOK: kullanıcının PC'sinde `…\Falcon Ofis Veri\yayin\yayinlandi\`
+  (Türkçe harfli yolu apktool okuyamıyor → ASCII bir klasöre kopyala). Web: `dist/assets/paylas-falcon.js` (yalnız telefon; açılış / öne gelme / 3 sn yoklama → `FalconShamDekont.autoImport`
+  (`opts.note`), «ekle kira» → Notum, açıklama «📲 Paylaş», Ayarlar kartı `.pyf-kart`, eski kabukta «güncelleyin», tr/en/ar), telefon-yayinla.js kopyalar. Yayın: telefon-hazirla.sh → build-apk.sh
+  → `telefon-yayinla.js 1.83.0 <www> "notlar" <apk> 6` (minShell 6: kabuk 5 telefonlar Güncelle ile APK'yı indirip kurar). Test: `araclar/paylas-183-e2e.js` (köprü taklidi).
