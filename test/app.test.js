@@ -773,3 +773,35 @@ test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Te
   const py = read('dist/assets/paylas-falcon.js');
   assert.ok(py.includes("VERSION = '1.83.2'") && py.includes('why_amount'), 'paylaş hata nedeni');
 });
+
+test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım hatası, sayı / tarih; iki bundle yamalı', () => {
+  const D = require(path.join(__dirname, '..', 'dist', 'assets', 'arama-falcon.js'));
+  assert.strictEqual(D.version, '1.84.0');
+  const html = read('dist/index.html');
+  assert.ok(html.indexOf('assets/sozluk-falcon.js') < html.indexOf('assets/arama-falcon.js') && html.indexOf('assets/arama-falcon.js') < html.indexOf('type="module"'), 'eklenti sözlükten sonra, modülden önce');
+  const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + bundle);
+  assert.ok(js.includes('window.FalconDeepSearch.sources(FX)') && js.includes('DS.matcher(q,FX,data)') && js.includes('DS.sub(src.sub(h.r,ctx),h)') && js.includes('DS.info(M)'), 'masaüstü bundle yamalı');
+  assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-ui-184.py') && read('araclar/telefon-yayinla.js').includes("'arama-falcon.js'"), 'telefon');
+  const FX = { SRC: [{ nav: 'cash', sql: '', text: (r) => [r.description, r.category, String(r.amount), r.date].join(' '), title: (r) => r.description || r.category, sub: (r) => r.date, find: (r) => r.description }], money: (a) => String(a), dmy: (d) => d, pathOf: (x) => '/' + x };
+  const src = D.sources(FX);
+  assert.strictEqual(FX.pathOf('invoices'), '/invoices');
+  assert.ok(src.some((s) => /FROM invoices/.test(s.sql)) && src.some((s) => /FROM customers/.test(s.sql)) && /sc_doc|t\.\*/.test(src[0].sql), 'kaynaklar');
+  const cash = src[0];
+  const rows = [
+    { id: 1, description: 'Ocak kirası', category: 'rent', amount: 500, date: '2026-01-05' },
+    { id: 2, description: '', category: 'other', amount: 120, date: '2026-11-28', sc_doc: JSON.stringify({ from_name: 'مكتب النور', ref: 'ZX4471902', note: 'ثمن المولدة', extra: { BRANCH: 'Halep Merkez' } }), sc_note: 'jeneratör payı' },
+    { id: 3, description: 'Personel maaşları', category: 'salary', amount: 1500.5, date: '2026-11-01' },
+    { id: 4, description: 'Elektrik faturası', category: 'bill', amount: 30, date: '2026-11-02' },
+  ];
+  const data = [rows.map((r) => ({ src: cash, r, f: null }))];
+  const ids = (q) => { const M = D.matcher(q, FX, data); return data[0].filter((h) => M(h, cash, {}) > 0).map((h) => h.r.id); };
+  const cases = { kira: 1, rent: 1, 'إيجار': 1, kiraları: 1, ZX4471902: 2, halep: 2, 'المولدة': 2, generator: 2, salary: 3, 'maaşı': 3, elektirk: 4, 'كهرباء': 4, '1.500,50': 3, '28.11.2026': 2, faturalar: 4 };
+  for (const q of Object.keys(cases)) assert.ok(ids(q).includes(cases[q]), q + ' → ' + JSON.stringify(ids(q)));
+  assert.deepStrictEqual(ids('kira'), [1], 'kira başka kayda taşmaz');
+  const M = D.matcher('ZX4471902', FX, data); const h = data[0][1]; M(h, cash, {});
+  assert.ok(/İşlem no|Dekont|ZX4471902/.test(D.sub('28.11.2026', h)), 'eşleşmenin yeri gösterilir');
+  assert.ok(/rent/.test(D.info(D.matcher('kira', FX, data))), 'eş anlamlılar satırı');
+  assert.deepStrictEqual(D.stems('kiralari'), ['kira']);
+  assert.ok(D.stems('kitabi').includes('kitap'));
+});
