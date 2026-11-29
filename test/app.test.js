@@ -855,3 +855,24 @@ test('kalibrasyonlar kalabalık yapmaz (1.85.0): günde kasa başına tek hareke
   assert.ok(sh.includes('patch-srv-185.py') && sh.includes('patch-ui-185.py'));
   assert.ok(read('electron/services.js').includes('falcon-185-kalibrasyon'));
 });
+
+test('aktarımda son seçilen kasalar varsayılan (1.86.0)', () => {
+  const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + bundle);
+  assert.ok(js.includes('falcon-186-aktarim') && js.includes('FalconTrInit(o,{from_account:') && js.includes('onSubmit:()=>FalconTrSave('));
+  assert.ok(/onChange:ev=>\{FalconTrSave\(\{from_account:ev\.target\.value\}\)/.test(js) && /onChange:ev=>\{FalconTrSave\(\{to_account:ev\.target\.value\}\)/.test(js));
+  // yardımcıların davranışı: kayıtlı kasa listede yoksa (gizli / silinmiş) eski varsayılan kalır
+  const i = js.indexOf('function FalconTrInit'), j = js.indexOf('\n', i);
+  const store = {};
+  const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const fns = new Function('localStorage', js.slice(i, j) + ';return {FalconTrInit, FalconTrSave};')(localStorage);
+  const list = [{ id: 1 }, { id: 2 }, { id: 5 }];
+  assert.deepStrictEqual(fns.FalconTrInit(list, { from_account: 2, to_account: 1 }), { from_account: 2, to_account: 1 });
+  fns.FalconTrSave({ from_account: '5' });
+  fns.FalconTrSave({ to_account: '2' });
+  assert.deepStrictEqual(fns.FalconTrInit(list, { from_account: 2, to_account: 1 }), { from_account: 5, to_account: 2 });
+  assert.deepStrictEqual(fns.FalconTrInit([{ id: 1 }, { id: 2 }], { from_account: 2, to_account: 1 }), { from_account: 2, to_account: 2 });
+  store.falcon_tr_last = 'bozuk';
+  assert.deepStrictEqual(fns.FalconTrInit(list, { from_account: 2, to_account: 1 }), { from_account: 2, to_account: 1 });
+  assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-ui-186.py'));
+});

@@ -51,6 +51,8 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-184.py "$f"; done
 # v1.85: kalibrasyonlar kalabalık yapmasın — günde kasa başına tek kalibrasyon hareketi; Kasa listesinde gizli («⚖️ Kalibrasyonlar» süzgeci)
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-185.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-185.py "$f"; done
+# v1.86: Kasalar Arası Aktarım — son seçilen çıkan / giren kasa varsayılan (localStorage falcon_tr_last)
+for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-186.py "$f"; done
 # v1.83.1: eklentiler + index.html etiketleri burada da (APK'ya gömülen www eksiksiz olsun; telefon-yayinla.js aynı işi tekrar yapar, zararsız)
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"
