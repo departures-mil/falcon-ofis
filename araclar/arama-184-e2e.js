@@ -33,7 +33,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.reload();
   await page.waitForSelector('.topbar-actions', { timeout: 30000 });
   await page.addStyleTag({ content: '.aduy-ort,.aduy-zil{display:none!important}' });
-  assert.ok(await page.evaluate(() => !!(window.FalconDeepSearch && window.FalconDeepSearch.version === '1.84.0')), 'arama eklentisi yüklü');
+  assert.ok(await page.evaluate(() => !!(window.FalconDeepSearch && /^1\.(8[4-9]|9\d)\./.test(window.FalconDeepSearch.version))), 'arama eklentisi yüklü');
 
   // örnek veriler (uydurma; gerçek dekont bilgisi yok)
   await page.evaluate(async () => {

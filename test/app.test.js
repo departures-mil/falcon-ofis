@@ -776,7 +776,7 @@ test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Te
 
 test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım hatası, sayı / tarih; iki bundle yamalı', () => {
   const D = require(path.join(__dirname, '..', 'dist', 'assets', 'arama-falcon.js'));
-  assert.strictEqual(D.version, '1.84.0');
+  assert.ok(/^1\.(8[4-9]|9\d)\./.test(D.version), D.version);
   const html = read('dist/index.html');
   assert.ok(html.indexOf('assets/sozluk-falcon.js') < html.indexOf('assets/arama-falcon.js') && html.indexOf('assets/arama-falcon.js') < html.indexOf('type="module"'), 'eklenti sözlükten sonra, modülden önce');
   const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
@@ -934,4 +934,98 @@ test('Sham Cash dekontlu hareketi düzenlemek telefonda kararmaz + kalkan + son 
   assert.strictEqual(w.__falconEditTx, 42); assert.strictEqual(w.location.hash, '#/cash'); assert.strictEqual(w.__falconEditBack, true);
   assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-ui-187.py'));
   fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('gelen ödeme ↔ açık fatura eşleştirme (1.88.0): öneri, bağlama, silme kuralları', async () => {
+  const db = await openDb();
+  const s = require('../electron/services').createServices(db);
+  const acc = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1");
+  const accT = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'TRY' ORDER BY id LIMIT 1");
+  const inv = (no, total, customer, cur = 'USD') => s.call('saveInvoice', { number: no, date: '2026-11-20', customer, currency: cur, items: [{ name: 'Switch', qty: 1, price: total }], tax_rate: 0 }).id;
+  const a = inv('F-1', 250, 'Ahmed Ali'), b = inv('F-2', 400, 'Başka Firma'), c = inv('F-3', 250, 'Üçüncü', 'TRY');
+  const sham = (amount, name, ref, dir = 'in', account = acc.id) => s.call('importShamCashReceipt', {
+    doc: { ref, kind: 'RECEIVE', from_name: name, to_name: 'Ben', amount: String(amount), currency: 'USD', date: '28/11/2026' },
+    direction: dir, account_id: account, amount, date: '2026-11-28', category: 'other', description: '📲 Paylaş' }).id;
+  // tutar kalana eşit → aday; ad eşleşmesi önce gelir; para birimi farklı fatura aday değil
+  const t1 = sham(250, 'احمد', 'R1');
+  let m = s.call('invoiceMatchesForTx', { id: t1 });
+  assert.deepStrictEqual(m.list.map((x) => x.number), ['F-1']);
+  assert.strictEqual(m.list[0].kind, 'exact');
+  // ad eşleşip tutar küçükse kısmi ödeme adayı
+  const t2 = sham(100, 'Başka Firma', 'R2');
+  m = s.call('invoiceMatchesForTx', { id: t2 });
+  assert.deepStrictEqual(m.list.map((x) => [x.number, x.kind]), [['F-2', 'partial']]);
+  // çıkış / bağlantısız ad + farklı tutar → aday yok
+  assert.strictEqual(s.call('invoiceMatchesForTx', { id: sham(250, 'X', 'R3', 'out') }).list.length, 0);
+  assert.strictEqual(s.call('invoiceMatchesForTx', { id: sham(99, 'Kimse', 'R4') }).list.length, 0);
+  // bağla: yeni kasa hareketi YAZILMAZ, fatura ödendi, hareket satış + fatura no
+  const nTx = () => db.get('SELECT COUNT(*) AS n FROM cash_transactions').n;
+  const before = nTx();
+  const r = s.call('linkInvoicePayment', { invoice_id: a, tx_id: t1 });
+  assert.strictEqual(r.status, 'paid');
+  assert.strictEqual(nTx(), before);
+  let tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [t1]);
+  assert.ok(tx.category === 'sale' && tx.description.includes('🧾 F-1') && tx.description.includes('📲 Paylaş') && tx.sc_doc, JSON.stringify(tx));
+  assert.strictEqual(s.call('invoiceMatchesForTx', { id: t1 }).linked, true);
+  assert.throws(() => s.call('linkInvoicePayment', { invoice_id: b, tx_id: t1 }), /ERR_INVOICE_LINKED/);
+  assert.throws(() => s.call('linkInvoicePayment', { invoice_id: c, tx_id: t2 }), /ERR_INVALID_CURRENCY/);
+  // fatura düzenlenince bağlı hareketin açıklaması korunur
+  s.call('saveInvoice', { id: a, number: 'F-1', date: '2026-11-20', customer: 'Ahmed Ali', currency: 'USD', items: [{ name: 'Switch', qty: 1, price: 250 }], tax_rate: 0 });
+  assert.ok(db.get('SELECT description FROM cash_transactions WHERE id = ?', [t1]).description.includes('📲 Paylaş'));
+  // hareketin tutarı değişince tahsilat da değişir
+  s.call('saveCashTx', { id: t1, account_id: acc.id, direction: 'in', amount: 200, date: '2026-11-28', category: 'sale', description: tx.description });
+  assert.strictEqual(db.get('SELECT status, paid FROM invoices WHERE id = ?', [a]).status, 'partial');
+  // tahsilat silinince hareket KASADA KALIR, fatura yeniden açık
+  const pay = db.get('SELECT id FROM invoice_payments WHERE invoice_id = ?', [a]);
+  s.call('deleteInvoicePayment', { id: pay.id });
+  assert.ok(db.get('SELECT id FROM cash_transactions WHERE id = ?', [t1]));
+  assert.strictEqual(db.get('SELECT status FROM invoices WHERE id = ?', [a]).status, 'pending');
+  // yeniden bağla, sonra hareketi kasadan sil → tahsilat da kalkar
+  s.call('saveCashTx', { id: t1, account_id: acc.id, direction: 'in', amount: 250, date: '2026-11-28', category: 'sale', description: tx.description });
+  s.call('linkInvoicePayment', { invoice_id: a, tx_id: t1 });
+  s.call('deleteCashTx', { id: t1 });
+  assert.strictEqual(db.get('SELECT COUNT(*) AS n FROM invoice_payments WHERE invoice_id = ?', [a]).n, 0);
+  assert.strictEqual(db.get('SELECT status FROM invoices WHERE id = ?', [a]).status, 'pending');
+  // fatura silinince bağlı hareket kalır; faturanın kendi açtığı tahsilat hareketi silinir (eski davranış)
+  s.call('linkInvoicePayment', { invoice_id: b, tx_id: t2 });
+  s.call('addInvoicePayment', { invoice_id: b, amount: 50, date: '2026-11-29', account_id: acc.id });
+  const own = db.get("SELECT id FROM cash_transactions WHERE related_type = 'invoice'").id;
+  s.call('deleteInvoice', { id: b });
+  assert.ok(db.get('SELECT id FROM cash_transactions WHERE id = ?', [t2]));
+  assert.ok(!db.get('SELECT id FROM cash_transactions WHERE id = ?', [own]));
+  void accT;
+  assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-srv-188.py'));
+});
+
+test('derin arama her yerde + sabit arama kutusu + fatura eşleştirme arayüzü (1.88.0)', () => {
+  const D = require(path.join(__dirname, '..', 'dist', 'assets', 'arama-falcon.js'));
+  const rows = [{ id: 1, description: 'Kira ödemesi', amount: 500, category: 'rent' },
+    { id: 2, description: 'Satış', sc_doc: JSON.stringify({ from_name: 'أحمد علي', note: 'دفعة الفاتورة F-77' }), amount: 250 },
+    { id: 3, number: 'F-9', customer_name: 'X', note: 'teslimatta ödenecek kargo', items: JSON.stringify([{ name: 'Switch 24 Port' }]), files_text: 'sozlesme.pdf gizli not' }];
+  const ids = (q) => D.rows(rows, q, 't188').map((r) => r.id);
+  assert.deepStrictEqual(ids('kira'), [1]); assert.deepStrictEqual(ids('rent'), [1]);
+  assert.deepStrictEqual(ids('F-77'), [2]); assert.deepStrictEqual(ids('أحمد'), [2]);
+  assert.deepStrictEqual(ids('ödenecek'), [3]); assert.deepStrictEqual(ids('kargo switch'), [3]); assert.deepStrictEqual(ids('gizli'), [3]);
+  assert.deepStrictEqual(ids('250'), [2]); assert.strictEqual(D.rows(rows, '', 't'), rows); assert.deepStrictEqual(ids('qqqzz'), []);
+  assert.ok(D.placeholder().length > 5);
+  // iki bundle: Kasa + Kişiler derin arama, sabit kutu, ilk harfle açılış
+  const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + bundle);
+  assert.ok(js.includes('falcon-188-derin') && js.includes('window.FalconDeepSearch.rows(v,o.search,`cash`)') && js.includes('window.FalconDeepSearch.rows(lq,r,`people`)'));
+  assert.ok(js.includes('fx-fixsearch') && js.includes('window.__falconSearchInit=e.key') && js.includes('var x=window.__falconSearchInit||``'));
+  const sh = read('araclar/telefon-hazirla.sh');
+  assert.ok(sh.includes('patch-ui-188.py') && sh.includes('patch-srv-188.py'));
+  // fatura eklentisi: listede / müşteri / ürün sekmelerinde derin arama, bağlı tahsilat, kasadaki dekonta bağlama
+  const fa = read('dist/assets/fatura-falcon.js');
+  assert.ok(fa.includes("DS.rows(rows, dq, 'invoices')") && fa.includes("'customers'") && fa.includes("'products'") && fa.includes('files_text'));
+  assert.ok(fa.includes("run('linkInvoicePayment'") && fa.includes('payLinkTag') && fa.includes('confirmUnlink') && fa.includes('ERR_INVOICE_LINKED'));
+  // eşleştirme eklentisi: masaüstü + telefon
+  const es = read('dist/assets/eslestir-falcon.js');
+  assert.ok(es.includes("call('invoiceMatchesForTx'") && es.includes("call('linkInvoicePayment'") && es.includes('invoice_match_no') && es.includes('autoImport'));
+  const html = read('dist/index.html');
+  assert.ok(html.indexOf('assets/eslestir-falcon.js') > 0 && html.indexOf('assets/eslestir-falcon.js') < html.indexOf('type="module"'));
+  assert.ok(read('araclar/telefon-yayinla.js').includes("'eslestir-falcon.js'"));
+  // telefonda Kopyala düğmesi numaranın üstüne binmez
+  const sc = read('dist/assets/shamcash-falcon.js');
+  assert.ok(sc.includes('.sc-row .sc-val{min-width:0;overflow-wrap:anywhere') && sc.includes('.sc-row>.sc-val{grid-column:1/-1;grid-row:2'));
 });

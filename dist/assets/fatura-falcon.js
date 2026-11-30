@@ -433,7 +433,7 @@
       pfTitle: '🔒 Özel dosyalar', pfHint: 'Yalnız sen görürsün: fatura çıktısında, PDF\'te ve müşteriye gönderilenlerde yer almaz. Cihazların arasında eşitlenir.',
       pfAdd: '＋ Dosya ekle', pfDrop: 'Dosyaları buraya sürükleyin ya da yapıştırın (Ctrl+V) — PDF, resim, Word, Excel, metin, arşiv…', pfEmpty: 'Bu faturaya eklenmiş özel dosya yok.',
       pfOpen: 'Aç', pfSave: 'Farklı kaydet', pfDel: 'Sil', pfNote: 'Not', pfDelQ: '«{n}» dosyası silinsin mi? (Silinenler kutusundan 30 gün geri alınabilir)', pfAdded: '{n} dosya eklendi',
-      pvNamesLeft: 'sözlükte olmayan (düzeltebilirsiniz)', yesDo: 'Evet', pvNamesWait: 'Çevrimdışı çevrildi — yapay zekâ çevirisi gelince kendiliğinden güncellenecek', pvNamesLate: 'Yapay zekâ çevirisi geldi, önizleme güncellendi', kvTitle: 'KDV ekle', kvRate: 'KDV oranı (%)', kvAll: 'Tüm kalemlere uygula', kvClear: 'KDV\'yi kaldır', kvBad: 'Geçerli bir KDV oranı yazın (ör. 20)', kvSum: 'KDV %{r} · Eklenen KDV: {a}', kvSumMix: 'KDV\'li · Eklenen KDV: {a}', kdvYok: 'Bu faturada KDV yok', kvDone: 'KDV %{r} uygulandı', kvRemoved: 'KDV kaldırıldı — fatura KDV\'siz', kvHint: 'KDV, ara toplama (indirimden sonra) eklenir ve genel toplamda ayrı satır olarak görünür. Kalem bazında KDV sütunu açıksa oran her kaleme yazılır; tek kalemi KDV sütunundan ayrıca değiştirebilirsiniz. Kaldırınca fatura KDV\'siz olur. Ürün kayıtlarındaki fiyatlar değişmez.', payModeNoCash: 'Tahsil edildi (kasaya eklenmez)', payNoCashHint: 'Fatura tahsil edildi olarak işaretlenir; kasaya para girişi yazılmaz, kasa bakiyesi değişmez.', payNoCashBtn: '✓ Tahsil edildi olarak işaretle', payNoCashTag: 'kasaya eklenmedi', impSrcCur: 'Belgedeki fiyatların para birimi', impTotals: 'Kalemlerin toplamı {a} · belgedeki ara toplam {b}', pdfApplied: 'Belgeden okunan bilgiler dolduruldu — kontrol edip kaydedin', pfPending: 'Fatura kaydedilince eklenecek', pfTooBig: '«{n}» çok büyük (en çok 50 MB).', pfFail: 'Dosya eklenemedi:', pfBtn: 'Özel dosyalar (yalnız sen görürsün)'
+      pvNamesLeft: 'sözlükte olmayan (düzeltebilirsiniz)', yesDo: 'Evet', pvNamesWait: 'Çevrimdışı çevrildi — yapay zekâ çevirisi gelince kendiliğinden güncellenecek', pvNamesLate: 'Yapay zekâ çevirisi geldi, önizleme güncellendi', kvTitle: 'KDV ekle', kvRate: 'KDV oranı (%)', kvAll: 'Tüm kalemlere uygula', kvClear: 'KDV\'yi kaldır', kvBad: 'Geçerli bir KDV oranı yazın (ör. 20)', kvSum: 'KDV %{r} · Eklenen KDV: {a}', kvSumMix: 'KDV\'li · Eklenen KDV: {a}', kdvYok: 'Bu faturada KDV yok', kvDone: 'KDV %{r} uygulandı', kvRemoved: 'KDV kaldırıldı — fatura KDV\'siz', kvHint: 'KDV, ara toplama (indirimden sonra) eklenir ve genel toplamda ayrı satır olarak görünür. Kalem bazında KDV sütunu açıksa oran her kaleme yazılır; tek kalemi KDV sütunundan ayrıca değiştirebilirsiniz. Kaldırınca fatura KDV\'siz olur. Ürün kayıtlarındaki fiyatlar değişmez.', payModeNoCash: 'Tahsil edildi (kasaya eklenmez)', payNoCashHint: 'Fatura tahsil edildi olarak işaretlenir; kasaya para girişi yazılmaz, kasa bakiyesi değişmez.', payNoCashBtn: '✓ Tahsil edildi olarak işaretle', payNoCashTag: 'kasaya eklenmedi', payLinkTag: 'kasadaki ödemeye bağlı', confirmUnlink: 'Bu tahsilatın faturayla bağı kaldırılsın mı? Kasadaki ödeme olduğu gibi kalır, fatura yeniden açık olur.', rcDupLink: 'Bu dekont ({r}) kasaya zaten kayıtlı: {d}. Kasaya ikinci kez yazmadan bu faturaya tahsilat olarak bağlansın mı?', linked: 'Ödeme faturaya bağlandı.', impSrcCur: 'Belgedeki fiyatların para birimi', impTotals: 'Kalemlerin toplamı {a} · belgedeki ara toplam {b}', pdfApplied: 'Belgeden okunan bilgiler dolduruldu — kontrol edip kaydedin', pfPending: 'Fatura kaydedilince eklenecek', pfTooBig: '«{n}» çok büyük (en çok 50 MB).', pfFail: 'Dosya eklenemedi:', pfBtn: 'Özel dosyalar (yalnız sen görürsün)'
     },
     en: {
       fromPdf: 'Fill from document', fromPdfHint: 'Reads an invoice / quotation (PDF or photo: JPEG, PNG) and fills the customer, document details, products and prices — AI first, offline (OCR) without internet',
@@ -453,7 +453,7 @@
       pfTitle: '🔒 Private files', pfHint: 'Only you see these: they are not on the invoice printout, the PDF or anything sent to the customer. Synced between your devices.',
       pfAdd: '＋ Add file', pfDrop: 'Drag files here or paste them (Ctrl+V) — PDF, image, Word, Excel, text, archive…', pfEmpty: 'No private files on this invoice.',
       pfOpen: 'Open', pfSave: 'Save as', pfDel: 'Delete', pfNote: 'Note', pfDelQ: 'Delete «{n}»? (It can be restored from Deleted items for 30 days)', pfAdded: '{n} file(s) added',
-      pvNamesLeft: 'not in the glossary (you can correct them)', yesDo: 'Yes', pvNamesWait: 'Translated offline — will update automatically when the AI translation arrives', pvNamesLate: 'AI translation arrived, preview updated', kvTitle: 'Add VAT', kvRate: 'VAT rate (%)', kvAll: 'Apply to all lines', kvClear: 'Remove VAT', kvBad: 'Enter a valid VAT rate (e.g. 20)', kvSum: 'VAT {r}% · VAT added: {a}', kvSumMix: 'With VAT · VAT added: {a}', kdvYok: 'No VAT on this invoice', kvDone: 'VAT {r}% applied', kvRemoved: 'VAT removed — invoice without VAT', kvHint: 'VAT is added to the subtotal (after discount) and shown as a separate line in the totals. If the per-line VAT column is on, the rate is written to every line; a single line can be changed in its VAT column. Removing it makes the invoice VAT-free. Product record prices do not change.', payModeNoCash: 'Collected (not added to cash)', payNoCashHint: 'The invoice is marked as collected; no cash entry is written and the cash balance does not change.', payNoCashBtn: '✓ Mark as collected', payNoCashTag: 'not added to cash', impSrcCur: 'Currency of the prices on the document', impTotals: 'Lines total {a} · subtotal on the document {b}', pdfApplied: 'Filled from the document — check and save', pfPending: 'Will be attached when the invoice is saved', pfTooBig: '«{n}» is too large (max 50 MB).', pfFail: 'The file could not be added:', pfBtn: 'Private files (only you see them)'
+      pvNamesLeft: 'not in the glossary (you can correct them)', yesDo: 'Yes', pvNamesWait: 'Translated offline — will update automatically when the AI translation arrives', pvNamesLate: 'AI translation arrived, preview updated', kvTitle: 'Add VAT', kvRate: 'VAT rate (%)', kvAll: 'Apply to all lines', kvClear: 'Remove VAT', kvBad: 'Enter a valid VAT rate (e.g. 20)', kvSum: 'VAT {r}% · VAT added: {a}', kvSumMix: 'With VAT · VAT added: {a}', kdvYok: 'No VAT on this invoice', kvDone: 'VAT {r}% applied', kvRemoved: 'VAT removed — invoice without VAT', kvHint: 'VAT is added to the subtotal (after discount) and shown as a separate line in the totals. If the per-line VAT column is on, the rate is written to every line; a single line can be changed in its VAT column. Removing it makes the invoice VAT-free. Product record prices do not change.', payModeNoCash: 'Collected (not added to cash)', payNoCashHint: 'The invoice is marked as collected; no cash entry is written and the cash balance does not change.', payNoCashBtn: '✓ Mark as collected', payNoCashTag: 'not added to cash', payLinkTag: 'linked to the cash entry', confirmUnlink: 'Unlink this payment from the invoice? The cash entry stays as it is and the invoice becomes open again.', rcDupLink: 'This receipt ({r}) is already in the cash book: {d}. Link it to this invoice as a payment without posting it twice?', linked: 'Payment linked to the invoice.', impSrcCur: 'Currency of the prices on the document', impTotals: 'Lines total {a} · subtotal on the document {b}', pdfApplied: 'Filled from the document — check and save', pfPending: 'Will be attached when the invoice is saved', pfTooBig: '«{n}» is too large (max 50 MB).', pfFail: 'The file could not be added:', pfBtn: 'Private files (only you see them)'
     },
     ar: {
       fromPdf: 'التعبئة من مستند', fromPdfHint: 'يقرأ فاتورة / عرض سعر (PDF أو صورة: JPEG، PNG) ويعبّئ بيانات العميل والمستند والمنتجات والأسعار — بالذكاء الاصطناعي أولاً، ودون اتصال (OCR) عند انقطاع الإنترنت',
@@ -473,7 +473,7 @@
       pfTitle: '🔒 ملفات خاصة', pfHint: 'تراها أنت فقط: لا تظهر في مطبوع الفاتورة ولا في ملف PDF ولا فيما يُرسل إلى العميل. تتزامن بين أجهزتك.',
       pfAdd: '＋ إضافة ملف', pfDrop: 'اسحب الملفات إلى هنا أو الصقها (Ctrl+V) — PDF، صورة، Word، Excel، نص، أرشيف…', pfEmpty: 'لا توجد ملفات خاصة لهذه الفاتورة.',
       pfOpen: 'فتح', pfSave: 'حفظ باسم', pfDel: 'حذف', pfNote: 'ملاحظة', pfDelQ: 'حذف «{n}»؟ (يمكن استعادته من المحذوفات خلال 30 يوماً)', pfAdded: 'أُضيف {n} ملف',
-      pvNamesLeft: 'غير موجودة في المعجم (يمكنك تصحيحها)', yesDo: 'نعم', pvNamesWait: 'تُرجمت دون اتصال — ستُحدَّث تلقائياً عند وصول ترجمة الذكاء الاصطناعي', pvNamesLate: 'وصلت ترجمة الذكاء الاصطناعي وحُدِّثت المعاينة', kvTitle: 'إضافة ضريبة القيمة المضافة', kvRate: 'نسبة الضريبة (%)', kvAll: 'تطبيق على جميع البنود', kvClear: 'إزالة الضريبة', kvBad: 'أدخل نسبة ضريبة صحيحة (مثلاً 20)', kvSum: 'الضريبة {r}% · الضريبة المضافة: {a}', kvSumMix: 'مع الضريبة · الضريبة المضافة: {a}', kdvYok: 'لا ضريبة على هذه الفاتورة', kvDone: 'طُبّقت الضريبة {r}%', kvRemoved: 'أُزيلت الضريبة — الفاتورة بدون ضريبة', kvHint: 'تُضاف الضريبة إلى المجموع الفرعي (بعد الخصم) وتظهر سطراً مستقلاً في الإجمالي. إذا كان عمود الضريبة لكل بند مفعّلاً تُكتب النسبة في كل بند، ويمكن تغيير بند واحد من عموده. عند الإزالة تصبح الفاتورة بدون ضريبة. لا تتغير أسعار سجلات المنتجات.', payModeNoCash: 'تم التحصيل (دون إضافة إلى الصندوق)', payNoCashHint: 'تُعلَّم الفاتورة كمحصَّلة؛ لا يُسجَّل إيراد في الصندوق ولا يتغير رصيده.', payNoCashBtn: '✓ تعليمها كمحصَّلة', payNoCashTag: 'لم يُضف إلى الصندوق', impSrcCur: 'عملة الأسعار في المستند', impTotals: 'مجموع البنود {a} · المجموع الفرعي في المستند {b}', pdfApplied: 'عُبّئت البيانات من المستند — راجعها ثم احفظ', pfPending: 'سيُرفق عند حفظ الفاتورة', pfTooBig: '«{n}» كبير جداً (الحد 50 ميغابايت).', pfFail: 'تعذّرت إضافة الملف:', pfBtn: 'ملفات خاصة (تراها أنت فقط)'
+      pvNamesLeft: 'غير موجودة في المعجم (يمكنك تصحيحها)', yesDo: 'نعم', pvNamesWait: 'تُرجمت دون اتصال — ستُحدَّث تلقائياً عند وصول ترجمة الذكاء الاصطناعي', pvNamesLate: 'وصلت ترجمة الذكاء الاصطناعي وحُدِّثت المعاينة', kvTitle: 'إضافة ضريبة القيمة المضافة', kvRate: 'نسبة الضريبة (%)', kvAll: 'تطبيق على جميع البنود', kvClear: 'إزالة الضريبة', kvBad: 'أدخل نسبة ضريبة صحيحة (مثلاً 20)', kvSum: 'الضريبة {r}% · الضريبة المضافة: {a}', kvSumMix: 'مع الضريبة · الضريبة المضافة: {a}', kdvYok: 'لا ضريبة على هذه الفاتورة', kvDone: 'طُبّقت الضريبة {r}%', kvRemoved: 'أُزيلت الضريبة — الفاتورة بدون ضريبة', kvHint: 'تُضاف الضريبة إلى المجموع الفرعي (بعد الخصم) وتظهر سطراً مستقلاً في الإجمالي. إذا كان عمود الضريبة لكل بند مفعّلاً تُكتب النسبة في كل بند، ويمكن تغيير بند واحد من عموده. عند الإزالة تصبح الفاتورة بدون ضريبة. لا تتغير أسعار سجلات المنتجات.', payModeNoCash: 'تم التحصيل (دون إضافة إلى الصندوق)', payNoCashHint: 'تُعلَّم الفاتورة كمحصَّلة؛ لا يُسجَّل إيراد في الصندوق ولا يتغير رصيده.', payNoCashBtn: '✓ تعليمها كمحصَّلة', payNoCashTag: 'لم يُضف إلى الصندوق', payLinkTag: 'مرتبط بقيد الصندوق', confirmUnlink: 'فكّ ارتباط هذا التحصيل بالفاتورة؟ يبقى قيد الصندوق كما هو وتعود الفاتورة مفتوحة.', rcDupLink: 'هذا الإشعار ({r}) مسجَّل في الصندوق: {d}. ربطه بهذه الفاتورة كتحصيل دون تسجيله مرة ثانية؟', linked: 'تم ربط الدفعة بالفاتورة.', impSrcCur: 'عملة الأسعار في المستند', impTotals: 'مجموع البنود {a} · المجموع الفرعي في المستند {b}', pdfApplied: 'عُبّئت البيانات من المستند — راجعها ثم احفظ', pfPending: 'سيُرفق عند حفظ الفاتورة', pfTooBig: '«{n}» كبير جداً (الحد 50 ميغابايت).', pfFail: 'تعذّرت إضافة الملف:', pfBtn: 'ملفات خاصة (تراها أنت فقط)'
     }
   };
   ['tr', 'en', 'ar'].forEach(function (l) { Object.keys(TX171[l]).forEach(function (k) { TX[l][k] = TX171[l][k]; }); });
@@ -496,13 +496,13 @@
   var ERR = {
     tr: { ERR_INVALID_AMOUNT: 'Geçersiz sayı: fiyat eksi olamaz, KDV oranı %0 ile %100 arasında olmalı.', ERR_INVALID_QUANTITY: 'Miktar sıfırdan büyük olmalı.', ERR_INVOICE_ITEMS: 'En az bir kalem girin.', ERR_CUSTOMER_REQUIRED: 'Müşteri adını yazın.', ERR_INVOICE_OVERPAY: 'Tahsilat kalan tutardan büyük olamaz.',
       ERR_INVOICE_NUMBER_TAKEN: 'Bu fatura numarası zaten kullanılıyor.', ERR_INVOICE_HAS_PAYMENTS: 'Tahsilatı olan faturada bu yapılamaz — önce tahsilatları silin.',
-      ERR_INVOICE_BELOW_PAID: 'Yeni toplam, tahsil edilen tutardan küçük olamaz.', ERR_INVOICE_CANCELLED: 'İptal edilmiş faturaya tahsilat girilemez.', ERR_SC_DUPLICATE: 'Bu işlem numarasıyla bir dekont zaten kayıtlı — ikinci kez işlenmedi.' },
+      ERR_INVOICE_BELOW_PAID: 'Yeni toplam, tahsil edilen tutardan küçük olamaz.', ERR_INVOICE_CANCELLED: 'İptal edilmiş faturaya tahsilat girilemez.', ERR_SC_DUPLICATE: 'Bu işlem numarasıyla bir dekont zaten kayıtlı — ikinci kez işlenmedi.', ERR_INVOICE_LINKED: 'Bu ödeme zaten bir faturaya bağlı.' },
     en: { ERR_INVALID_AMOUNT: 'Invalid number: the price cannot be negative and the VAT rate must be between 0% and 100%.', ERR_INVALID_QUANTITY: 'The quantity must be greater than zero.', ERR_INVOICE_ITEMS: 'Enter at least one line.', ERR_CUSTOMER_REQUIRED: 'Enter the customer name.', ERR_INVOICE_OVERPAY: 'The payment cannot exceed the balance.',
       ERR_INVOICE_NUMBER_TAKEN: 'This invoice number is already in use.', ERR_INVOICE_HAS_PAYMENTS: 'Not possible on an invoice with payments — delete the payments first.',
-      ERR_INVOICE_BELOW_PAID: 'The new total cannot be lower than the amount collected.', ERR_INVOICE_CANCELLED: 'A cancelled invoice cannot take payments.', ERR_SC_DUPLICATE: 'A receipt with this transaction number is already recorded — it was not posted twice.' },
+      ERR_INVOICE_BELOW_PAID: 'The new total cannot be lower than the amount collected.', ERR_INVOICE_CANCELLED: 'A cancelled invoice cannot take payments.', ERR_SC_DUPLICATE: 'A receipt with this transaction number is already recorded — it was not posted twice.', ERR_INVOICE_LINKED: 'This payment is already linked to an invoice.' },
     ar: { ERR_INVALID_AMOUNT: 'رقم غير صالح: لا يمكن أن يكون السعر سالباً، ويجب أن تكون نسبة ضريبة القيمة المضافة بين 0% و100%.', ERR_INVALID_QUANTITY: 'يجب أن تكون الكمية أكبر من صفر.', ERR_INVOICE_ITEMS: 'أدخل بنداً واحداً على الأقل.', ERR_CUSTOMER_REQUIRED: 'اكتب اسم العميل.', ERR_INVOICE_OVERPAY: 'لا يمكن أن يتجاوز التحصيل المبلغ المتبقي.',
       ERR_INVOICE_NUMBER_TAKEN: 'رقم الفاتورة هذا مستخدم من قبل.', ERR_INVOICE_HAS_PAYMENTS: 'غير ممكن في فاتورة لها تحصيلات — احذف التحصيلات أولاً.',
-      ERR_INVOICE_BELOW_PAID: 'لا يمكن أن يكون الإجمالي الجديد أقل من المبلغ المحصّل.', ERR_INVOICE_CANCELLED: 'لا يمكن تسجيل تحصيل لفاتورة ملغاة.', ERR_SC_DUPLICATE: 'يوجد إشعار مسجَّل برقم العملية هذا — لم يُسجَّل مرة ثانية.' }
+      ERR_INVOICE_BELOW_PAID: 'لا يمكن أن يكون الإجمالي الجديد أقل من المبلغ المحصّل.', ERR_INVOICE_CANCELLED: 'لا يمكن تسجيل تحصيل لفاتورة ملغاة.', ERR_SC_DUPLICATE: 'يوجد إشعار مسجَّل برقم العملية هذا — لم يُسجَّل مرة ثانية.', ERR_INVOICE_LINKED: 'هذه الدفعة مرتبطة بفاتورة بالفعل.' }
   };
 
   // ---------- v1.60: modüler fatura düzeni ----------
@@ -1471,9 +1471,14 @@
       if (flt.cur) { w.push('currency_code = ?'); p.push(flt.cur); }
       if (flt.from) { w.push('date >= ?'); p.push(flt.from); }
       if (flt.to) { w.push('date <= ?'); p.push(flt.to); }
-      if (flt.q.trim()) { w.push("lower(number || ' ' || customer_name || ' ' || COALESCE(customer_phone,'') || ' ' || COALESCE(note,'') || ' ' || items) LIKE '%' || lower(?) || '%'"); p.push(flt.q.trim()); }
+      var DS = window.FalconDeepSearch, dq = flt.q.trim() && DS && DS.rows ? flt.q.trim() : '';
+      if (flt.q.trim() && !dq) { w.push("lower(number || ' ' || customer_name || ' ' || COALESCE(customer_phone,'') || ' ' || COALESCE(note,'') || ' ' || items) LIKE '%' || lower(?) || '%'"); p.push(flt.q.trim()); }
+      // v1.88: derin arama — her harf, her alan (not, kalemler, alıcı bilgileri, özel dosyalar ve notları, tahsilat notları)
+      var extra = dq ? ", (SELECT group_concat(COALESCE(f.original_name,'') || ' ' || COALESCE(f.note,''), ' ') FROM invoice_files f WHERE f.invoice_id = invoices.id) AS files_text, (SELECT group_concat(COALESCE(ip.note,''), ' ') FROM invoice_payments ip WHERE ip.invoice_id = invoices.id) AS pay_notes" : '';
       return Promise.all([
-        q('SELECT * FROM invoices' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY date DESC, id DESC LIMIT 1000', p),
+        q('SELECT *' + extra + ' FROM invoices' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY date DESC, id DESC' + (dq ? '' : ' LIMIT 1000'), p)
+          .catch(function () { return q('SELECT * FROM invoices' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY date DESC, id DESC' + (dq ? '' : ' LIMIT 1000'), p); })
+          .then(function (rows) { return dq ? DS.rows(rows, dq, 'invoices').slice(0, 1000) : rows; }),
         q('SELECT COUNT(*) AS n FROM invoices'),
         q('SELECT invoice_id AS id, COUNT(*) AS n FROM invoice_files GROUP BY invoice_id').catch(function () { return []; })
       ]).then(function (r) { if (!alive || my !== seq) return; var pf = {}; r[2].forEach(function (x) { pf[x.id] = x.n; }); drawSum(r[0]); drawList(r[0], r[1][0] ? r[1][0].n : 0, pf); })
@@ -2016,7 +2021,7 @@
     }
     function openPay(inv) {
       Promise.all([accountsFor(inv.currency_code),
-        q('SELECT p.*, a.name AS account_name, (SELECT r.file_path FROM receipts r WHERE r.transaction_id = p.cash_transaction_id ORDER BY r.id LIMIT 1) AS receipt FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id])
+        q('SELECT p.*, a.name AS account_name, (SELECT r.file_path FROM receipts r WHERE r.transaction_id = p.cash_transaction_id ORDER BY r.id LIMIT 1) AS receipt, (SELECT c.related_type FROM cash_transactions c WHERE c.id = p.cash_transaction_id) AS tx_rt FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id])
           .catch(function () { return q('SELECT p.*, a.name AS account_name FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id]); }),
         q('SELECT * FROM invoices WHERE id = ?', [inv.id])]).then(function (r) {
         var accs = r[0], pays = r[1], cur = r[2][0] || inv, C = cur.currency_code;
@@ -2025,11 +2030,12 @@
         var list = el('div', { class: 'fat-pays' }, pays.length ? pays.map(function (p) {
           return el('div', { class: 'row' }, [
             el('div', null, [el('b', { dir: 'ltr', text: money(p.amount, C) }), el('div', { class: 'muted small', text: dmy(p.date) + (p.account_name ? ' · ' + p.account_name : '') + (p.note ? ' · ' + p.note : '') }),
-              !p.cash_transaction_id ? el('span', { class: 'fat-st paid fat-nocash', text: '✓ ' + t('payNoCashTag') }) : null]),
+              !p.cash_transaction_id ? el('span', { class: 'fat-st paid fat-nocash', text: '✓ ' + t('payNoCashTag') }) : null,
+              p.cash_transaction_id && p.tx_rt !== undefined && p.tx_rt !== 'invoice' ? el('span', { class: 'fat-st paid fat-nocash', text: '🔗 ' + t('payLinkTag') }) : null]),
             el('div', { class: 'fat-pay-act' }, [
               p.receipt ? el('button', { type: 'button', class: 'btn', title: t('rcView'), text: '📎 ' + t('rcView'), onclick: function () { openFile(p.receipt); } }) : null,
               el('button', { type: 'button', class: 'btn danger-soft', text: '🗑 ' + t('payDel'), onclick: function () {
-                confirmBox(t('confirmPayDel')).then(function (ok) { if (ok) run('deleteInvoicePayment', { id: p.id }, t('deleted')).then(function () { m.close(); load(); openPay(inv); }, function () {}); });
+                confirmBox(t(p.cash_transaction_id && p.tx_rt !== undefined && p.tx_rt !== 'invoice' ? 'confirmUnlink' : 'confirmPayDel')).then(function (ok) { if (ok) run('deleteInvoicePayment', { id: p.id }, t('deleted')).then(function () { m.close(); load(); openPay(inv); }, function () {}); });
               } })
             ])
           ]);
@@ -2235,13 +2241,20 @@
             if (refV) parts.push(t('rcRef') + ': ' + refV);
             if (String(nt.value || '').trim()) parts.push(String(nt.value).trim());
             var note = parts.join(' · ');
-            var dupP = refV.length >= 4 ? q("SELECT t.date, t.amount, t.description, a.currency_code AS c FROM cash_transactions t LEFT JOIN cash_accounts a ON a.id = t.account_id WHERE t.description LIKE ? OR COALESCE(t.sc_ref, '') = ? ORDER BY t.id DESC LIMIT 1", ['%' + refV + '%', refV])
+            var dupP = refV.length >= 4 ? q("SELECT t.id, t.direction, t.related_type, t.info_only, (SELECT COUNT(*) FROM invoice_payments ip WHERE ip.cash_transaction_id = t.id) AS linked, t.date, t.amount, t.description, a.currency_code AS c FROM cash_transactions t LEFT JOIN cash_accounts a ON a.id = t.account_id WHERE t.description LIKE ? OR COALESCE(t.sc_ref, '') = ? ORDER BY t.id DESC LIMIT 1", ['%' + refV + '%', refV])
               .catch(function () { return q('SELECT date, amount, description FROM cash_transactions WHERE description LIKE ? ORDER BY id DESC LIMIT 1', ['%' + refV + '%']); }).catch(function () { return []; })
               : Promise.resolve([]);
             btn.disabled = true;
             dupP.then(function (d) {
               if (d.length) {
                 var x = d[0];
+                // v1.88: dekont kasada zaten varsa (Paylaş / Telegram / elle) kasaya ikinci kez yazılmaz — bu faturaya bağlanabilir
+                if (x.id && x.direction === 'in' && !x.related_type && !x.info_only && !x.linked && (!x.c || x.c === C)) {
+                  return confirmBox(t('rcDupLink', { r: refV, d: dmy(x.date) + ' · ' + fmt(x.amount, x.c || C) + (x.c ? ' ' + x.c : '') })).then(function (ok) {
+                    if (!ok) { mark(ref, true); btn.disabled = false; return; }
+                    return run('linkInvoicePayment', { invoice_id: inv.id, tx_id: x.id }, t('linked')).then(function () { m.close(); load(); }, function () { btn.disabled = false; });
+                  });
+                }
                 toast(t('rcDup', { r: refV, d: dmy(x.date) + ' · ' + fmt(x.amount, x.c || C) + (x.c ? ' ' + x.c : '') + (x.description ? ' · ' + x.description : '') }), 'error');
                 mark(ref, true); btn.disabled = false; return;
               }
@@ -3441,7 +3454,8 @@
       var paint = function () {
         box.innerHTML = '';
         var qq = low(cflt).trim();
-        var list = rows.filter(function (c) { return !qq || [c.name, c.tax_no, c.phone, c.email, c.city, c.tax_office].some(function (v) { return low(v).indexOf(qq) >= 0; }); });
+        var DSc = window.FalconDeepSearch;
+        var list = qq && DSc && DSc.rows ? DSc.rows(rows, cflt.trim(), 'customers') : rows.filter(function (c) { return !qq || [c.name, c.tax_no, c.phone, c.email, c.city, c.tax_office].some(function (v) { return low(v).indexOf(qq) >= 0; }); });
         if (!list.length) { box.appendChild(el('div', { class: 'empty-state', style: 'padding:28px;text-align:center', text: rows.length ? t('noMatch') : t('custEmpty') })); return; }
         box.appendChild(el('table', { class: 'table fat-tbl' }, [
           el('thead', null, [el('tr', null, [t('cName'), fLabel('cust', { k: 'tax_no' }, lang()), fLabel('cust', { k: 'phone' }, lang()), fLabel('cust', { k: 'city' }, lang()), t('custInvoices'), ''].map(function (h, i) { return el('th', { class: i === 2 || i === 3 ? 'hide-m' : '', text: h }); }))]),
@@ -3537,7 +3551,8 @@
       var paint = function () {
         box.innerHTML = '';
         var qq = low(pflt).trim();
-        var list = rows.filter(function (p) { return !qq || [p.name, p.code, p.depot, p.description].some(function (v) { return low(v).indexOf(qq) >= 0; }); });
+        var DSp = window.FalconDeepSearch;
+        var list = qq && DSp && DSp.rows ? DSp.rows(rows, pflt.trim(), 'products') : rows.filter(function (p) { return !qq || [p.name, p.code, p.depot, p.description].some(function (v) { return low(v).indexOf(qq) >= 0; }); });
         if (!list.length) { box.appendChild(el('div', { class: 'empty-state', style: 'padding:28px;text-align:center', text: rows.length ? t('noMatch') : t('prodEmpty') })); return; }
         box.appendChild(el('table', { class: 'table fat-tbl' }, [
           el('thead', null, [el('tr', null, [fLabel('prod', { k: 'code' }, lang()), t('itemName'), fLabel('prod', { k: 'price' }, lang()), fLabel('cols', { k: 'vat' }, lang()), fLabel('prod', { k: 'depot' }, lang()), t('prodLast'), ''].map(function (h, i) { return el('th', { class: (i === 2 ? 'num' : '') + (i === 3 || i === 4 || i === 5 ? ' hide-m' : ''), text: h }); }))]),
@@ -3784,7 +3799,10 @@
     try { if (F().sync && F().sync.onChanged) off = F().sync.onChanged(function () { CFG = null; reload(); }); } catch (e) {}
     var langObs = new MutationObserver(function () { drawTabs(); drawHead(); reload(); });
     try { langObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
-    return function () { alive = false; try { langObs.disconnect(); } catch (e) {} try { if (typeof off === 'function') off(); } catch (e) {} };
+    // v1.88: «Bu ödeme şu faturaya mı?» onaylanınca liste yenilenir
+    var onInv = function () { if (alive) reload(); };
+    window.addEventListener('falcon-invoices-changed', onInv);
+    return function () { alive = false; window.removeEventListener('falcon-invoices-changed', onInv); try { langObs.disconnect(); } catch (e) {} try { if (typeof off === 'function') off(); } catch (e) {} };
   }
 
   if (document.head) style(); else document.addEventListener('DOMContentLoaded', style);
