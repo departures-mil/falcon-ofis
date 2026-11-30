@@ -894,3 +894,44 @@ test('telefon imza sırrı onarılır ve doğrulanır (1.86.0)', () => {
   fs.rmSync(d, { recursive: true, force: true });
 });
 
+
+test('Sham Cash dekontlu hareketi düzenlemek telefonda kararmaz + kalkan + son hareketlerden düzenleme (1.87.0)', () => {
+  const os = require('os'); const cp = require('child_process');
+  const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
+  const desk = read('dist/assets/' + bundle);
+  // telefon paketine de uygulanır: yerel adlar dıştaki çeviri / React adlarını gölgelememeli
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'p187-'));
+  const tel = require('../guncelleme/telefon.json').version;
+  require('../electron/update-pack').extractPack(fs.readFileSync(path.join(__dirname, '..', 'guncelleme', 'telefon-' + tel + '.fopk')), d);
+  const main = fs.readdirSync(path.join(d, 'assets')).find((f) => /^main-.*\.js$/.test(f));
+  const mp = path.join(d, 'assets', main);
+  if (!fs.readFileSync(mp, 'utf8').includes('falcon-187-')) {
+    const r = cp.spawnSync('python3', [path.join(__dirname, '..', 'araclar', 'patch-ui-187.py'), mp], { encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  }
+  const phone = fs.readFileSync(mp, 'utf8');
+  for (const js of [desk, phone]) {
+    assert.ok(js.includes('falcon-187-scdoc') && js.includes('falcon-187-kalkan') && js.includes('falcon-187-sonhareket'));
+    const a = js.indexOf('function FalconScDocRows('), b = js.indexOf('function ', a + 10), F = js.slice(a, b);
+    const outer = new Set();
+    for (const m of F.matchAll(/=([\w$]+)\(\),/g)) outer.add(m[1]);
+    for (const m of F.matchAll(/\(0,([\w$]+)\.useState\)/g)) outer.add(m[1]);
+    for (const n of outer) assert.ok(!new RegExp('[,{]' + n.replace('$', '\\$') + '=(?!=)').test(F), 'FalconScDocRows içinde ' + n + ' gölgeleniyor');
+    assert.ok(/\.render\(\(0,[\w$]+\.jsx\)\([\w$]+\.StrictMode,\{children:\(0,[\w$]+\.jsx\)\([\w$]+,\{children:\(0,[\w$]+\.jsx\)\(FalconEBMake\([\w$]+\),\{children:/.test(js) || /FalconEBMake\([\w$]+\),\{children:\(0,[\w$]+\.jsx\)\([\w$]+,\{\}\)\}\)/.test(js), 'kök kalkanla sarılı');
+    assert.strictEqual((js.match(/\.\.\.FalconTxPress\(/g) || []).length, 2, 'liste + tablo');
+    assert.ok(/,falconPE=FalconPendEdit\([\w$]+,[\w$]+,[\w$]+\)/.test(js));
+  }
+  // FalconTxPress: uzun basma / çift tık / sağ tık → Kasa'ya düzenleme isteği
+  const i = desk.indexOf('function FalconTxPress('), j = desk.indexOf('function FalconTxRow(');
+  const w = { location: { hash: '#/' }, navigator: {}, document: { documentElement: { lang: 'tr' } } };
+  const timers = [];
+  const P = new Function('window', 'location', 'navigator', 'document', 'setTimeout', 'clearTimeout', desk.slice(i, j) + ';return FalconTxPress;')(
+    w, w.location, w.navigator, w.document, (f) => { timers.push(f); return timers.length; }, () => {});
+  const h = P(42);
+  assert.ok(/basılı tutun/.test(h.title));
+  h.onPointerDown({ button: 0, clientX: 5, clientY: 5 });
+  timers[0]();
+  assert.strictEqual(w.__falconEditTx, 42); assert.strictEqual(w.location.hash, '#/cash'); assert.strictEqual(w.__falconEditBack, true);
+  assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-ui-187.py'));
+  fs.rmSync(d, { recursive: true, force: true });
+});

@@ -297,3 +297,12 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   telefon-hazirla.sh'ta): `useState(()=>FalconTrInit(liste, {...}))` — `localStorage.falcon_tr_last` {from, to} (bu cihaz, eşitlenmez) kasa görünür listede varsa uygulanır, yoksa eski varsayılan;
   `FalconTrSave` seçim değişince ve Kaydet'te. Tutar / açıklama hatırlanmaz, tarih bugün. Test: `test/app.test.js` (1.86.0), uçtan uca `araclar/aktarim-186-e2e.js` (tr + ar: kaydet, iptal,
   yeniden açılış, gizlenen kasa).
+- 1.87.0 SİYAH EKRAN + HATA KALKANI + SON HAREKETTEN DÜZENLEME: `araclar/patch-ui-187.py` (masaüstü index + telefon main; telefon-hazirla.sh'ta). (1) 1.65 `FalconScDocRows` yerel `L` (çeviri) / `d` (dekont)
+  adları telefonda dıştaki çeviri kancası `L` ve React ad alanı `d` ile çakışıyordu → «Cannot access 'L' before initialization» → Sham Cash dekontlu hareketin Düzenle penceresi / Sham Cash
+  ayrıntıları açılınca kök çöküyor, ekran siyah kalıyordu. Yerel adlar `scL` / `scd`. YENİ YAMA YAZARKEN: telefon paketinde kısa adlar farklıdır (çeviri `L`, bağlam `z`, React `d`) — yamada tek
+  harfli yerel ad KULLANMA (test 1.87.0 FalconScDocRows'ta gölgelemeyi denetler). (2) Kök `FalconEBMake(React)` hata sınırı (uygulama öğesini sarar): hata → `.modal-backdrop.falcon-eb` kartı
+  (tr/en/ar; Geri dön = sıfırla + history.back, Ana sayfa; telefon geri tuşu `__falconBack` backdrop'a mousedown gönderir), hashchange / popstate'te sıfırlanır, `window.__falconLastUiError`.
+  (3) Genel Bakış son hareketler (telefonda `recent-list li`, masaüstünde tablo `tr`) `FalconTxPress(id)`: 550 ms basılı tutma (10 px'den fazla kayarsa iptal), sağ tık / contextmenu, çift tık →
+  `__falconEditTx` + `__falconEditBack` + `#/cash`; Kasa sayfasında `FalconPendEdit(React, setEdit, edit)` satırı `FalconTxRow` (listeyle aynı sütunlar) ile okuyup düzenleme penceresini açar,
+  pencere kapanınca (kayıt / iptal) history.back. Test: `test/app.test.js` (1.87.0, telefon paketine de uygular), uçtan uca `araclar/sonhareket-187-e2e.js` (tr + ar). Telefon başsız Chrome'da
+  (360 px, CDP dokunmatik uzun basma) denendi; araç depoya girmedi.
