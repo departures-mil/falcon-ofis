@@ -1,47 +1,47 @@
 {
- "version": "1.88.0",
- "notes": "- Fatura eşleştirme: «Paylaş → Falcon Ofis», Telegram, dekont kutusu ya da Para Girişi formuyla kasaya gelen bir Sham Cash ödemesinin tutarı açık bir faturanın kalan tutarına uyuyorsa program «Bu ödeme şu faturaya mı?» diye sorar. Gönderen adı faturanın müşterisiyle eşleşiyorsa o fatura en üstte gelir; ad eşleşip tutar azsa «kısmi ödeme» olarak önerilir.\n- «Evet» deyince ödeme faturaya tahsilat olarak bağlanır ve fatura «ödendi» (ya da kısmi ödendi) olur. Kasaya ikinci bir giriş yazılmaz; dekont bilgileri olduğu gibi kalır, açıklamaya fatura numarası eklenir. «Hayır» deyince o ödeme için bir daha sorulmaz; «Sonra» deyince bir dahaki açılışta yeniden sorulur.\n- Faturadaki «Tahsilat» penceresinde kasada zaten kayıtlı bir dekontu okutursan, ikinci kez yazmak yerine «bu faturaya bağlansın mı?» diye sorar. Bağlı tahsilat silinirse kasadaki ödeme silinmez, yalnız bağ kalkar; ödeme kasadan silinirse fatura yeniden açık olur.\n- Arama: üst çubuktaki arama artık her sayfada, ana ekranda da duran sabit bir arama kutusu. Tıklayınca ya da yazmaya başlayınca derin arama açılır.\n- Kasa, Kişiler, Faturalar, Müşteriler ve Ürünler sayfalarındaki arama kutuları da artık derin arama yapıyor: kaydın her alanında her harfi arar (fatura notu, kalemler, alıcı bilgileri, faturaya özel dosyalar, dekont metni, Notum, işlem no, tutar, tarih). Ekleri, eş anlamlıları (kira = rent = إيجار) ve küçük yazım hatalarını da tanır.\n- Telefon: Sham Cash ayrıntılarında «Kopyala» düğmeleri artık hesap ve işlem numarasının üstüne binmiyor. Dar ekranda numara düğmenin altında tam genişlikte görünür.",
- "size": 16630084,
- "sha256": "583e7ce3d414b7b4480f633ab2ba9abaa3600dc268e26e03d6a85551edf9d991",
- "sig": "MEUCIQC3nlu8dcv6jyerCVW9G8UVa1zrHpNHFAtBNZqNVIAXtgIgMq95OYdsuAYLoiZOtZh5j1+nytq8y9e8Z6dC9QKhRcA=",
- "file": "telefon-1.88.0.fopk",
+ "version": "1.89.0",
+ "notes": "- Paylaş ile gelen dekontlar artık önce çevrimdışı okunup hemen kaydediliyor; çevrimiçi okuma beklenmiyor. Program her dekontta iki okumayı karşılaştırıp çevrimdışı okumanın kalitesini sürekli ölçer: çevrimdışı okuma çevrimiçiyle aynı kalitedeyse (tutar, işlem no, tarih, para birimi) hemen kaydeder; değilse eskisi gibi çevrimiçi okumayı bekler. PDF'in içindeki yazıdan okunan dekontlar her zaman hemen kaydedilir.\n- Çevrimiçi okuma arkada teyit eder: bir alan farklı çıkarsa kayıt kendiliğinden düzeltilir ve «Çevrimiçi kontrol … alanı düzeltti» bildirimi gelir. Telegram ve dekont kutusundan gelen dekontlar da aynı hızlı yolu kullanır.\n- Paylaştıktan sonra programı aşağı alsanız da okuma ve kayıt arka planda sürer, sonuç bildirimle gelir. Program kapatılırsa yarım kalan paylaşımlar kaybolmaz: bir sonraki açılışta kaldığı yerden işlenir.\n- Hareketi düzenle (ve öteki pencereler): Açıklama kutusu yazının boyuna göre uzuyor; uzun açıklamalar kutunun içinde kaydırmadan tamamen görünüyor.",
+ "size": 16633121,
+ "sha256": "2db2e188b55b527e61d0ceeee758e83ca60702083d6f8294db5fba3ea33a02de",
+ "sig": "MEUCIQDhCw4E9Wzuj1z9kA8pToBbaPjcKSNYMvFEi9/yoelBHQIgDyvWzGyMtISNpe3sp8nmI34qfcZz+EdliBhhB+bRRxk=",
+ "file": "telefon-1.89.0.fopk",
  "minShell": 6,
- "publishedAt": "2026-11-30T12:19:56.943Z",
+ "publishedAt": "2026-11-30T12:54:18.226Z",
  "raw": {
-  "size": 27109597,
-  "sha256": "19d8ff119078da393731c3b573c58c36f6f31547c7a56c8fff4995447c18febd",
-  "sig": "MEYCIQCJyvpLoH/wacZJPaYNhKROkDTHs8K85Sbbj8ymy2mPNQIhAOfsyQCiHpcXgGOmgXSVxAtlbQuDfc98QiHk/JDQX0ga"
+  "size": 27120783,
+  "sha256": "64a0ef4df35028f1b088bc25209aa56d654700131bfb2ebab74b731eb0e55440",
+  "sig": "MEQCIH1MdUbEPEoBPiHue7p7iPZH/jQhVc1wC+9seQO1ntn3AiAtsbBapKt+A5yEfS5Zd5e5hWPC+kTxo5yPeXS7LrABRw=="
  },
  "patches": {
+  "1.88.0": {
+   "file": "telefon-yama-1.88.0-1.89.0.fopk",
+   "size": 155640,
+   "sha256": "e0dea3e91b19c21279a7e7ca41f667b62cdc04ccccbe042ff2b928801c71cdab",
+   "changed": 6
+  },
   "1.87.0": {
-   "file": "telefon-yama-1.87.0-1.88.0.fopk",
-   "size": 610310,
-   "sha256": "2363bcc85a9036ed0c4ac843615f8b0158a9f5188bd4034d90325c292bd9d112",
-   "changed": 8
+   "file": "telefon-yama-1.87.0-1.89.0.fopk",
+   "size": 619311,
+   "sha256": "419c426ba1e3d0edeb99b43a1b30b194aa55facaa7d678498cacf19388702ae6",
+   "changed": 10
   },
   "1.86.0": {
-   "file": "telefon-yama-1.86.0-1.88.0.fopk",
-   "size": 616099,
-   "sha256": "bee412c5ca337beaae76121c79784f339eb730870db807bf027727abd8c2d77d",
-   "changed": 9
+   "file": "telefon-yama-1.86.0-1.89.0.fopk",
+   "size": 625133,
+   "sha256": "99ada1a42499f63c0894fbe7c056af76a75252f13f5888cbfbec102aac826003",
+   "changed": 11
   },
   "1.85.0": {
-   "file": "telefon-yama-1.85.0-1.88.0.fopk",
-   "size": 616099,
-   "sha256": "4043cd09ade8320ee3d4e6af23c9b022f80f0cbb98af85c9f2ea753910e18e6e",
-   "changed": 9
+   "file": "telefon-yama-1.85.0-1.89.0.fopk",
+   "size": 625133,
+   "sha256": "31ac2736391830f22d05513bfdf03ed011ab99cca4a979c7446b74b4da329e76",
+   "changed": 11
   },
   "1.83.2": {
-   "file": "telefon-yama-1.83.2-1.88.0.fopk",
-   "size": 616099,
-   "sha256": "46d760d03368c1375e9a4dd59d6b512125e0ee6e327cfe20b7677a8c3f468f75",
-   "changed": 9
-  },
-  "1.83.1": {
-   "file": "telefon-yama-1.83.1-1.88.0.fopk",
-   "size": 668154,
-   "sha256": "ac7f8f1c5c9119345061af65e34271e5b415fa0790fb3b35986476eb9a35bffa",
-   "changed": 13
+   "file": "telefon-yama-1.83.2-1.89.0.fopk",
+   "size": 625133,
+   "sha256": "2ad21d40dfc8a43bd81f7b608cb7fcb65243c3442813192fcca60f9631334143",
+   "changed": 11
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "3750ec3b91bf815f9ff32cd917d918bb3eb861607123477f2b96aff43d61092b"
+   "03da76f4831e883259aa57416e12d13cef57de044f1c8c2e9257c49495d64821"
   ],
   [
    "assets/arama-falcon.js",
@@ -103,7 +103,7 @@
   [
    "assets/index-j5p7v7a8.js",
    384176,
-   "15c4e150957718db3754df0366efb09103f3beedd9537b4dd93dea8dbe89af10"
+   "3df86bb70113274d09367db1d3a3ed872e2c50040b2e36b91c6d431e08ce98d4"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -621,9 +621,14 @@
    "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
   ],
   [
+   "assets/otoboy-falcon.js",
+   3148,
+   "37e2c6430a5c59c1c8b45ecd38ef66ac3dc9d0ebe1477c6cfc4e67990573fb45"
+  ],
+  [
    "assets/paylas-falcon.js",
-   15794,
-   "fa317a6347e937c7f5296351be18073550b287ac7594a8e95dea1ab714824d12"
+   20355,
+   "41e7430771e7cf2bf1195286e72adfb488519f1946eb8fefef4d33b7e9babea4"
   ],
   [
    "assets/pdfjs/LICENSE.txt",
@@ -647,8 +652,8 @@
   ],
   [
    "assets/shamcash-falcon.js",
-   128995,
-   "24de70f40220e1700315adb1c4b8b7b34022ab6f9903fcefee68321ea65acfda"
+   132385,
+   "f8094ec1b49c7d1b5d1f0795b804e27753084cffdefb81d4ba0e09e7b0034433"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -747,14 +752,13 @@
   ],
   [
    "index.html",
-   2565,
-   "14743f75a16f0650bc5d1925a908ecd4eef5adc3b95cb583ce7d383d08da055b"
+   2619,
+   "a2ababca6dd153aded2b2ef1181a60899463ab4213767b2e418516d0aff1618c"
   ]
  ],
  "apkFile": "Falcon-Ofis-v1.83.0.apk",
  "apkVersion": "1.83.0",
  "apkSize": 17594600,
  "apkSha256": "1597b04854d82b23be9909ddded4ffcc82282cabd16cd6f411315c466514ab37",
- "apkSig": "MEUCIGn7CzRH6Gr3ZqAhs940dZrT7vl4+7oVqIe2CZ346Mq0AiEApl+FfHEMPHQlcZ1qmUIr0x+Lqt+p0BiZzFmYoCkkIkU=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@f99ad4d8f2e792a542533755c371c3a217dacffd/guncelleme/"
+ "apkSig": "MEQCICIWu3JL9Vzz8rVmCRg610qdc6xCQ9cvMcPYxUGcCHC9AiAjLEL4jOQZWfNr5aE0Ue/D+Bs3ojNzStWyyGoWc8lHTQ=="
 }
