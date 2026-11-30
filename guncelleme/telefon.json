@@ -1,47 +1,47 @@
 {
- "version": "1.89.2",
- "notes": "Çevrimdışı paketler (OCR, NLLB-200, TranslateGemma) artık bütün programlarda tek indirme: bir program bir paketi indirirken öbür programlar aynı dosyayı ikinci kez indirmez; Ayarlar'daki «Çevrimdışı yapay zekâ» kartında o indirmenin yüzdesi, inen/toplam MB, kalan MB, hız ve süresi «Başka programda iniyor» diye görünür. İndirme bitince bütün programlarda paket kendiliğinden «Kurulu» olur.",
- "size": 16633527,
- "sha256": "788113cd4714470a76e1a1f24ff3e19b59521062742901eceab7f8b8c8a8b40b",
- "sig": "MEUCIQDv/KKRC4vAiDoRRJ0iNB7P69tN8/jDWviaoHhnksl27wIgWOEI564q/HiQWrmMJq1zpk5MfX5WTHRn7i38vmHNqFo=",
- "file": "telefon-1.89.2.fopk",
- "minShell": 7,
- "publishedAt": "2026-11-30T15:49:24.540Z",
+ "version": "1.89.3",
+ "notes": "Telefon: çevrimdışı çeviri ve OCR paketleri artık bütün uygulamalarda ORTAK klasörden çalışır (/sdcard/ClaudeCevrimdisiPaketler). Paketler bilgisayardan USB ile konmuşsa ya da başka bir uygulama (Kitaplık, Ofis Günlüğü) indirmişse Falcon Ofis hiçbir şey indirmez. Telefon programı (APK) bunun için bir kez güncellenir ve «Tüm dosyalara erişim» izni ister; izin yoksa eskisi gibi kendi içine indirir.",
+ "size": 16634857,
+ "sha256": "ef990ce7e6efc968f1de573e5abcfa269629f618ce614a315da884fdb231074f",
+ "sig": "MEUCIQDdtnSJBn4s49BNdBbUv3WHxHfH46oaeL6cuSLgGyU4iwIgAXJdzR8HTcFi0aMDLUeBGBGUADFr2FLTMvzPj/Hlzto=",
+ "file": "telefon-1.89.3.fopk",
+ "minShell": 8,
+ "publishedAt": "2026-11-30T19:13:29.455Z",
  "raw": {
-  "size": 27122314,
-  "sha256": "2e61f107a1ac84338cef2117f9643f6733f7163905fdc803829de976ff964122",
-  "sig": "MEUCIQCPFq3CBfqD1sIQYe5BrgBwuMqjhH5cKli1e5ag6YJkogIgFqo/ZTiNjv5fxrCXhT3IvRuucy8V8J49XkMOTUudIXI="
+  "size": 27127241,
+  "sha256": "a83ce5ccfa65652adc19241c1bc14ae88442e27a77aad219c99d083bfb341fff",
+  "sig": "MEQCIBcHh7C112dXc6AeIl29kAAYlM5wW4wjH/JER2dUC8KrAiBDVSTB8RoIJAogX9kzT3kbQIyxQBAD3xKG9y8QVUSEhA=="
  },
  "patches": {
+  "1.89.2": {
+   "file": "telefon-yama-1.89.2-1.89.3.fopk",
+   "size": 112689,
+   "sha256": "6974c904d598d2266d6ae8af4590a037448e353d9a54116cc5427be5d54b4279",
+   "changed": 5
+  },
   "1.89.1": {
-   "file": "telefon-yama-1.89.1-1.89.2.fopk",
-   "size": 112545,
-   "sha256": "e83cbc8ce7ea7a3bb8fa41b4545bb9735d09ba2837cb8e1db68dee3c6d91fe4c",
-   "changed": 3
+   "file": "telefon-yama-1.89.1-1.89.3.fopk",
+   "size": 118528,
+   "sha256": "5d562620738f9a156b22e0a38aebffdaac0e2ffc271a074542651affcb33326b",
+   "changed": 6
   },
   "1.89.0": {
-   "file": "telefon-yama-1.89.0-1.89.2.fopk",
-   "size": 119877,
-   "sha256": "5cbb52ee8819b48fe38a2ccb347948cb11538f0547fdf558a69d5197349ae79c",
-   "changed": 4
-  },
-  "1.88.0": {
-   "file": "telefon-yama-1.88.0-1.89.2.fopk",
-   "size": 161899,
-   "sha256": "1f322def6a160c6979e2d135c796ca57a3ee96f8b79cee3a31f3dd17e9c99670",
+   "file": "telefon-yama-1.89.0-1.89.3.fopk",
+   "size": 126017,
+   "sha256": "de23959892d1df66f23c4a07099514f74d0683e0ca7212a09dd176e7c52ff069",
    "changed": 7
   },
-  "1.87.0": {
-   "file": "telefon-yama-1.87.0-1.89.2.fopk",
-   "size": 625640,
-   "sha256": "5ba274b1bb764db0735e32ac6ed3d0ae626bd9810ec427b308bc91317157521f",
-   "changed": 11
+  "1.88.0": {
+   "file": "telefon-yama-1.88.0-1.89.3.fopk",
+   "size": 167064,
+   "sha256": "b9d88a2d87b556d48c7576c351a805e3ab5e76c93d8419567d5afc8990a5bec1",
+   "changed": 9
   },
-  "1.86.0": {
-   "file": "telefon-yama-1.86.0-1.89.2.fopk",
-   "size": 625639,
-   "sha256": "580c93fe1e476aa4a37dfeb88b7a966af19373c877bed041f2015858358c83ad",
-   "changed": 11
+  "1.87.0": {
+   "file": "telefon-yama-1.87.0-1.89.3.fopk",
+   "size": 630737,
+   "sha256": "a80cff1ac4242082fb49e14c2ab32b59c5390ffd28e427a874501a747343b9d6",
+   "changed": 13
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "3719024bb2c85e77681d591fced58f4789f28742a138b3e7c0328ee3447a750c"
+   "9fc8d880ca2f45be8fcf8549a72c7f26ffb8461e724872eacc0be2b9552b2fdc"
   ],
   [
    "assets/arama-falcon.js",
@@ -103,7 +103,7 @@
   [
    "assets/index-j5p7v7a8.js",
    384176,
-   "8d7e2dbf3ed6a10f649ac6422c0ad9ec038a42894a43618bd62208a7f83ec532"
+   "de98bb9a6dc079bb272813b2c24bbd3da20a5f51cb496f3a1d78295713d579df"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -691,9 +691,14 @@
    "e1d506d66b612a49b27e1e38d8cdd51e5c74a95069677d696615ee6bc5b17f07"
   ],
   [
+   "assets/yz/fc-ortak-depo-telefon.js",
+   3492,
+   "c451b947c06671343470e6cb4ff96a7857592360b3ade0fbe7da6df33416769f"
+  ],
+  [
    "assets/yz/fc-yerel-zeka-web.js",
-   12214,
-   "c6fa83edab867ee0e3ed567395ffbaa412e9e56f20c924b383664e1f0100ddcc"
+   13516,
+   "3392c91432f9331515e76b4cdc897c658697ad66772fd14c5a409f31399290cf"
   ],
   [
    "assets/yz/fc-yz-isci.js",
@@ -752,14 +757,13 @@
   ],
   [
    "index.html",
-   2619,
-   "a2ababca6dd153aded2b2ef1181a60899463ab4213767b2e418516d0aff1618c"
+   2708,
+   "6bcf0585a6a65b9aeccf92223ca986e8bdf22ee0f9aa3e57c5e5afd5f3abdc9d"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.89.1.apk",
- "apkVersion": "1.89.1",
- "apkSize": 17685289,
- "apkSha256": "7d06abf413c61327869ac9edf066f827dd30ad6ec8a0e151e4cfe020c51017d9",
- "apkSig": "MEQCICbQ9EXal+wWRxV6+xXhMcvRnwO1Fy+cXPAoYINxja9PAiAuSAJc+NuVpfd80Z8lx+XrpDXiLKGdsyGyU/QEcEi95g==",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@05a6bbacf974efb38daba13bf1b41cabcf824dcc/guncelleme/"
+ "apkFile": "Falcon-Ofis-v1.89.3.apk",
+ "apkVersion": "1.89.3",
+ "apkSize": 17693572,
+ "apkSha256": "6cbd860a4f9a52fe2b4fafadeaef9fd5cdb489289ce9c1428b6f223a6419ecb4",
+ "apkSig": "MEUCIQCKuqAHRwY8v3HYWFrrmgcp55TRgIeOLx/+wf+l+9rkWwIgIHpPaoOCX0cjriVWYXhoHRf6LDVzvbN3ZN4IaEoTDe4="
 }

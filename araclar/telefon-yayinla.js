@@ -95,6 +95,14 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
     h = h.replace(/(<script type="module")/, '<script src="./assets/yz/fc-yerel-zeka-web.js"></script>\n    <script src="./cekirdek/fc-yerel-zeka-ui.js"></script>\n    <script src="./assets/yz-falcon.js"></script>\n    $1');
     fs.writeFileSync(ih, h);
   }
+  if (!h.includes('fc-ortak-depo-telefon.js')) { // v1.89.3: ortak çevrimdışı paket deposu (kabuk 8 köprüsü) — yerel zekâdan ÖNCE
+    h = h.replace('<script src="./assets/yz/fc-yerel-zeka-web.js"></script>', '<script src="./assets/yz/fc-ortak-depo-telefon.js"></script>\n    <script src="./assets/yz/fc-yerel-zeka-web.js"></script>');
+    fs.writeFileSync(ih, h);
+  }
+  if (!h.includes('https://fc-depo.invalid')) { // ortak depo parçaları köprüden (shouldInterceptRequest) akar
+    h = h.replace(/(connect-src 'self')/, "$1 https://fc-depo.invalid");
+    fs.writeFileSync(ih, h);
+  }
   if (!h.includes('cdn.jsdelivr.net')) { // telefon paketleri raw.githubusercontent.com + jsDelivr'dan iner
     h = h.replace(/(connect-src 'self')/, "$1 https://raw.githubusercontent.com https://cdn.jsdelivr.net");
     fs.writeFileSync(ih, h);

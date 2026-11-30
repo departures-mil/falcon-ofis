@@ -340,3 +340,11 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   Taban kabuk 6 APK artık depoda değil: `git show 1131bb3:guncelleme/Falcon-Ofis-v1.83.0.apk`. Yayın: telefon 1.89.1 = APK 1.89.1 + minShell 7 (kabuk ≤6 telefonlar Güncelle ile APK'yı kurar);
   telefon.json `apkVersion` 1.89.1 → telefon-ci sonraki sürümlerde APK bilgisini korur ve 1.89.1 tabanını APK'nın www'sinden üretir. paylas-falcon.js 1.89.1: kuyruk başlayınca `fg(true)`,
   sıra + geç teyitler bitince 1,5 sn sonra `busy(false)` (kabuk 6'da busy yok → sessiz).
+- 1.89.3 KABUK 8 APK (ortak çevrimdışı paket deposu): `araclar/kabuk8/` — kabuk 7 + `FalconDepo.java` (window.FcPaketDeposu; FalconNative.attach başında) +
+  `com/departuresmil/ortak/FcPaketDeposu.java` (ortak-cekirdek 89024e5 `web/yerel-zeka/telefon/android`), `MainActivity$Client.shouldInterceptRequest` başında
+  `FcPaketDeposu.kesisim(req)` (https://fc-depo.invalid/<parça> → `/sdcard/ClaudeCevrimdisiPaketler/yerel-zeka-telefon`), manifest MANAGE_EXTERNAL_STORAGE,
+  SHELL / shellLevel / level 7→8 (`const/16`: const/4 en çok 7). Web: `dist/assets/yz/fc-ortak-depo-telefon.js` + yeni `fc-yerel-zeka-web.js` (ORTAK katmanı);
+  telefon-yayinla.js index.html'e ortak-depo betiğini yerel zekâdan önce ve CSP'ye `https://fc-depo.invalid` ekler. Bütün APK'lar (Kitaplık 2.16.5, Ofis Günlüğü 1.0.44)
+  aynı klasörü kullanır; paket bir kez iner ya da bilgisayardan USB ile konur. İzin yoksa eski IndexedDB yolu. Yayın: telefon 1.89.3 = APK 1.89.3 + minShell 8
+  (`build-apk.sh guncelleme/Falcon-Ofis-v1.89.1.apk <www> 1.89.3 …` → `APK_VERSION=1.89.3 telefon-yayinla.js 1.89.3 <www> notlar <apk> 8`). İzin USB'de:
+  `adb shell appops set com.falcon.ofis2 MANAGE_EXTERNAL_STORAGE allow`.

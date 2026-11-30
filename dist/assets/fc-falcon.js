@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.89.3': {
+      tr: "Telefon: çevrimdışı çeviri ve OCR paketleri artık bütün uygulamalarda ORTAK klasörden çalışır (/sdcard/ClaudeCevrimdisiPaketler). Paketler bilgisayardan USB ile konmuşsa ya da başka bir uygulama (Kitaplık, Ofis Günlüğü) indirmişse Falcon Ofis hiçbir şey indirmez. Telefon programı (APK) bunun için bir kez güncellenir ve «Tüm dosyalara erişim» izni ister; izin yoksa eskisi gibi kendi içine indirir.",
+      en: "Phone: offline translation and OCR packs now run from a SHARED folder for all apps (/sdcard/ClaudeCevrimdisiPaketler). If the packs were copied from a computer over USB or another app (Kitaplık, Office Journal) downloaded them, Falcon Ofis downloads nothing. The phone app (APK) is updated once for this and asks for the «All files access» permission; without it, it downloads into its own storage as before.",
+      ar: "الهاتف: حزم الترجمة والتعرّف الضوئي على النصوص دون اتصال تعمل الآن من مجلد مشترك لجميع التطبيقات (/sdcard/ClaudeCevrimdisiPaketler). إذا نُسخت الحزم من الحاسوب عبر USB أو نزّلها تطبيق آخر (Kitaplık، يوميات المكتب) فلا يُنزّل Falcon Ofis شيئًا. يُحدَّث تطبيق الهاتف (APK) مرة واحدة لذلك ويطلب إذن «الوصول إلى جميع الملفات»؛ ومن دونه يُنزّلها داخل تخزينه كما في السابق."
+    },
     '1.89.2': {
       tr: "Çevrimdışı paketler (OCR, NLLB-200, TranslateGemma) artık bütün programlarda tek indirme: bir program bir paketi indirirken öbür programlar aynı dosyayı ikinci kez indirmez; Ayarlar'daki «Çevrimdışı yapay zekâ» kartında o indirmenin yüzdesi, inen/toplam MB, kalan MB, hız ve süresi «Başka programda iniyor» diye görünür. İndirme bitince bütün programlarda paket kendiliğinden «Kurulu» olur.",
       en: "Offline packs (OCR, NLLB-200, TranslateGemma) are now downloaded once for all programs: while one program downloads a pack, the others never download the same files again; their «Offline AI» card in Settings shows that download's percentage, downloaded/total MB, MB left, speed and time as «Downloading in another program». When it finishes, the pack shows as «Installed» in every program.",
