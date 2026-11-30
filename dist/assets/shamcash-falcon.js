@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.88.0';
+  var VERSION = '1.89.0';
 
   // ---------- dil ----------
   var TX = {
@@ -664,8 +664,8 @@
   }
 
   // Ana okuma: { doc, source: side|both|ai|offline|none, diffs: [alan], aiError }
-  function read(u8, mime, name, side, onStep) {
-    mime = mimeOf(name, mime);
+  function read(u8, mime, name, side, onStep, ro) {
+    mime = mimeOf(name, mime); ro = ro || {};
     var st = null, step = function (k, x) { try { if (onStep) onStep(k, x || (st ? statusText(st) : '')); } catch (e) {} };
     if (side && side.ref) {
       var d0 = normDoc(side);
@@ -686,7 +686,7 @@
     var offP = cvP.then(function (cv) {
       step('offline');
       if (!cv) return null;
-      if (cv.text && /SENDER|RECIPIENT|TRANSACTION|المرسل/.test(cv.text)) return parseText(cv.text);
+      if (cv.text && /SENDER|RECIPIENT|TRANSACTION|المرسل/.test(cv.text)) { var pt = parseText(cv.text); if (pt) pt._text = true; return pt; } // v1.89: PDF metin katmanı = birebir
       var viaText = function () { return textOcr(cv.canvas); };
       var tess = function () { return ocrAvailable() ? viaOcr(cv.canvas).then(function (d) { return d && (d.ref || d.amount) ? d : viaText(); }, viaText) : viaText(); };
       // v1.70: yerel zekâ (PaddleOCR PP-OCRv5) kuruluysa tüm sayfa onunla da okunur; Tesseract'ın bölge okumasıyla alan alan birleşir
@@ -725,8 +725,9 @@
           else if (a) checks[k] = 'ai'; else if (o || doc[k]) checks[k] = 'off';
         });
         diffs = FIELDS.filter(function (k) { return checks[k] === 'diff'; });
+        if (ai && off) offRecord(ai, off);
         var aiDoc = ai ? Object.assign({}, ai) : null, offDoc = off ? Object.assign({}, off) : null;
-        if (aiDoc) { delete aiDoc._conf; delete aiDoc._model; } if (offDoc) { delete offDoc._conf; delete offDoc._partial; }
+        if (aiDoc) { delete aiDoc._conf; delete aiDoc._model; } if (offDoc) { delete offDoc._conf; delete offDoc._partial; delete offDoc._text; }
         return { doc: doc, source: source, diffs: diffs, checks: checks, aiDoc: aiDoc, offDoc: offDoc, model: ai && ai._model || '',
           aiError: aiR.e ? (aiR.e.pending ? 'wait' : aiR.e.skip ? 'skip' : aiR.e.key ? 'key' : aiR.e.net ? 'net' : 'fail') : '', verified: source === 'both' && !diffs.length, canvas: null };
       });
@@ -736,14 +737,15 @@
       return { checks: res.checks, diffs: res.diffs, aiDoc: res.aiDoc, offDoc: res.offDoc, model: res.model, aiError: res.aiError, verified: res.verified, source: res.source };
     };
     var raced = new Promise(function (resolve) {
-      var aiR = null, off, aiIn = false, offIn = false, fin = false, grace = null;
-      var finish = function () { if (fin) return; fin = true; clearTimeout(grace); resolve({ aiR: aiIn ? aiR : null, off: offIn ? off : undefined }); };
+      var aiR = null, off, aiIn = false, offIn = false, fin = false, grace = null, offFast = false;
+      var finish = function () { if (fin) return; fin = true; clearTimeout(grace); resolve({ aiR: aiIn ? aiR : null, off: offIn ? off : undefined, offFast: offFast }); };
       var check = function () {
         if (aiIn && offIn) return finish();
         if (aiIn && aiR.d && !grace) grace = setTimeout(finish, OFF_GRACE);
       };
       aiP.then(function (r) { aiR = r; aiIn = true; check(); });
-      offP.then(function (o) { off = o; offIn = true; check(); });
+      // v1.89: çevrimdışı önce — çevrimdışı okuma kendi denetiminden geçtiyse ve geçmiş kıyaslamada çevrimiçiyle aynı kalitedeyse online beklenmez
+      offP.then(function (o) { off = o; offIn = true; if (!aiIn && o && ro.offFirst && offTrusted(o)) { offFast = true; return finish(); } check(); });
       waiting = {
         can: function () { return !fin && ((aiIn && !!aiR.d && !offIn) || (offIn && !!off && !aiIn)); },
         skip: function () { if (this.can()) finish(); }
@@ -753,6 +755,7 @@
       clearInterval(ticker); waiting = null;
       var aiR = x.aiR || { e: { pending: true } }, offPending = x.off === undefined;
       return combine(aiR, offPending ? null : x.off).then(function (res) {
+        if (x.offFast) res.offFirst = true;
         if (offPending) { res.pendingOff = true; res.late = offP.then(function (o) { return o ? combine(aiR, o).then(lateOf) : { offFailed: true }; }); }
         else if (!x.aiR) { res.pendingAi = true; res.late = aiP.then(function (r) { return r.d ? combine(r, x.off).then(lateOf) : null; }); }
         return res;
@@ -760,6 +763,47 @@
     }).then(function (res) { return cvP.then(function (cv) { res.preview = cv ? cv.canvas : null; return res; }); });
   }
   var OFF_GRACE = 4000, waiting = null;
+  // ---------- v1.89: çevrimdışı okuma kalitesi (çevrimiçiyle sürekli kıyaslama) ----------
+  // Her dekontta iki okuma da bittiğinde ana alanlar karşılaştırılır; son 30 kıyaslama `localStorage.sc_offq` (bu cihaz).
+  // Çevrimdışı okuma «güvenilir» = kendi denetiminden geçti (tutar > 0 ve Sham Cash biçiminde, işlem no, geçerli tarih, para birimi;
+  // görüntüde tutar oylanmış) VE en az 3 kıyaslamada ana alanların her birinde ≥ %90 çevrimiçiyle aynı (kıyaslama yoksa önce çevrimiçi beklenir).
+  // PDF metin katmanından okunan dekont her zaman güvenilir (birebir metin). Güvenilmezse eskisi gibi çevrimiçi beklenir.
+  var OFFQ = 'sc_offq', OFFQ_KEYS = ['amount', 'ref', 'date', 'currency'], OFFQ_MIN = 3, OFFQ_RATE = 0.9;
+  function offHist() { try { var a = JSON.parse(localStorage.getItem(OFFQ) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function offRecord(ai, off) {
+    if (!ai || !off || off._partial || off._text) return; // metin katmanı zaten birebir; genel OCR (telefon, kısmi) ayrı sayılmaz
+    var r = { t: Date.now() };
+    OFFQ_KEYS.forEach(function (k) { if (ai[k] && off[k]) r[k] = same(k, ai[k], off[k]) ? 1 : 0; else if (ai[k] && !off[k]) r[k] = 0; });
+    var key = String(ai.ref || '') + '|' + String(ai.amount || '');
+    var h = offHist().filter(function (x) { return x.k !== key; }); r.k = key; h.push(r);
+    try { localStorage.setItem(OFFQ, JSON.stringify(h.slice(-30))); } catch (e) {}
+  }
+  function offQuality() {
+    var h = offHist(), out = { n: h.length, rate: {}, ok: true };
+    OFFQ_KEYS.forEach(function (k) {
+      var a = h.filter(function (x) { return x[k] === 0 || x[k] === 1; }), good = a.filter(function (x) { return x[k] === 1; }).length;
+      out.rate[k] = a.length ? good / a.length : null;
+      if (a.length < OFFQ_MIN || good / a.length < OFFQ_RATE) out.ok = false; // önce kıyaslama: en az 3 örnekte ≥ %90 aynı olmalı
+    });
+    return out;
+  }
+  var AMT_SC = /^\d{1,3}(,\d{3})*(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/;
+  function offSelfOk(o) {
+    if (!o || o._partial) return false;
+    var amt = String(o.amount || '').trim();
+    if (!(amountNum(amt) > 0)) return false;
+    if (!o._text && !o._amountVoted && !o._yz) return false; // görüntüden okunan tutar oylanmış (ya da yerel zekâ) olmalı
+    if (!o._text && !AMT_SC.test(amt)) return false;
+    if (!/\d{5,}/.test(String(o.ref || ''))) return false;
+    if (!validDate(o.date)) return false;
+    if (!o.currency) return false;
+    return true;
+  }
+  function offTrusted(o) {
+    if (localStorage.getItem('sc_off_first') === '0') return false; // kapatılabilir
+    if (!offSelfOk(o)) return false;
+    return !!o._text || offQuality().ok;
+  }
   // v1.70: çevrimdışı yapay zekâ (masaüstü, Ayarlar → Çevrimdışı yapay zekâ): PaddleOCR PP-OCRv5 nokta vuruşlu rakamları ve Arapça adları
   // Tesseract'tan çok daha doğru okur (test: sham-goruntu.pdf'te işlem no, tarih, iki ad, tutar birebir). Hızlı algılama modeli kullanılır.
   function viaYz(canvas) {
@@ -1416,7 +1460,7 @@
     return Promise.resolve(fr.saveReceipt(u8, name)).then(unwrap).then(function (file) {
       var maxWait = Math.max(3, Number(opts.maxWait) || 15) * 1000, t0 = Date.now(), my = null;
       var poke = setInterval(function () { if (Date.now() - t0 >= maxWait && waiting && waiting === my && waiting.can()) waiting.skip(); }, 500);
-      var p = read(u8, mime, name, null, function () { if (!my && waiting) my = waiting; });
+      var p = read(u8, mime, name, null, function () { if (!my && waiting) my = waiting; }, { offFirst: opts.offFirst !== false });
       if (!my && waiting) my = waiting;
       return p.then(function (res) { clearInterval(poke); return res; }, function (e) { clearInterval(poke); throw e; }).then(function (res) {
         // v1.83.2: tutar ilk okumada yoksa arkada süren okuma (online ya da offline) beklenir — «okunamadı» demeden önce
@@ -1446,13 +1490,13 @@
             if (!acc) throw new Error('ERR_NO_ACCOUNT');
             var a = list.filter(function (x) { return x.id === acc; })[0];
             return setting('shamcash_cat_' + dir).then(function (cat) {
-              var doc = Object.assign({}, d); delete doc._conf; delete doc._model;
+              var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._text;
               return saveItem({ doc: doc, direction: dir, account_id: acc, category: cat || 'other', description: opts.description || '', note: opts.note || '', add_to_cash: true,
                 file: { relPath: file.relPath, originalName: file.originalName || name, mime: file.mime || mime }, source: res.source, model: res.model }).then(function (sv) {
                 if (sv && sv.duplicate) return { id: sv.id, duplicate: true, ref: d.ref, file: file };
                 var rf = window.__falconScRefresh || window.__falconLanRefresh;
                 if (rf) try { rf(); } catch (e) {}
-                return { id: sv && sv.id, duplicate: false, direction: dir, amount: amount, currency: cur, ref: d.ref, source: res.source, model: res.model || '',
+                return { id: sv && sv.id, duplicate: false, direction: dir, amount: amount, currency: cur, ref: d.ref, source: res.source, model: res.model || '', offFirst: !!res.offFirst,
                   review: review, doc: doc, accountName: a ? a.name : '', file: file, other: dir === 'out' ? d.to_name : d.from_name,
                   late: res.late ? res.late.then(function (x) {
                     // v1.82: geç gelen okuma kayda işlenir (kuruşlar, saat, adlar, hesaplar, not, diğer alanlar); kullanıcının değiştirdiği alanlara dokunulmaz
@@ -1471,7 +1515,7 @@
   // kullanıcının değiştirdiği tutar / tarih / not ezilmez)
   function fill(id, d, mode, x) {
     if (!id || !d) return Promise.resolve(null);
-    var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz; delete doc._amountVoted;
+    var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz; delete doc._amountVoted; delete doc._text;
     if (x && x.source) doc.read_by = x.source + (x.model ? ':' + x.model : '');
     return call('scDocFill', { id: id, doc: doc, mode: mode }).then(function (r) {
       var rf = window.__falconScRefresh || window.__falconLanRefresh;
@@ -1529,6 +1573,6 @@
   }
 
   try { css(); } catch (e) {}
-  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, checkInbox: checkInbox, autoImport: autoImport, fill: fill, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, version: VERSION,
+  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, version: VERSION,
     _test: { normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();
