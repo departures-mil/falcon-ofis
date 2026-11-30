@@ -1,47 +1,47 @@
 {
- "version": "1.85.0",
- "notes": "- Kalibrasyonlar artık kayıtları kalabalıklaştırmıyor: Kasa listesinde, ana sayfadaki son hareketlerde, «belgesi eksik çıkışlar» listesinde ve günlük özette kalibrasyon satırları görünmüyor. Kasanın bakiyesi aynen korunur (düzeltme arkada duruyor).\n- Görmek istersen: Kasa → süzgeçte «⚖️ Kalibrasyonlar». Arama kutusuna yazınca da çıkarlar (ör. «kalibrasyon»).\n- Aynı kasa aynı gün birkaç kez kalibre edilirse artık her seferinde yeni satır yazılmıyor; o günün tek kalibrasyon satırı güncelleniyor (ilk tutar → son tutar). Fark sıfıra dönerse satır kalkıyor.\n- Eski kalibrasyon satırların silinmedi; yalnız listelerden gizlendi.\n- Telefona 1.84.0'ın derin genel araması da bu güncellemeyle geliyor: «Ara» dekont metni dahil her yerde, eş anlamlılar ve üç dille arar.",
- "size": 16615773,
- "sha256": "3f7f902cca18dac52121c3de36097226fb28bbd53785cdd1ee5e6dacedc98e75",
- "sig": "MEUCIQC1qV2rb/AHdzMEEUJGcGTvgxK7Nxz9b4uq3OSt+LP7awIgJqIW08YGcz24d0+UbXUXXUjesYdis16MkzaaBscs/a8=",
- "file": "telefon-1.85.0.fopk",
+ "version": "1.86.0",
+ "notes": "- Kasalar Arası Aktarım penceresi artık son seçtiğin kasaları hatırlıyor: en son hangi «Çıkan kasa» ve «Giren kasa» ile aktarım yaptıysan (ya da pencerede en son neyi seçtiysen) bir dahaki açılışta onlar hazır gelir.\n- Tutar ve açıklama her seferinde boş, tarih bugün gelir. Hatırlanan kasa silinir ya da gizlenirse eski varsayılan kullanılır.",
+ "size": 16616027,
+ "sha256": "20fdb490e309519e097459492010e44da28886d2a450ba0064cb79ac3edb2c64",
+ "sig": "MEQCIGsJ9jQC9lB+pViJrfDM6UJkXr9hYvVcvHlt3eBL3zITAiBP7A7f9OUhDWnPsVrtM64SwTf/+2zmjiQJmMP8IELtSA==",
+ "file": "telefon-1.86.0.fopk",
  "minShell": 6,
- "publishedAt": "2026-11-29T14:25:14.997Z",
+ "publishedAt": "2026-11-30T02:57:30.031Z",
  "raw": {
-  "size": 27072403,
-  "sha256": "2a8c2ffc4003b7f55fb83ed43f17a4dc49dc4f890ad5e56b6267ce1714792fe0",
-  "sig": "MEUCIQCowywCoRP3xKmNnynrpqpJ0kBdCLF82voEwaW3TGYPqAIgCKU5ui/NcLbDIFtmMO0QjdO4X76EsfucFIPW3bkYTg8="
+  "size": 27073163,
+  "sha256": "ba824980118081f835829a41779ddc3d69f29fc872bc5d86ef6a399ad3fdf73d",
+  "sig": "MEQCIAJ3V8UKhq58KHnVFGMfXthnN0tkgWG5T9twjmFkkHjkAiAt6GyhZSY0a/VdYU5/8SLmCFxvJBPr2yOwhVt8b3Y90A=="
  },
  "patches": {
+  "1.85.0": {
+   "file": "telefon-yama-1.85.0-1.86.0.fopk",
+   "size": 423700,
+   "sha256": "cf7fd222708472b78cc627460ee77de57d085761f0279f7718825e289946a44b",
+   "changed": 3
+  },
   "1.83.2": {
-   "file": "telefon-yama-1.83.2-1.85.0.fopk",
-   "size": 437155,
-   "sha256": "32b3f62de174b2f1cf3c11d0a699ec217adde49fc861601b51ee70d971e4f067",
+   "file": "telefon-yama-1.83.2-1.86.0.fopk",
+   "size": 437380,
+   "sha256": "db58ec9ce9183f602742d086bbb7a7d1b7490823c3d27e180849c3630ed8a808",
    "changed": 5
   },
   "1.83.1": {
-   "file": "telefon-yama-1.83.1-1.85.0.fopk",
-   "size": 528843,
-   "sha256": "b7169e2183f1e8df94275c32e4c8e5be6cf328571ad71d55407239a2c9fb15ce",
+   "file": "telefon-yama-1.83.1-1.86.0.fopk",
+   "size": 529066,
+   "sha256": "f2ce9b9e8ae133b982192a5ad340dde7547b43df503b7871ac627608b42d5cea",
    "changed": 10
   },
   "1.83.0": {
-   "file": "telefon-yama-1.83.0-1.85.0.fopk",
-   "size": 528842,
-   "sha256": "55ba5348fd105dfa4d87cc3ee4fba779b411ad9e6fd6e1e9d95e4c52effc4cc5",
+   "file": "telefon-yama-1.83.0-1.86.0.fopk",
+   "size": 529066,
+   "sha256": "9b92caf1de077e563dddae533fb62d0e35d89d9f9ce2ad0b34aac6bc4cd442ae",
    "changed": 10
   },
   "1.82.0": {
-   "file": "telefon-yama-1.82.0-1.85.0.fopk",
-   "size": 528842,
-   "sha256": "e7a6ec632fb3d12d4d1ff40f30860f2dcb9f6e5eff9bda6bdb8755cbeb7cc035",
+   "file": "telefon-yama-1.82.0-1.86.0.fopk",
+   "size": 529066,
+   "sha256": "ab119f94d20f12244db5b4bdc835dfc066288b7f5c42054fffdb83c51fc804a5",
    "changed": 10
-  },
-  "1.78.0": {
-   "file": "telefon-yama-1.78.0-1.85.0.fopk",
-   "size": 614297,
-   "sha256": "4787e3dca948eb27a7998779c37f0b96e61a6402b65b0fdfcd0a76cb419d8cea",
-   "changed": 12
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "074e243ec7d823b0050f819c3cb43369b14fb1334ab4745d6551e1e1462b97e7"
+   "752d896e8609db3bfec1fde88004d1aa9b083983111b4e84301ec3d0f6b9baaf"
   ],
   [
    "assets/arama-falcon.js",
@@ -98,7 +98,7 @@
   [
    "assets/index-j5p7v7a8.js",
    378590,
-   "87090ca4d9478b1631ecbd8643991cf9a3622e87bcc9b613371766825d0a161e"
+   "ea0c06d460318351deef0228d9f8e751441dc4fbe1613c008e075be9450d7f3c"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -417,8 +417,8 @@
   ],
   [
    "assets/main-DU5bBGrJ.js",
-   1063718,
-   "5c08ad6bf6344af16ce8eb714c454fca530750c8ac45e6863c111d8bf978e2cb"
+   1064478,
+   "9f947cdf97043fe2f3ad2e798e16b737e9876888a314015e2c7420d3588524a6"
   ],
   [
    "assets/noto-sans-arabic-arabic-400-normal-AAMxebZb.woff2",
@@ -750,6 +750,5 @@
  "apkVersion": "1.83.0",
  "apkSize": 17594600,
  "apkSha256": "1597b04854d82b23be9909ddded4ffcc82282cabd16cd6f411315c466514ab37",
- "apkSig": "MEQCIGRd+tiQtlqImb/PkQBR8JLYRzHoHhIilSVdHAmIeX8sAiBaMT68Xnq0RRXKnWAij4oP6OYfwSgfdV+UcOKVatNfQw==",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@420737b6619ca9e932627a46d682354ce8f8dc73/guncelleme/"
+ "apkSig": "MEUCIEytAEgAVPWTWNMOVp6NDCgmNClMRxsGqkkN33VyyXXsAiEA6N5+iOQsDJn5ql4xXSm8XCLxLv+SuS+cPCe8y8HDcZw="
 }
