@@ -771,7 +771,7 @@ test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Te
   const ty = read('araclar/telefon-yayinla.js');
   for (const f of ['ocr/tesseract.min.js', 'ocr/worker.min.js']) { assert.ok(ty.includes("'" + f + "'"), f); assert.ok(fs.existsSync(path.join(__dirname, '..', 'dist', 'assets', f)), f); }
   const py = read('dist/assets/paylas-falcon.js');
-  assert.ok(/VERSION = '1\.(83\.2|89\.0)'/.test(py) && py.includes('why_amount'), 'paylaş hata nedeni');
+  assert.ok(/VERSION = '1\.(83\.2|89\.\d)'/.test(py) && py.includes('why_amount'), 'paylaş hata nedeni');
 });
 
 test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım hatası, sayı / tarih; iki bundle yamalı', () => {
@@ -1065,11 +1065,22 @@ test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama k
   // paylaşım: kalıcı sıra, ekran gizliyken de çalışır, geç teyit bildirimi
   const py = read('dist/assets/paylas-falcon.js');
   assert.ok(py.includes("var QK = 'paylas_queue'") && py.includes('setInterval(run, 2000)') && !py.includes('if (!document.hidden) run()'));
-  assert.ok(py.includes("t('lateFix'") && py.includes('I.db.flush()') && py.includes("VERSION = '1.89.0'"));
+  assert.ok(py.includes("t('lateFix'") && py.includes('I.db.flush()') && /VERSION = '1\.89\.\d'/.test(py));
   // açıklama kutusu: eklenti iki pakette, modülden önce
   const ob = read('dist/assets/otoboy-falcon.js');
   assert.ok(ob.includes('scrollHeight') && ob.includes(".modal textarea"));
   const html = read('dist/index.html');
   assert.ok(html.indexOf('assets/otoboy-falcon.js') > 0 && html.indexOf('assets/otoboy-falcon.js') < html.indexOf('type="module"'));
   assert.ok(read('araclar/telefon-yayinla.js').includes("'otoboy-falcon.js'"));
+});
+
+test('kabuk 7 (1.89.1): paylaşım işlenirken ön plan servisi', () => {
+  const py = read('dist/assets/paylas-falcon.js');
+  assert.ok(py.includes("typeof S().busy !== 'function'") && py.includes("S().busy(true, '')") && py.includes("S().busy(false, '')") && py.includes('if (list.length) fg(true);'));
+  const j = (f) => read('araclar/kabuk7/java/com/falcon/ofis/' + f);
+  assert.ok(j('FalconShare.java').includes('public int level() { return 7; }') && j('FalconShare.java').includes('public boolean busy(boolean on, String text)'));
+  assert.ok(j('FalconWork.java').includes('FOREGROUND_SERVICE_TYPE_DATA_SYNC') && j('FalconWork.java').includes('onTaskRemoved'));
+  assert.ok(j('ShareActivity.java').includes('FalconWork.start(this'));
+  const sh = read('araclar/kabuk7/build-apk.sh');
+  assert.ok(sh.includes('FOREGROUND_SERVICE_DATA_SYNC') && sh.includes('foregroundServiceType="dataSync"') && sh.includes('SHELL:I = 0x7') && sh.includes('rm -rf "$W/dec/smali_classes3"'));
 });
