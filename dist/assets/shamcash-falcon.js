@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.83.2';
+  var VERSION = '1.88.0';
 
   // ---------- dil ----------
   var TX = {
@@ -1155,7 +1155,12 @@
   function css() {
     if (document.getElementById('shamcash-falcon-css')) return;
     var s = document.createElement('style'); s.id = 'shamcash-falcon-css';
-    s.textContent = '.scd-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.scd-drop{flex:1;min-width:220px;border:2px dashed var(--border,#3a4458);border-radius:12px;padding:12px;opacity:.85;font-size:13px;text-align:center}' +
+    // v1.88: dekont kutusunda (Sham Cash ayrıntıları) uzun hesap / işlem numarası «Kopyala» düğmesinin altına girmez: değer satır kırar;
+    // dar ekranda (telefon) etiket + Kopyala üstte, değer altta tam genişlikte
+    s.textContent = '.sc-row .sc-val{min-width:0;overflow-wrap:anywhere;word-break:break-word}.sc-row>.btn{justify-self:end;white-space:nowrap}' +
+      '@media(max-width:560px){.sc-row{grid-template-columns:minmax(0,1fr) auto!important;row-gap:4px}.sc-row>.muted{grid-column:1;grid-row:1;align-self:center}' +
+      '.sc-row>.sc-val{grid-column:1/-1;grid-row:2;font-variant-numeric:tabular-nums}.sc-row>.btn{grid-column:2;grid-row:1}}' +
+      '.scd-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.scd-drop{flex:1;min-width:220px;border:2px dashed var(--border,#3a4458);border-radius:12px;padding:12px;opacity:.85;font-size:13px;text-align:center}' +
       '.scd-drop.over{border-color:#0ea5e9;background:#0ea5e914}.scd-list{display:flex;flex-direction:column;gap:12px}' +
       '.scd-card{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:14px;border:1px solid var(--border,#ffffff1f);border-radius:14px;padding:12px}' +
       '@media(max-width:720px){.scd-card{grid-template-columns:1fr}}.scd-pv{background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in;align-self:start}.scd-pv img{width:100%;display:block}' +

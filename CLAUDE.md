@@ -306,3 +306,19 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   `__falconEditTx` + `__falconEditBack` + `#/cash`; Kasa sayfasında `FalconPendEdit(React, setEdit, edit)` satırı `FalconTxRow` (listeyle aynı sütunlar) ile okuyup düzenleme penceresini açar,
   pencere kapanınca (kayıt / iptal) history.back. Test: `test/app.test.js` (1.87.0, telefon paketine de uygular), uçtan uca `araclar/sonhareket-187-e2e.js` (tr + ar). Telefon başsız Chrome'da
   (360 px, CDP dokunmatik uzun basma) denendi; araç depoya girmedi.
+- 1.88.0 GELEN ÖDEME ↔ AÇIK FATURA + DERİN ARAMA HER YERDE + KOPYALA DÜĞMESİ: (1) servis `araclar/patch-srv-188.py` (electron/services.js + telefon index; telefon-hazirla.sh'ta):
+  `invoiceMatchesForTx({id})` — kasadaki GİRİŞ hareketi (related_type yok, info_only değil, faturaya bağlı değil) için aynı para birimli açık faturalardan kalanı tutara EŞİT olanlar
+  (+ gönderen adı `scNorm` ile müşteri adına / kişiye eşitse önde; ad eşleşip tutar azsa `kind: 'partial'`), en çok 6. `linkInvoicePayment({invoice_id, tx_id})` VAR OLAN hareketi
+  `invoice_payments.cash_transaction_id` ile bağlar (yeni kasa hareketi YOK; not «🔗 Sham Cash #ref»; hareketin kategorisi other → sale, açıklamaya «🧾 <fatura no>», kişi yoksa faturanın kişisi);
+  `ERR_INVOICE_LINKED`. Bağlı (related_type ≠ 'invoice') hareket: tahsilat / fatura silinince SİLİNMEZ (`invTxDrop`), fatura düzenlenince açıklamasına dokunulmaz, kasadan silinince
+  tahsilat da kalkar (`deleteCashTx`), düzenlenince tahsilatın tutar / tarih / kasası güncellenir (çıkışa ya da başka para birimine dönerse bağ kalkar). Eklenti `dist/assets/eslestir-falcon.js`
+  (masaüstü + telefon, index.html'de shamcash'ten sonra; telefon-yayinla.js kopyalar): `FalconShamDekont.autoImport` sarılır (Paylaş / Telegram / dekont kutusu → hemen), ayrıca açılıştan 9 sn
+  sonra, öne gelince ve 30 sn'de bir son 60 günün Sham Cash dekontlu bağlanmamış girişleri → «Bu ödeme şu faturaya mı?» (Evet → link; Hayır → ayar `invoice_match_no` (eşitlenir);
+  Sonra → oturumluk). PIN ekranı (`.lock-screen`) açıkken sorulmaz. fatura-falcon.js: tahsilat listesinde «🔗 kasadaki ödemeye bağlı» + silmede `confirmUnlink`; tahsilat penceresinde okunan
+  dekont kasada zaten varsa (`rcDupLink`) bağlama önerilir; `falcon-invoices-changed` olayında liste yenilenir. (2) derin arama: arama-falcon.js `rows(liste, sorgu, tür)` (her alan, matcher ile aynı
+  kurallar, liste sırası korunur, önbellekli) + `placeholder()` + üst çubuk CSS'i; `araclar/patch-ui-188.py` (masaüstü index + telefon main; telefon-hazirla.sh'ta): Kasa (arama doluyken SQL LIKE
+  yok, LIMIT kalkar, `rows(v,o.search,'cash')`), Kişiler (`rows(lq,r,'people')`), üst çubuk «Ara» düğmesi `fx-fixsearch` = sabit arama kutusu (telefonda simge satırının altında tam genişlik
+  çubuk), harf yazınca `window.__falconSearchInit` ile Ctrl K penceresi o harfle açılır, `falcon-search` olayı metin taşıyabilir. fatura-falcon.js Faturalar (not, kalemler, özel dosya adları +
+  notları `files_text`, tahsilat notları `pay_notes`), Müşteriler, Ürünler sekmeleri `rows` ile. (3) shamcash-falcon.js CSS: `.sc-row .sc-val` satır kırar; ≤560 px etiket + Kopyala üstte, değer
+  altta tam genişlik. Test: `test/app.test.js` (1.88.0 ×2), uçtan uca `araclar/eslestir-188-e2e.js` (tr + ar). Telefon paketi başsız Chrome'da (360 px) denendi (öneri penceresi, sabit çubuk,
+  Kopyala); araç depoya girmedi.

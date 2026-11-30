@@ -47,6 +47,8 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   'paylas-falcon.js',
   // v1.84: derin genel arama (Ctrl K penceresi: her alan, dekont metni, eş anlamlılar, ek / yazım hatası toleransı)
   'arama-falcon.js',
+  // v1.88: gelen ödeme ↔ açık fatura eşleştirme («Bu ödeme şu faturaya mı?»)
+  'eslestir-falcon.js',
   '../cekirdek/fc-yerel-zeka-ui.js'].map((f) => f.replace(/^\.\.\/cekirdek\//, '../cekirdek/'))) {
   fs.mkdirSync(path.dirname(path.join(www, 'assets', f)), { recursive: true });
   fs.copyFileSync(path.join(__dirname, '..', 'dist', 'assets', f), path.join(www, 'assets', f));
@@ -59,6 +61,7 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('sozluk-falcon.js')) { h = h.replace(/(\s*<script src="\.\/assets\/fatura-falcon\.js"><\/script>)/, '\n    <script src="./assets/sozluk-falcon.js"></script>$1'); fs.writeFileSync(ih, h); }
+  if (!h.includes('eslestir-falcon.js')) { h = h.replace(/(<script type="module")/, '<script src="./assets/eslestir-falcon.js"></script>\n    $1'); fs.writeFileSync(ih, h); } // v1.88
   if (!h.includes('arama-falcon.js')) { h = h.replace(/(<script type="module")/, '<script src="./assets/arama-falcon.js"></script>\n    $1'); fs.writeFileSync(ih, h); } // v1.84 (sözlükten sonra, modülden önce)
   if (!h.includes('fatura-falcon.js')) {
     h = h.replace(/(<script src="\.\/assets\/kullanim-falcon\.js"><\/script>)/, '$1\n    <script src="./assets/fatura-falcon.js"></script>');

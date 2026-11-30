@@ -1,4 +1,4 @@
-/* Falcon Ofis — derin genel arama (1.84.0)
+/* Falcon Ofis — derin genel arama (1.84.0; 1.88.0: sayfa içi arama kutuları + üst çubukta sabit arama kutusu)
  * Üst çubuktaki «Ara (Ctrl K)» penceresinin arama motoru. Masaüstü + telefon.
  *  - HER YERDE: kasa hareketlerinin bütün alanları (açıklama, kişi, kategori, kasa, tutar, tarih, Sham Cash dekontunun TÜM metni
  *    sc_doc: ad, hesap, işlem no, not, diğer alanlar; Notum, ödeme yöntemi, bağlı dekont dosyalarının adları), kişiler (iletişim dahil),
@@ -14,7 +14,7 @@
  */
 (function (root) {
   'use strict';
-  var VERSION = '1.84.0';
+  var VERSION = '1.88.0';
 
   // ---------- harf katlama ----------
   function fold(s) {
@@ -523,8 +523,52 @@
     FX.pathOf = function (id) { return pathOf(FX, id); };
   }
 
-  var api = { version: VERSION, fold: fold, words: words, stems: stems, numVariants: numVariants, dist: dist, sources: function (FX) { install(FX); return sources(FX); },
+  // ---------- 1.88.0: sayfa içi arama kutuları (Kasa, Kişiler, Faturalar, Müşteriler, Ürünler) ----------
+  // rows(liste, sorgu, tür): satırın HER alanında (JSON alanlar açılmış: dekont metni, kalemler, iletişim…) her harf aranır;
+  // ek / eş anlam / sayı / tarih / yazım hatası toleransı Ctrl K ile aynı. Liste sırası korunur. Aynı liste + sorgu için önbellekli.
+  var ROW_SRC = { text: function () { return ''; }, title: function (r) { return r.description || r.name || r.number || r.customer_name || ''; }, sub: function () { return ''; } };
+  var ROWC = Object.create(null), RES = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function rows(list, q, kind) {
+    q = String(q == null ? '' : q).trim();
+    if (!Array.isArray(list) || !q) return list;
+    kind = kind || 'x';
+    var key = kind + '\u0001' + q;
+    if (RES) { var c = RES.get(list); if (c && c.key === key) return c.out; }
+    var cache = ROWC[kind] || (ROWC[kind] = { m: Object.create(null), n: 0 });
+    if (cache.n > 20000) { cache.m = Object.create(null); cache.n = 0; }
+    var hs = list.map(function (r, i) {
+      var id = r && r.id != null ? String(r.id) : '#' + i, sig;
+      try { sig = JSON.stringify(r); } catch (e) { sig = String(i); }
+      var e = cache.m[id];
+      if (!e || e.sig !== sig) { e = cache.m[id] = { sig: sig, h: { src: ROW_SRC, r: r, f: null } }; cache.n++; }
+      return e.h;
+    });
+    var m = matcher(q, null, [hs]), out = [];
+    if (m.empty) return list;
+    for (var i = 0; i < hs.length; i++) if (m(hs[i], ROW_SRC, {}) > 0) out.push(list[i]);
+    if (RES) RES.set(list, { key: key, out: out });
+    return out;
+  }
+  var PH = { tr: 'Her yerde ara: kayıt, fatura, not, dekont…', en: 'Search everything: records, invoices, notes, receipts…', ar: 'ابحث في كل شيء: السجلات، الفواتير، الملاحظات، الإشعارات…' };
+  function placeholder() { return PH[['tr', 'en', 'ar'][lgIdx()]]; }
+
+  var api = { version: VERSION, rows: rows, placeholder: placeholder, fold: fold, words: words, stems: stems, numVariants: numVariants, dist: dist, sources: function (FX) { install(FX); return sources(FX); },
     matcher: matcher, sub: sub, info: info, fieldsOf: fieldsOf, valText: valText, _syn: function () { buildSyn(); return { SYN: SYN, GROUPS: GROUPS }; } };
   root.FalconDeepSearch = api;
+  // 1.88.0: üst çubuktaki «Ara» düğmesi sabit bir arama kutusu gibi görünür (her sayfada; tıklayınca / yazınca Ctrl K penceresi açılır)
+  try {
+    if (root.document && !root.document.getElementById('arama-falcon-css')) {
+      var st = root.document.createElement('style'); st.id = 'arama-falcon-css';
+      st.textContent = '.top-act.fx-fixsearch{min-width:min(280px,22vw);justify-content:flex-start;gap:10px;border:1px solid var(--border-strong,#38bdf855);background:var(--panel-hover,#ffffff0a);border-radius:12px;padding:8px 12px;cursor:text}' +
+        '.top-act.fx-fixsearch:hover{border-color:var(--accent,#22d3ee)}.top-act.fx-fixsearch .fx-fs-ph{display:inline!important;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;font-weight:400;opacity:.72}' +
+        '.top-act.fx-fixsearch .fx-kbd{margin-inline-start:auto}' +
+        '@media (width<=860px){.top-act.fx-fixsearch{min-width:0;flex:1 1 140px}}' +
+        // telefon: simge satırının altında tam genişlikte sabit arama çubuğu
+        '.is-mobile .topbar-actions:has(.fx-fixsearch){flex-wrap:wrap!important;row-gap:8px;flex:1 1 0!important;min-width:0!important;overflow:visible!important}' +
+        '.is-mobile .topbar-actions .top-act.fx-fixsearch{order:99;flex:1 0 100%!important;width:100%!important;min-width:0!important;max-width:none!important;display:flex!important;align-items:center;justify-content:flex-start!important;height:40px!important;padding:0 12px!important;gap:10px;border-radius:12px}' +
+        '.is-mobile .top-act.fx-fixsearch .fx-fs-ph{display:inline!important;font-size:13.5px}.is-mobile .top-act.fx-fixsearch .fx-kbd{display:none}';
+      (root.document.head || root.document.documentElement).appendChild(st);
+    }
+  } catch (e) { /* */ }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
