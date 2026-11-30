@@ -1,47 +1,47 @@
 {
- "version": "1.86.0",
- "notes": "- Kasalar Arası Aktarım penceresi artık son seçtiğin kasaları hatırlıyor: en son hangi «Çıkan kasa» ve «Giren kasa» ile aktarım yaptıysan (ya da pencerede en son neyi seçtiysen) bir dahaki açılışta onlar hazır gelir.\n- Tutar ve açıklama her seferinde boş, tarih bugün gelir. Hatırlanan kasa silinir ya da gizlenirse eski varsayılan kullanılır.",
- "size": 16616027,
- "sha256": "20fdb490e309519e097459492010e44da28886d2a450ba0064cb79ac3edb2c64",
- "sig": "MEQCIGsJ9jQC9lB+pViJrfDM6UJkXr9hYvVcvHlt3eBL3zITAiBP7A7f9OUhDWnPsVrtM64SwTf/+2zmjiQJmMP8IELtSA==",
- "file": "telefon-1.86.0.fopk",
+ "version": "1.87.0",
+ "notes": "- Telefon: Kasa ve para trafiğinde Sham Cash dekontlu (ör. «Paylaş» ile gelen) bir hareketin ✏️ Düzenle düğmesine basınca ekran simsiyah kalıyor ve program kilitleniyordu. Düzeltildi; düzenleme penceresi ve «Sham Cash ayrıntıları» artık telefonda da açılıyor.\n- Bundan sonra bir pencere beklenmedik bir hata verirse program kararmaz: «Bir sorun oluştu» kartı çıkar, «Geri dön» ya da telefonun geri tuşu ile kaldığın yere dönersin. Kayıtlara dokunulmaz.\n- Genel Bakış → «Son para hareketleri»: bir harekete uzun basınca (masaüstünde çift tıklayınca ya da sağ tıklayınca) o hareketin düzenleme penceresi açılır. Kaydedince ya da kapatınca Genel Bakış'a geri dönülür.\n- Çevrimdışı paketler artık bütün programlarda ortak ve sistem dışı diskte: yapay zekâ paketleri (OCR, NLLB-200 hızlı çeviri, TranslateGemma en yüksek kalitede çeviri) bir kez D:\\ClaudeCevrimdisiPaketler klasörüne (D: yoksa başka sabit diske) iner ve bütün programlar aynı dosyaları kullanır; iki kez yer kaplamaz. Daha önce inmiş paketler yeniden indirilmeden oraya taşınır. Arka plan bekçisi eksik, bozuk ya da eski paketlerin hepsini internet olduğunda kendiliğinden indirir. Bağlantı koparsa kaldığı yerden sürer, internet yoksa 10 dakikada bir yeniden dener. 6 saatte bir yeniden denetler, bitince sağ altta bildirim gösterir. Ayarlar → «Çevrimdışı yapay zekâ» kartında paket klasörü görünür; otomatik indirme oradan kapatılabilir. Kayıtlar korunur.",
+ "size": 16619201,
+ "sha256": "7584e9a18d3660600e3d0c638f7062bf72bb291f72179c90f46835fe5fef091c",
+ "sig": "MEQCIGnTSOUgoym7zH7bsZk5rKig5kUxqbYytEAvkNVAPi+8AiAK5GN7BZFg4NFP325CFZV6TUchOxT19/BChev2UsG7Yg==",
+ "file": "telefon-1.87.0.fopk",
  "minShell": 6,
- "publishedAt": "2026-11-30T02:57:30.031Z",
+ "publishedAt": "2026-11-30T10:36:23.159Z",
  "raw": {
-  "size": 27073163,
-  "sha256": "ba824980118081f835829a41779ddc3d69f29fc872bc5d86ef6a399ad3fdf73d",
-  "sig": "MEQCIAJ3V8UKhq58KHnVFGMfXthnN0tkgWG5T9twjmFkkHjkAiAt6GyhZSY0a/VdYU5/8SLmCFxvJBPr2yOwhVt8b3Y90A=="
+  "size": 27080532,
+  "sha256": "a637762fd2572789dc56e26ef2d864b1c46c7bfcc92fc4233404f9ce8edf42c2",
+  "sig": "MEUCIQDIfQTNTBCqWxzGmZKtvnAQX4Y4/lanw7HDWIB0xvtyxwIgcfLmqMWK2DYfU0n083lafHICQ8QSwe823t0Co2BdlTY="
  },
  "patches": {
+  "1.86.0": {
+   "file": "telefon-yama-1.86.0-1.87.0.fopk",
+   "size": 432060,
+   "sha256": "1e20a9f44f0a995ef558ebed60dc98730641d73514c728925d47a8d080bcaf1d",
+   "changed": 4
+  },
   "1.85.0": {
-   "file": "telefon-yama-1.85.0-1.86.0.fopk",
-   "size": 423700,
-   "sha256": "cf7fd222708472b78cc627460ee77de57d085761f0279f7718825e289946a44b",
-   "changed": 3
+   "file": "telefon-yama-1.85.0-1.87.0.fopk",
+   "size": 432060,
+   "sha256": "9ce85edaeb1323b07e1c42cd5186dfb56fbf9d090e666c03f1e454c99c503700",
+   "changed": 4
   },
   "1.83.2": {
-   "file": "telefon-yama-1.83.2-1.86.0.fopk",
-   "size": 437380,
-   "sha256": "db58ec9ce9183f602742d086bbb7a7d1b7490823c3d27e180849c3630ed8a808",
-   "changed": 5
+   "file": "telefon-yama-1.83.2-1.87.0.fopk",
+   "size": 445700,
+   "sha256": "4fcb6a8b41b77cdf832b04d3e2d6dc4c2eab4fa680fab86856b75579c4a669e9",
+   "changed": 6
   },
   "1.83.1": {
-   "file": "telefon-yama-1.83.1-1.86.0.fopk",
-   "size": 529066,
-   "sha256": "f2ce9b9e8ae133b982192a5ad340dde7547b43df503b7871ac627608b42d5cea",
-   "changed": 10
+   "file": "telefon-yama-1.83.1-1.87.0.fopk",
+   "size": 536904,
+   "sha256": "12e1663354964057eb399811cae33d461ed1533bec79f8dfb9117cb254da2792",
+   "changed": 11
   },
   "1.83.0": {
-   "file": "telefon-yama-1.83.0-1.86.0.fopk",
-   "size": 529066,
-   "sha256": "9b92caf1de077e563dddae533fb62d0e35d89d9f9ce2ad0b34aac6bc4cd442ae",
-   "changed": 10
-  },
-  "1.82.0": {
-   "file": "telefon-yama-1.82.0-1.86.0.fopk",
-   "size": 529066,
-   "sha256": "ab119f94d20f12244db5b4bdc835dfc066288b7f5c42054fffdb83c51fc804a5",
-   "changed": 10
+   "file": "telefon-yama-1.83.0-1.87.0.fopk",
+   "size": 536904,
+   "sha256": "18bbae948da2c65a205b3d2e3f9d576632f98a41d14daa36cd1e73c6e996b445",
+   "changed": 11
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "752d896e8609db3bfec1fde88004d1aa9b083983111b4e84301ec3d0f6b9baaf"
+   "a8acd5583149f41f366a37cd9c3a19eaad3a886ac6fe133c912ff67aba8828bc"
   ],
   [
    "assets/arama-falcon.js",
@@ -98,7 +98,7 @@
   [
    "assets/index-j5p7v7a8.js",
    378590,
-   "ea0c06d460318351deef0228d9f8e751441dc4fbe1613c008e075be9450d7f3c"
+   "698c88bad3926fe6ca2e99aaabbc4c0ac6e642e1b4d36e97d6769f1d1e298f99"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -417,8 +417,8 @@
   ],
   [
    "assets/main-DU5bBGrJ.js",
-   1064478,
-   "9f947cdf97043fe2f3ad2e798e16b737e9876888a314015e2c7420d3588524a6"
+   1070192,
+   "9fc42243addbc0419d7775d0f8c2721ebef01a200776e82b4c0e9d22c43cec12"
   ],
   [
    "assets/noto-sans-arabic-arabic-400-normal-AAMxebZb.woff2",
@@ -737,8 +737,8 @@
   ],
   [
    "cekirdek/fc-yerel-zeka-ui.js",
-   13185,
-   "e15befc7eab81b2a5dcd659aebf44721ca0abbf3ad3359bc7f109d9406ba17d7"
+   14840,
+   "8289008fe471ad2b9b81646dfa1330ac59b269ed6e8816c4646f3c6dd062b345"
   ],
   [
    "index.html",
@@ -750,6 +750,5 @@
  "apkVersion": "1.83.0",
  "apkSize": 17594600,
  "apkSha256": "1597b04854d82b23be9909ddded4ffcc82282cabd16cd6f411315c466514ab37",
- "apkSig": "MEUCIEytAEgAVPWTWNMOVp6NDCgmNClMRxsGqkkN33VyyXXsAiEA6N5+iOQsDJn5ql4xXSm8XCLxLv+SuS+cPCe8y8HDcZw=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@a1e6c188d78632590336d0a5bc8cfa9752b724b9/guncelleme/"
+ "apkSig": "MEUCIBbfXu/LnIXrMX2zc4dtuFqZQkmHedyUwtjYViCG3pTDAiEAqgOOuMd6QJ8hDEwoyqeJ/SlnTHnRWC/sAz9GrslO9vQ="
 }
