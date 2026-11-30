@@ -333,3 +333,10 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   biter; kapalıyken sürmesi için kabukta ön plan servisi gerekir (yeni APK, imza anahtarı kullanıcının bilgisayarında). (3) `dist/assets/otoboy-falcon.js` (masaüstü + telefon):
   pencerelerdeki textarea'lar scrollHeight kadar uzar (en çok ekranın %70'i), `data-otoboy="0"` istisna. Test: `test/app.test.js` (1.89.0), uçtan uca `araclar/cevrimdisi-189-e2e.js`
   (aynı programda ikinci görüntü OCR'ı bu ortamda Electron'u SIGTRAP ile düşürüyor — 1.88'de de aynı, ortam sorunu).
+- 1.89.1 KABUK 7 APK (ön plan servisi): `araclar/kabuk7/` — `FalconWork.java` (Service, dataSync ön plan bildirimi «📲 Dekont işleniyor…» tr/en/ar, kısmi WakeLock, 10 dk güvenlik,
+  onTaskRemoved'da sürer), `FalconShare.java` level 7 + `busy(on, metin)`, `ShareActivity.java` paylaşım gelince servisi hemen başlatır. `build-apk.sh <taban kabuk 6 APK> <www> <sürüm> <jks> <şifre> <çıktı>`:
+  manifest FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC + `<service FalconWork foregroundServiceType=dataSync>`, SHELL / shellLevel / FalconNative.level 6→7, tabanın smali_classes3'ü atılır,
+  yeni sınıflar classes3.dex (JDK 21 javac'ın anonim sınıfı d8 8.2'yi çökertiyor → anonim sınıf YOK). Araçlar: apktool 2.9.3 jar (GitHub), build-tools 34 + platform-34-ext7 (dl.google.com) → /home/claude/apk/tools.
+  Taban kabuk 6 APK artık depoda değil: `git show 1131bb3:guncelleme/Falcon-Ofis-v1.83.0.apk`. Yayın: telefon 1.89.1 = APK 1.89.1 + minShell 7 (kabuk ≤6 telefonlar Güncelle ile APK'yı kurar);
+  telefon.json `apkVersion` 1.89.1 → telefon-ci sonraki sürümlerde APK bilgisini korur ve 1.89.1 tabanını APK'nın www'sinden üretir. paylas-falcon.js 1.89.1: kuyruk başlayınca `fg(true)`,
+  sıra + geç teyitler bitince 1,5 sn sonra `busy(false)` (kabuk 6'da busy yok → sessiz).

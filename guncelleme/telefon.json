@@ -1,46 +1,46 @@
 {
- "version": "1.89.0",
- "notes": "- Paylaş ile gelen dekontlar artık önce çevrimdışı okunup hemen kaydediliyor; çevrimiçi okuma beklenmiyor. Program her dekontta iki okumayı karşılaştırıp çevrimdışı okumanın kalitesini sürekli ölçer: çevrimdışı okuma çevrimiçiyle aynı kalitedeyse (tutar, işlem no, tarih, para birimi) hemen kaydeder; değilse eskisi gibi çevrimiçi okumayı bekler. PDF'in içindeki yazıdan okunan dekontlar her zaman hemen kaydedilir.\n- Çevrimiçi okuma arkada teyit eder: bir alan farklı çıkarsa kayıt kendiliğinden düzeltilir ve «Çevrimiçi kontrol … alanı düzeltti» bildirimi gelir. Telegram ve dekont kutusundan gelen dekontlar da aynı hızlı yolu kullanır.\n- Paylaştıktan sonra programı aşağı alsanız da okuma ve kayıt arka planda sürer, sonuç bildirimle gelir. Program kapatılırsa yarım kalan paylaşımlar kaybolmaz: bir sonraki açılışta kaldığı yerden işlenir.\n- Hareketi düzenle (ve öteki pencereler): Açıklama kutusu yazının boyuna göre uzuyor; uzun açıklamalar kutunun içinde kaydırmadan tamamen görünüyor.",
- "size": 16633121,
- "sha256": "2db2e188b55b527e61d0ceeee758e83ca60702083d6f8294db5fba3ea33a02de",
- "sig": "MEUCIQDhCw4E9Wzuj1z9kA8pToBbaPjcKSNYMvFEi9/yoelBHQIgDyvWzGyMtISNpe3sp8nmI34qfcZz+EdliBhhB+bRRxk=",
- "file": "telefon-1.89.0.fopk",
- "minShell": 6,
- "publishedAt": "2026-11-30T12:54:18.226Z",
+ "version": "1.89.1",
+ "notes": "- Telefon (yeni uygulama sürümü, bir kez kurulur): «Paylaş → Falcon Ofis» ile gelen dekont işlenirken bildirim çubuğunda «📲 Dekont işleniyor…» görünür. Bu sırada programı aşağı alsanız ya da son uygulamalardan kaydırıp kapatsanız bile Android programı durdurmaz; okuma ve kayıt biter, sonuç bildirimle gelir. İş bitince bildirim kendiliğinden kalkar.\n- Güncelle düğmesine basınca telefon yeni uygulama dosyasını indirip kurmayı önerir (bir kez «Yükle» demeniz yeterli); kayıtlarınız olduğu gibi kalır.",
+ "size": 16633333,
+ "sha256": "77929af5301579b4ef576f321d068447257692392927c1a576a4dcac38ede542",
+ "sig": "MEYCIQDIEZ46dt0qllCKFTe6btPahrdJupc9FMydQ/ypkpvpjQIhAO1dPjNHDUCIMVMhrkeuo5wE1zOk5fpF1RZUf2Mdjv4Z",
+ "file": "telefon-1.89.1.fopk",
+ "minShell": 7,
+ "publishedAt": "2026-11-30T12:56:55.110Z",
  "raw": {
-  "size": 27120783,
-  "sha256": "64a0ef4df35028f1b088bc25209aa56d654700131bfb2ebab74b731eb0e55440",
-  "sig": "MEQCIH1MdUbEPEoBPiHue7p7iPZH/jQhVc1wC+9seQO1ntn3AiAtsbBapKt+A5yEfS5Zd5e5hWPC+kTxo5yPeXS7LrABRw=="
+  "size": 27121788,
+  "sha256": "e32def948e626ece829321f241e41dd1179ddbe3866d46613df0e13a3086d7e5",
+  "sig": "MEQCICwOqfQKHTcHz3G86IeVkuvp17RSm3ydxDKSL1okCbSJAiAFCCH7So0qVQJiI+yJWh4VtAj9rOFjqjnWAZOmct2epw=="
  },
  "patches": {
+  "1.89.0": {
+   "file": "telefon-yama-1.89.0-1.89.1.fopk",
+   "size": 114319,
+   "sha256": "5b7da9ee9429fc6ff7c99b069989b82331af9a021597162a453caaa7031aeaef",
+   "changed": 3
+  },
   "1.88.0": {
-   "file": "telefon-yama-1.88.0-1.89.0.fopk",
-   "size": 155640,
-   "sha256": "e0dea3e91b19c21279a7e7ca41f667b62cdc04ccccbe042ff2b928801c71cdab",
+   "file": "telefon-yama-1.88.0-1.89.1.fopk",
+   "size": 155971,
+   "sha256": "eb6bd6bc9e6349ec658503bd885c1ad76b3a4afd25d8b2cd9d98aa753007a444",
    "changed": 6
   },
   "1.87.0": {
-   "file": "telefon-yama-1.87.0-1.89.0.fopk",
-   "size": 619311,
-   "sha256": "419c426ba1e3d0edeb99b43a1b30b194aa55facaa7d678498cacf19388702ae6",
+   "file": "telefon-yama-1.87.0-1.89.1.fopk",
+   "size": 619651,
+   "sha256": "823d4c5a3713bfdaffbfc16f4a10dbc381bc5350057e0af4ed806344ef793d5c",
    "changed": 10
   },
   "1.86.0": {
-   "file": "telefon-yama-1.86.0-1.89.0.fopk",
-   "size": 625133,
-   "sha256": "99ada1a42499f63c0894fbe7c056af76a75252f13f5888cbfbec102aac826003",
+   "file": "telefon-yama-1.86.0-1.89.1.fopk",
+   "size": 625462,
+   "sha256": "3088778e7e611b1e2b61c618bf6d92300bd48fa3311bb2187ca4de579c321170",
    "changed": 11
   },
   "1.85.0": {
-   "file": "telefon-yama-1.85.0-1.89.0.fopk",
-   "size": 625133,
-   "sha256": "31ac2736391830f22d05513bfdf03ed011ab99cca4a979c7446b74b4da329e76",
-   "changed": 11
-  },
-  "1.83.2": {
-   "file": "telefon-yama-1.83.2-1.89.0.fopk",
-   "size": 625133,
-   "sha256": "2ad21d40dfc8a43bd81f7b608cb7fcb65243c3442813192fcca60f9631334143",
+   "file": "telefon-yama-1.85.0-1.89.1.fopk",
+   "size": 625462,
+   "sha256": "e044334efef73fe2a8ecabfc07f2651fdebaef9bad97a6191df6a4443bbfe292",
    "changed": 11
   }
  },
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "03da76f4831e883259aa57416e12d13cef57de044f1c8c2e9257c49495d64821"
+   "a7bf902539978e220ae15a02ebb8d326fdd6e4d749b3d00201c84f1979834912"
   ],
   [
    "assets/arama-falcon.js",
@@ -103,7 +103,7 @@
   [
    "assets/index-j5p7v7a8.js",
    384176,
-   "3df86bb70113274d09367db1d3a3ed872e2c50040b2e36b91c6d431e08ce98d4"
+   "cd2e6e45572c871278e833b5308f835bead975e0b24725b82a1a4a5b23bab9a1"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -627,8 +627,8 @@
   ],
   [
    "assets/paylas-falcon.js",
-   20355,
-   "41e7430771e7cf2bf1195286e72adfb488519f1946eb8fefef4d33b7e9babea4"
+   21360,
+   "d90f80b46211ff7cdde111f1ea7fcddcc7b1798362fc61a679372e826dbfaec3"
   ],
   [
    "assets/pdfjs/LICENSE.txt",
@@ -756,10 +756,10 @@
    "a2ababca6dd153aded2b2ef1181a60899463ab4213767b2e418516d0aff1618c"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.83.0.apk",
- "apkVersion": "1.83.0",
- "apkSize": 17594600,
- "apkSha256": "1597b04854d82b23be9909ddded4ffcc82282cabd16cd6f411315c466514ab37",
- "apkSig": "MEQCICIWu3JL9Vzz8rVmCRg610qdc6xCQ9cvMcPYxUGcCHC9AiAjLEL4jOQZWfNr5aE0Ue/D+Bs3ojNzStWyyGoWc8lHTQ==",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@0dc141bbb848f399c14fdbbed569d039a70ce31c/guncelleme/"
+ "apkFile": "Falcon-Ofis-v1.89.1.apk",
+ "apkVersion": "1.89.1",
+ "apkSize": 17685289,
+ "apkSha256": "7d06abf413c61327869ac9edf066f827dd30ad6ec8a0e151e4cfe020c51017d9",
+ "apkSig": "MEUCIQDb7VIwLUQnRXP8faOeiYMKo5eMOCXVqYrnaJqlcSjg0wIgDfRACwOfTCxXqOU9mtfCHPRoPo+BsyBjFAeklS17+vM=",
+ "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@83f5dea85b6f3489172ab36a2776f0bea2d82c5a/guncelleme/"
 }

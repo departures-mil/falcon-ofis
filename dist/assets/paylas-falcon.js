@@ -9,11 +9,13 @@
  * v1.89.0: ÇEVRİMDIŞI ÖNCE + ARKA PLAN — dekont önce çevrimdışı okunur ve (çevrimiçiyle sürekli kıyaslanan kalite yeterliyse) hemen kaydedilir;
  *   çevrimiçi okuma arkada teyit eder, fark varsa kayıt düzeltilir ve bildirilir. Program aşağı alınsa da iş sürer (ekran gizliyken de çalışır,
  *   sonuç bildirimle); program kapatılırsa sıra `localStorage.paylas_queue`'da kalır ve bir sonraki açılışta kaldığı yerden devam eder.
+ * v1.89.0 (kabuk 7): iş sürerken FalconShare.busy(true) → ön plan servisi + bildirim «📲 Dekont işleniyor…»; Android süreci aşağı alınınca /
+ *   son uygulamalardan kaydırılınca öldürmez. Sıra ve geç teyitler bitince busy(false). Kabuk 6'da busy yok (yalnız kalıcı sıra).
  * v1.83.1: dekont okuyucusu yüklenmemişse sessiz beklemez (20 sn sonra uyarı, paylaşım kaybolmaz); paylaşım fark edilir edilmez «alındı» mesajı.
  */
 (function () {
   'use strict';
-  var VERSION = '1.89.0';
+  var VERSION = '1.89.1';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
     tr: { got: '📲 Paylaşılan dekont alındı, okunuyor…', noreader: '⚠ Dekont okuyucusu yüklenemedi — paylaşım saklandı, programı kapatıp açın.', title: '📲 Paylaş ile dekont ekleme', desc: 'Telegram, WhatsApp, Dosyalar ya da Gmail\'de Sham Cash dekontuna (PDF / resim) uzun basın → Paylaş → «Falcon Ofis». Program açılır ve dekontu onay beklemeden kasaya işler. Birden fazla dosya da paylaşılabilir; paylaşırken yazdığınız metin Notum olur. İnternet yoksa çevrimdışı okunur.',
@@ -89,6 +91,15 @@
   var FL = { tr: { amount: 'tutar', ref: 'işlem no', date: 'tarih', time: 'saat', currency: 'para birimi', from_name: 'gönderen', to_name: 'alıcı', from_account: 'gönderen hesap', to_account: 'alıcı hesap', kind: 'tür' },
     en: { amount: 'amount', ref: 'transaction no', date: 'date', time: 'time', currency: 'currency', from_name: 'sender', to_name: 'recipient', from_account: 'sender account', to_account: 'recipient account', kind: 'type' },
     ar: { amount: 'المبلغ', ref: 'رقم العملية', date: 'التاريخ', time: 'الوقت', currency: 'العملة', from_name: 'المرسل', to_name: 'المستلم', from_account: 'حساب المرسل', to_account: 'حساب المستلم', kind: 'النوع' } };
+  // v1.89 kabuk 7: ön plan servisi (iş bitene kadar)
+  var lates = 0, fgOn = false, fgT = 0;
+  function fg(on) {
+    try {
+      if (!S() || typeof S().busy !== 'function') return;
+      if (on) { clearTimeout(fgT); if (!fgOn) { fgOn = true; S().busy(true, ''); } }
+      else { clearTimeout(fgT); fgT = setTimeout(function () { if (!busy && lates <= 0 && fgOn) { fgOn = false; try { S().busy(false, ''); } catch (e) {} } }, 1500); }
+    } catch (e) {}
+  }
   var busy = false, waitSince = 0, warned = false, resumedOnce = false;
   function run() {
     if (busy || !S()) return;
@@ -110,6 +121,7 @@
     resumedOnce = true;
     var list = old.concat(fresh.filter(function (it) { return !old.some(function (x) { return x.path === it.path && x.at === it.at; }); }));
     qSet(list);
+    if (list.length) fg(true);
     var seq = Promise.resolve(), n = list.length, i = 0;
     list.forEach(function (it) {
       seq = seq.then(function () { return one(it); }).then(function () { qDrop(it); }, function () { qDrop(it); });
@@ -139,7 +151,7 @@
           var lg = { at: Date.now(), n: nm, tx: r.id, dir: r.direction, amt: r.amount, cur: r.currency, ref: r.ref, other: r.other || '', rv: r.review || [], fast: !!r.offFirst };
           addLog(lg);
           // v1.89: çevrimdışı kaydedildiyse çevrimiçi teyit arkada; fark varsa kayıt düzeltilir (shamcash fill 'late') ve bildirilir
-          if (r.offFirst && r.late) r.late.then(function (x) {
+          if (r.offFirst && r.late) { lates++; var lt = setTimeout(function () { lates = Math.max(0, lates - 1); fg(false); }, 120000); r.late.then(function (x) {
             if (!x || !x.aiDoc) return;
             var df = (x.diffs || []).filter(function (k) { return k !== 'time'; }), L = FL[ui()] || FL.tr;
             var rf2 = window.__falconScRefresh || window.__falconLanRefresh; if (rf2) try { rf2(); } catch (e) {}
@@ -147,7 +159,7 @@
             if (df.length) { var m2 = t('lateFix', { n: df.length, f: df.map(function (k) { return L[k] || k; }).join(', ') }); toast(m2, { label: t('open'), fn: goCash }); notice('Falcon Ofis', m2); }
             var l2 = getLog(); for (var j = 0; j < l2.length; j++) if (l2[j].tx === r.id) { l2[j].chk = df.length ? 'fix' : 'ok'; break; }
             try { localStorage.setItem(LOG, JSON.stringify(l2)); } catch (e) {} if (kart) render();
-          }, function () {});
+          }, function () {}).then(function () { clearTimeout(lt); lates = Math.max(0, lates - 1); fg(false); }); }
         }).catch(function (e) {
           wait.remove();
           var c = String((e && (e.code || e.message)) || ''), w = /AMOUNT/.test(c) ? t('why_amount') : /type|FILE_TYPE/i.test(c) ? t('why_type') : /^save$/.test(c) ? t('why_save') : /ACCOUNT/.test(c) ? t('why_acc') : t('why_x');
@@ -156,7 +168,7 @@
         });
       });
     }
-    seq.then(function () { busy = false; if (S().pending() || qGet().length) setTimeout(run, 300); }, function () { busy = false; });
+    seq.then(function () { busy = false; if (S().pending() || qGet().length) setTimeout(run, 300); else fg(false); }, function () { busy = false; fg(false); });
   }
 
   // ---------- Ayarlar kartı ----------
