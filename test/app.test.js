@@ -760,7 +760,7 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
   } finally { fs.rmSync(w, { recursive: true, force: true }); }
   assert.ok(read('araclar/kabuk6/build-apk.sh').includes('for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js'));
   const src = read('dist/assets/paylas-falcon.js');
-  assert.ok(/VERSION = '1\.83\.\d+'/.test(src) && src.includes('noreader') && src.includes("t('got')"));
+  assert.ok(/VERSION = '1\.(83|89)\.\d+'/.test(src) && src.includes('noreader') && src.includes("t('got')"));
 });
 
 test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Tesseract.js telefona kopyalanır, tutar yoksa geç okuma beklenir', () => {
@@ -771,7 +771,7 @@ test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Te
   const ty = read('araclar/telefon-yayinla.js');
   for (const f of ['ocr/tesseract.min.js', 'ocr/worker.min.js']) { assert.ok(ty.includes("'" + f + "'"), f); assert.ok(fs.existsSync(path.join(__dirname, '..', 'dist', 'assets', f)), f); }
   const py = read('dist/assets/paylas-falcon.js');
-  assert.ok(py.includes("VERSION = '1.83.2'") && py.includes('why_amount'), 'paylaş hata nedeni');
+  assert.ok(/VERSION = '1\.(83\.2|89\.0)'/.test(py) && py.includes('why_amount'), 'paylaş hata nedeni');
 });
 
 test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım hatası, sayı / tarih; iki bundle yamalı', () => {
@@ -1028,4 +1028,48 @@ test('derin arama her yerde + sabit arama kutusu + fatura eşleştirme arayüzü
   // telefonda Kopyala düğmesi numaranın üstüne binmez
   const sc = read('dist/assets/shamcash-falcon.js');
   assert.ok(sc.includes('.sc-row .sc-val{min-width:0;overflow-wrap:anywhere') && sc.includes('.sc-row>.sc-val{grid-column:1/-1;grid-row:2'));
+});
+
+test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama kutusu (1.89.0)', () => {
+  const vm = require('vm');
+  const store = {};
+  const ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  const win = { falcon: { platform: 'android' }, localStorage: ls, navigator: { userAgent: 'node' }, addEventListener() {}, setTimeout, clearTimeout, setInterval, clearInterval };
+  const ctx = vm.createContext(Object.assign(win, { window: win, document: { documentElement: { lang: 'tr' }, addEventListener() {}, createElement: () => ({ style: {} }), head: { appendChild() {} }, getElementById: () => null, querySelector: () => null, readyState: 'complete' }, console }));
+  vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
+  const D = win.FalconShamDekont;
+  assert.strictEqual(D.version, '1.89.0');
+  const good = { ref: '900111333', amount: '1,250.50', currency: 'USD', date: '28/11/2026', _amountVoted: '1,250.50' };
+  // geçmiş yok: görüntü okuması henüz kıyaslanmadı → güvenilmez (önce çevrimiçi); iyi geçmişte kendi denetimi
+  assert.strictEqual(D.offTrusted(good), false);
+  store.sc_offq = JSON.stringify(Array.from({ length: 3 }, (_, i) => ({ t: i, k: 'g' + i, amount: 1, ref: 1, date: 1, currency: 1 })));
+  assert.strictEqual(D.offTrusted(good), true);
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { _amountVoted: undefined })), false);
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { amount: '1234556', _amountVoted: '1234556' })), true); // biçime uyuyor (ayraçsız)
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { amount: '12.500', _amountVoted: '12.500' })), false); // 3 ondalık → şüpheli
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { date: '31/13/2026' })), false);
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { ref: '' })), false);
+  assert.strictEqual(D.offTrusted(Object.assign({}, good, { currency: '' })), false);
+  assert.strictEqual(D.offTrusted({ ref: '1234567', amount: '75', currency: 'USD', date: '28/11/2026', _text: true }), true); // PDF metin katmanı
+  // kıyaslama geçmişi: tutar 4 kez farklı çıktıysa (≥ 3 örnek, < %90) görüntü okuması güvenilmez; metin katmanı yine güvenilir
+  store.sc_offq = JSON.stringify([1, 2, 3, 4].map((i) => ({ t: i, k: 'r' + i, amount: 0, ref: 1, date: 1, currency: 1 })));
+  assert.strictEqual(D.offQuality().ok, false);
+  assert.strictEqual(D.offTrusted(good), false);
+  assert.strictEqual(D.offTrusted({ ref: '1234567', amount: '75', currency: 'USD', date: '28/11/2026', _text: true }), true);
+  store.sc_offq = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ t: i, k: 'r' + i, amount: i === 0 ? 0 : 1, ref: 1, date: 1, currency: 1 })));
+  assert.strictEqual(D.offQuality().ok, true); // 11/12 > %90
+  assert.strictEqual(D.offTrusted(good), true);
+  store.sc_off_first = '0'; assert.strictEqual(D.offTrusted(good), false); delete store.sc_off_first;
+  const sc = read('dist/assets/shamcash-falcon.js');
+  assert.ok(sc.includes('{ offFirst: opts.offFirst !== false }') && sc.includes('if (ai && off) offRecord(ai, off);') && sc.includes('pt._text = true'));
+  // paylaşım: kalıcı sıra, ekran gizliyken de çalışır, geç teyit bildirimi
+  const py = read('dist/assets/paylas-falcon.js');
+  assert.ok(py.includes("var QK = 'paylas_queue'") && py.includes('setInterval(run, 2000)') && !py.includes('if (!document.hidden) run()'));
+  assert.ok(py.includes("t('lateFix'") && py.includes('I.db.flush()') && py.includes("VERSION = '1.89.0'"));
+  // açıklama kutusu: eklenti iki pakette, modülden önce
+  const ob = read('dist/assets/otoboy-falcon.js');
+  assert.ok(ob.includes('scrollHeight') && ob.includes(".modal textarea"));
+  const html = read('dist/index.html');
+  assert.ok(html.indexOf('assets/otoboy-falcon.js') > 0 && html.indexOf('assets/otoboy-falcon.js') < html.indexOf('type="module"'));
+  assert.ok(read('araclar/telefon-yayinla.js').includes("'otoboy-falcon.js'"));
 });

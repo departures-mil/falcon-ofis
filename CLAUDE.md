@@ -322,3 +322,14 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
   notları `files_text`, tahsilat notları `pay_notes`), Müşteriler, Ürünler sekmeleri `rows` ile. (3) shamcash-falcon.js CSS: `.sc-row .sc-val` satır kırar; ≤560 px etiket + Kopyala üstte, değer
   altta tam genişlik. Test: `test/app.test.js` (1.88.0 ×2), uçtan uca `araclar/eslestir-188-e2e.js` (tr + ar). Telefon paketi başsız Chrome'da (360 px) denendi (öneri penceresi, sabit çubuk,
   Kopyala); araç depoya girmedi.
+- 1.89.0 ÇEVRİMDIŞI ÖNCE DEKONT + ARKA PLANDA PAYLAŞIM + UZAYAN AÇIKLAMA: (1) `shamcash-falcon.js`: `read(…, onStep, ro)` — `ro.offFirst` ve çevrimdışı okuma `offTrusted` ise
+  online beklenmez (`res.offFirst`, online `res.late` → autoImport `fill(…,'late')` kaydı düzeltir). `autoImport` varsayılan `offFirst` (opts.offFirst === false ile kapanır; Paylaş, Telegram).
+  `offTrusted(o)`: `offSelfOk` (tutar > 0 + Sham Cash biçimi `AMT_SC`, görüntüde `_amountVoted` ya da `_yz`, işlem no ≥5 hane, geçerli tarih, para birimi) VE (PDF metin katmanı `_text`
+  YA DA `offQuality().ok`: son 30 kıyaslamada (`localStorage.sc_offq`, `offRecord` — combine'da iki okuma da varsa; metin katmanı / kısmi okuma yazılmaz) amount/ref/date/currency
+  her biri ≥ 3 örnek ve ≥ %90 aynı). Kıyaslama yoksa görüntü okuması GÜVENİLMEZ (önce online). `localStorage.sc_off_first = '0'` kapatır. Test ortamında sham-goruntu.pdf'in
+  çevrimdışı okuması tutarı yanlış okuyor (120 / 0) → kapı bu yüzden şart. (2) `paylas-falcon.js` 1.89.0: kalıcı sıra `localStorage.paylas_queue` (take sonrası yazılır, öğe bitince
+  `qDrop`; açılışta yarım kalanlar işlenir, dosyası silinmişse sessiz atlanır), ekran gizliyken de çalışır (2 sn; kabuk WebView'i duraklatmaz — MainActivity.onPause yalnız
+  `__falconPause` çağırır), her kayıttan sonra `__falconInternals.db.flush()`, geç teyit farkı bildirimi (`lateFix`). Program kapatılınca (süreç ölünce) iş SONRAKİ AÇILIŞTA
+  biter; kapalıyken sürmesi için kabukta ön plan servisi gerekir (yeni APK, imza anahtarı kullanıcının bilgisayarında). (3) `dist/assets/otoboy-falcon.js` (masaüstü + telefon):
+  pencerelerdeki textarea'lar scrollHeight kadar uzar (en çok ekranın %70'i), `data-otoboy="0"` istisna. Test: `test/app.test.js` (1.89.0), uçtan uca `araclar/cevrimdisi-189-e2e.js`
+  (aynı programda ikinci görüntü OCR'ı bu ortamda Electron'u SIGTRAP ile düşürüyor — 1.88'de de aynı, ortam sorunu).
