@@ -62,13 +62,18 @@ function install(opt) {
   }, 2000);
   if (izle.unref) izle.unref();
 
-  function get(url, headers, redirects = 6) {
+  function get(url, headers, redirects = 6, signal) {
     return new Promise((res, rej) => {
-      const req = (url.startsWith('http:') ? http : https).get(url, { headers: Object.assign({ 'user-agent': 'fc-yerel-zeka' }, headers || {}) }, (r) => {
-        if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && redirects > 0) { r.resume(); res(get(new URL(r.headers.location, url).href, headers, redirects - 1)); return; }
-        res(r);
+      if (signal && signal.cancelled) { rej(new Error('iptal')); return; }
+      let off = null, req = null;
+      const bitir = () => { if (off) off(); };
+      const iptal = () => { if (req) req.destroy(new Error('iptal')); };
+      if (signal) off = signal.on(iptal);
+      req = (url.startsWith('http:') ? http : https).get(url, { headers: Object.assign({ 'user-agent': 'fc-yerel-zeka' }, headers || {}) }, (r) => {
+        if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && redirects > 0) { r.resume(); bitir(); res(get(new URL(r.headers.location, url).href, headers, redirects - 1, signal)); return; }
+        bitir(); res(r);
       });
-      req.on('error', rej); req.setTimeout(60000, () => req.destroy(new Error('zaman aşımı')));
+      req.on('error', (e) => { bitir(); rej(e); }); req.setTimeout(20000, () => req.destroy(new Error('zaman aşımı')));
     });
   }
   async function loadManifest() {
@@ -106,34 +111,76 @@ function install(opt) {
     fs.renameSync(tmp, dest); fs.rmSync(dir, { recursive: true, force: true });
   }
 
+  const uyku = (ms, signal) => new Promise((res) => { const t = setTimeout(done, ms); const off = signal.on(done); function done() { clearTimeout(t); off(); res(); } });
+  // Tek bağlantı: Range ile kaldığı yerden; 20 sn veri gelmezse ya da hız uzun süre çok düşük kalırsa kendini keser (dışarıda yeniden denenir).
+  function akis(url, part, have, file, hash, prog, signal, durum) {
+    return new Promise(async (res, rej) => {
+      let r;
+      try { r = await get(url, have ? { Range: `bytes=${have}-` } : null, 6, signal); } catch (e) { rej(e); return; }
+      if (have && r.statusCode === 200) { r.resume(); rej(Object.assign(new Error('Range yok'), { bastan: true })); return; }
+      if (r.statusCode === 416) { r.resume(); rej(Object.assign(new Error('HTTP 416'), { bastan: true })); return; }
+      if (r.statusCode !== 200 && r.statusCode !== 206) { r.resume(); rej(Object.assign(new Error('HTTP ' + r.statusCode + ' ' + file.asset), { kalici: r.statusCode >= 400 && r.statusCode < 500 && r.statusCode !== 429 && r.statusCode !== 408 })); return; }
+      const out = fs.createWriteStream(part, { flags: have ? 'a' : 'w' });
+      let son = Date.now(), pencere = Date.now(), pencereB = 0, bitti = false, hata = null;
+      const kes = (e) => { if (!hata) hata = e; try { r.destroy(); } catch (x) { /* */ } };
+      const off = signal.on(() => kes(new Error('iptal')));
+      const bekci = setInterval(() => {
+        const now = Date.now();
+        if (now - son > 20000) { kes(new Error('veri gelmiyor (20 sn)')); return; }
+        if (now - pencere >= 45000) { // 45 sn'lik ortalama hız
+          const hiz = pencereB / ((now - pencere) / 1000);
+          if (hiz < 150 * 1024 && durum.yavasDeneme < 3) { durum.yavasDeneme++; kes(new Error('hız çok düştü, yeniden bağlanılıyor')); return; }
+          if (hiz >= 300 * 1024) durum.yavasDeneme = 0;
+          pencere = now; pencereB = 0;
+        }
+      }, 1000);
+      const son_ = () => { if (bitti) return; bitti = true; clearInterval(bekci); off(); out.end(() => { if (hata) rej(hata); else res(); }); };
+      r.on('data', (d) => { son = Date.now(); pencereB += d.length; hash.update(d); prog.add(d.length); if (!out.write(d)) { r.pause(); out.once('drain', () => r.resume()); } });
+      r.on('end', son_); r.on('close', () => { if (!r.complete && !hata) hata = new Error('bağlantı koptu'); son_(); });
+      r.on('error', (e) => { if (!hata) hata = e; son_(); });
+      out.on('error', (e) => { hata = hata || e; kes(e); });
+    });
+  }
+
   async function download(file, dest, prog, signal) {
     if (file.parts) return downloadParts(file, dest, prog, signal);
     const part = dest + '.part'; fs.mkdirSync(path.dirname(dest), { recursive: true });
-    let have = fs.existsSync(part) ? fs.statSync(part).size : 0;
-    if (have > file.size) { fs.unlinkSync(part); have = 0; }
-    const hash = crypto.createHash('sha256');
-    if (have) await new Promise((res, rej) => fs.createReadStream(part).on('data', (d) => hash.update(d)).on('end', res).on('error', rej));
-    prog.add(have);
-    if (have < file.size) {
-      const r = await get(file.url || REL + file.asset, have ? { Range: `bytes=${have}-` } : null);
-      if (have && r.statusCode === 200) { r.resume(); fs.unlinkSync(part); prog.add(-have); return download(file, dest, prog, signal); }
-      if (r.statusCode !== 200 && r.statusCode !== 206) { r.resume(); throw new Error('HTTP ' + r.statusCode + ' ' + file.asset); }
-      await new Promise((res, rej) => {
-        const out = fs.createWriteStream(part, { flags: have ? 'a' : 'w' });
-        const abort = () => { r.destroy(new Error('iptal')); };
-        signal.on(abort);
-        r.on('data', (d) => { hash.update(d); prog.add(d.length); });
-        r.on('error', (e) => { out.destroy(); rej(e); });
-        out.on('error', rej); out.on('finish', res);
-        r.pipe(out);
-      });
+    // Daha önce TAM inmiş parça / dosya yeniden indirilmez (yarıda kalan indirme sıfırdan başlamasın): boyut + SHA-256 tutuyorsa atla
+    try {
+      if (fs.existsSync(dest) && fs.statSync(dest).size === file.size) {
+        let ok = true;
+        if (file.sha256) { const h = crypto.createHash('sha256'); await new Promise((res, rej) => fs.createReadStream(dest).on('data', (d) => h.update(d)).on('end', res).on('error', rej)); ok = h.digest('hex') === file.sha256; }
+        if (ok) { prog.add(file.size); return; }
+        fs.unlinkSync(dest);
+      }
+    } catch (e) { /* denetlenemedi: yeniden indir */ }
+    let hash = crypto.createHash('sha256'), have = 0;
+    const ilk = () => { have = fs.existsSync(part) ? fs.statSync(part).size : 0; if (have > file.size) { fs.unlinkSync(part); have = 0; } };
+    const hashla = async () => { hash = crypto.createHash('sha256'); if (have) await new Promise((res, rej) => fs.createReadStream(part, { end: have - 1 }).on('data', (d) => hash.update(d)).on('end', res).on('error', rej)); };
+    ilk(); await hashla(); prog.add(have);
+    const durum = { yavasDeneme: 0 }; let deneme = 0;
+    while (have < file.size) {
+      if (signal.cancelled) throw new Error('iptal');
+      try {
+        await akis(file.url || REL + file.asset, part, have, file, hash, prog, signal, durum);
+        deneme = 0;
+      } catch (e) {
+        if (signal.cancelled || /iptal/.test(e.message)) throw new Error('iptal');
+        if (e.bastan) { try { fs.unlinkSync(part); } catch (x) { /* */ } prog.add(-have); have = 0; hash = crypto.createHash('sha256'); continue; }
+        if (e.kalici) throw e;
+        deneme++; prog.note = 'yeniden bağlanıyor (' + deneme + '): ' + e.message;
+        const yeni = fs.existsSync(part) ? fs.statSync(part).size : 0; have = yeni;
+        await uyku(Math.min(15000, 1500 * deneme), signal); // internet yoksa sonsuza dek, kaldığı yerden dener
+        continue;
+      }
+      prog.note = null;
+      have = fs.existsSync(part) ? fs.statSync(part).size : 0;
     }
     const got = hash.digest('hex');
     if (file.sha256 && got !== file.sha256) { fs.unlinkSync(part); throw new Error('SHA-256 tutmadı: ' + file.asset); }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.renameSync(part, dest);
   }
-
   async function installPacks(names) {
     if (busy) throw new Error('Zaten indiriliyor');
     let iptalEdildi = false;
@@ -146,6 +193,18 @@ function install(opt) {
     } catch (e) { busy = null; throw e; }
     indiriyorum = true;
     try { return await installPacks0(names); } finally { indiriyorum = false; ortakYaz(null, true); busy = null; if (kil) kil.birak(); }
+  }
+  // Hata ne olursa olsun (SHA tutmadı, sunucu 5xx/4xx, yazma hatası) kullanıcı Durdur'a basmadıkça kaldığı yerden tekrar dener; 6 başarısız turdan sonra bekçi 2 dk sonra yine dener.
+  async function downloadRetry(f, dest, prog, signal) {
+    for (let n = 1; ; n++) {
+      try { return await download(f, dest, prog, signal); } catch (e) {
+        if (signal.cancelled || /iptal/.test(String(e.message))) throw e;
+        if (n >= 6) throw e;
+        prog.note = 'hata, yeniden deneniyor (' + n + '/6): ' + String(e.message || e).slice(0, 80);
+        await uyku(Math.min(30000, 3000 * n), signal);
+        if (signal.cancelled) throw new Error('iptal');
+      }
+    }
   }
   async function installPacks0(names) {
     const m = await loadManifest(); if (!m) throw new Error('Paket listesine ulaşılamadı (internet gerekli)');
@@ -163,21 +222,21 @@ function install(opt) {
       try { const st2 = fs.statfsSync ? fs.statfsSync(root) : null; if (st2 && st2.bavail * st2.bsize < total * 1.15) throw new Error('Diskte yeterli yer yok: ' + (total * 1.15 / 1073741824).toFixed(1) + ' GB gerekli'); } catch (e) { if (/Diskte/.test(e.message)) throw e; }
     }
     let done = 0, t0 = Date.now(), lastT = t0, lastD = 0, speed = 0, lastEmit = 0;
-    const handlers = new Set(), signal = { on: (f) => handlers.add(f) };
-    busy = { cancel: () => { for (const f of handlers) f(); } };
+    const handlers = new Set(), signal = { cancelled: false, on: (f) => { handlers.add(f); return () => handlers.delete(f); } };
+    busy = { cancel: () => { signal.cancelled = true; for (const f of [...handlers]) { try { f(); } catch (e) { /* */ } } } };
     const prog = { add(n) {
       done += n; const now = Date.now();
       if (now - lastT >= 500) { const inst = (done - lastD) / ((now - lastT) / 1000); speed = speed ? speed * 0.7 + inst * 0.3 : inst; lastT = now; lastD = done; }
       if (now - lastEmit >= 250 || done >= total) {
         lastEmit = now; const MB = 1048576;
-        const ev = { phase: 'indiriliyor', pct: total ? Math.min(100, done / total * 100) : 0, doneMB: done / MB, totalMB: total / MB, leftMB: Math.max(0, total - done) / MB, speed: speed / MB, eta: speed > 0 ? Math.round((total - done) / speed) : null, pack: cur }; emit(ev); ortakYaz(ev);
+        const ev = { phase: 'indiriliyor', pct: total ? Math.min(100, done / total * 100) : 0, doneMB: done / MB, totalMB: total / MB, leftMB: Math.max(0, total - done) / MB, speed: speed / MB, eta: speed > 0 ? Math.round((total - done) / speed) : null, pack: cur, note: prog.note || undefined }; emit(ev); ortakYaz(ev);
       }
     } };
     let cur = null;
     try {
       for (const p of todo) {
         cur = p.name; const tmp = path.join(root, '.indirilen', p.name), dest = path.join(root, p.name);
-        for (const f of p.files) await download(f, path.join(tmp, f.asset), prog, signal);
+        for (const f of p.files) await downloadRetry(f, path.join(tmp, f.asset), prog, signal);
         emit({ phase: 'aciliyor', pack: p.name, pct: 100 }); ortakYaz({ phase: 'aciliyor', pack: p.name, pct: 100 });
         const stage = path.join(root, '.kurulan-' + p.name); fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true });
         for (const f of p.files) {
@@ -302,7 +361,7 @@ function install(opt) {
       bekciPlanla(6 * 3600e3);
     } catch (e) {
       bekciDurum.sonuc = 'hata: ' + String(e && e.message || e);
-      bekciPlanla(10 * 60e3); // internet yok / kesildi: 10 dk sonra kaldığı yerden
+      bekciPlanla(/iptal/.test(String(e && e.message)) ? 6 * 3600e3 : 2 * 60e3); // internet yok / kesildi: 2 dk sonra kaldığı yerden (Durdur'da 6 sa)
     }
   }
 

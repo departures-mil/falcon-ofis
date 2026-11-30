@@ -112,7 +112,7 @@
         const kim = d.baska ? `<span><b>${t.other}${typeof d.baska === 'string' ? ': ' + String(d.baska).replace(/[<>&"]/g, '') : ''}</b></span>` : '';
         if (d.phase === 'indiriliyor') {
           bar.style.width = d.pct.toFixed(1) + '%';
-          info.innerHTML = kim + `<span><b>${t.dl}: %${d.pct.toFixed(1)}</b></span><span>${d.doneMB.toFixed(1)} / ${d.totalMB.toFixed(1)} MB</span><span>${t.left}: ${d.leftMB.toFixed(1)} MB</span><span>${t.speed}: ${d.speed.toFixed(2)} ${t.u[3]}</span><span>${t.eta}: ${fmtEta(d.eta, t.u)}</span>`;
+          info.innerHTML = kim + `<span><b>${t.dl}: %${d.pct.toFixed(1)}</b></span><span>${d.doneMB.toFixed(1)} / ${d.totalMB.toFixed(1)} MB</span><span>${t.left}: ${d.leftMB.toFixed(1)} MB</span><span>${t.speed}: ${d.speed.toFixed(2)} ${t.u[3]}</span><span>${t.eta}: ${fmtEta(d.eta, t.u)}</span>${d.note ? `<span>⟳ ${d.note}</span>` : ''}`;
         } else if (d.phase === 'aciliyor') info.textContent = (d.baska ? t.other + ' — ' : '') + t.unpack;
         else if (d.phase === 'bekliyor') info.textContent = t.wait;
         else if (d.phase === 'aktariliyor') info.textContent = t.move;
