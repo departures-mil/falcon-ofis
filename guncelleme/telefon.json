@@ -1,46 +1,46 @@
 {
- "version": "1.89.1",
- "notes": "- Telefon (yeni uygulama sürümü, bir kez kurulur): «Paylaş → Falcon Ofis» ile gelen dekont işlenirken bildirim çubuğunda «📲 Dekont işleniyor…» görünür. Bu sırada programı aşağı alsanız ya da son uygulamalardan kaydırıp kapatsanız bile Android programı durdurmaz; okuma ve kayıt biter, sonuç bildirimle gelir. İş bitince bildirim kendiliğinden kalkar.\n- Güncelle düğmesine basınca telefon yeni uygulama dosyasını indirip kurmayı önerir (bir kez «Yükle» demeniz yeterli); kayıtlarınız olduğu gibi kalır.",
- "size": 16633333,
- "sha256": "77929af5301579b4ef576f321d068447257692392927c1a576a4dcac38ede542",
- "sig": "MEYCIQDIEZ46dt0qllCKFTe6btPahrdJupc9FMydQ/ypkpvpjQIhAO1dPjNHDUCIMVMhrkeuo5wE1zOk5fpF1RZUf2Mdjv4Z",
- "file": "telefon-1.89.1.fopk",
+ "version": "1.89.2",
+ "notes": "Çevrimdışı paketler (OCR, NLLB-200, TranslateGemma) artık bütün programlarda tek indirme: bir program bir paketi indirirken öbür programlar aynı dosyayı ikinci kez indirmez; Ayarlar'daki «Çevrimdışı yapay zekâ» kartında o indirmenin yüzdesi, inen/toplam MB, kalan MB, hız ve süresi «Başka programda iniyor» diye görünür. İndirme bitince bütün programlarda paket kendiliğinden «Kurulu» olur.",
+ "size": 16633527,
+ "sha256": "788113cd4714470a76e1a1f24ff3e19b59521062742901eceab7f8b8c8a8b40b",
+ "sig": "MEUCIQDv/KKRC4vAiDoRRJ0iNB7P69tN8/jDWviaoHhnksl27wIgWOEI564q/HiQWrmMJq1zpk5MfX5WTHRn7i38vmHNqFo=",
+ "file": "telefon-1.89.2.fopk",
  "minShell": 7,
- "publishedAt": "2026-11-30T12:56:55.110Z",
+ "publishedAt": "2026-11-30T15:49:24.540Z",
  "raw": {
-  "size": 27121788,
-  "sha256": "e32def948e626ece829321f241e41dd1179ddbe3866d46613df0e13a3086d7e5",
-  "sig": "MEQCICwOqfQKHTcHz3G86IeVkuvp17RSm3ydxDKSL1okCbSJAiAFCCH7So0qVQJiI+yJWh4VtAj9rOFjqjnWAZOmct2epw=="
+  "size": 27122314,
+  "sha256": "2e61f107a1ac84338cef2117f9643f6733f7163905fdc803829de976ff964122",
+  "sig": "MEUCIQCPFq3CBfqD1sIQYe5BrgBwuMqjhH5cKli1e5ag6YJkogIgFqo/ZTiNjv5fxrCXhT3IvRuucy8V8J49XkMOTUudIXI="
  },
  "patches": {
-  "1.89.0": {
-   "file": "telefon-yama-1.89.0-1.89.1.fopk",
-   "size": 114319,
-   "sha256": "5b7da9ee9429fc6ff7c99b069989b82331af9a021597162a453caaa7031aeaef",
+  "1.89.1": {
+   "file": "telefon-yama-1.89.1-1.89.2.fopk",
+   "size": 112545,
+   "sha256": "e83cbc8ce7ea7a3bb8fa41b4545bb9735d09ba2837cb8e1db68dee3c6d91fe4c",
    "changed": 3
   },
+  "1.89.0": {
+   "file": "telefon-yama-1.89.0-1.89.2.fopk",
+   "size": 119877,
+   "sha256": "5cbb52ee8819b48fe38a2ccb347948cb11538f0547fdf558a69d5197349ae79c",
+   "changed": 4
+  },
   "1.88.0": {
-   "file": "telefon-yama-1.88.0-1.89.1.fopk",
-   "size": 155971,
-   "sha256": "eb6bd6bc9e6349ec658503bd885c1ad76b3a4afd25d8b2cd9d98aa753007a444",
-   "changed": 6
+   "file": "telefon-yama-1.88.0-1.89.2.fopk",
+   "size": 161899,
+   "sha256": "1f322def6a160c6979e2d135c796ca57a3ee96f8b79cee3a31f3dd17e9c99670",
+   "changed": 7
   },
   "1.87.0": {
-   "file": "telefon-yama-1.87.0-1.89.1.fopk",
-   "size": 619651,
-   "sha256": "823d4c5a3713bfdaffbfc16f4a10dbc381bc5350057e0af4ed806344ef793d5c",
-   "changed": 10
-  },
-  "1.86.0": {
-   "file": "telefon-yama-1.86.0-1.89.1.fopk",
-   "size": 625462,
-   "sha256": "3088778e7e611b1e2b61c618bf6d92300bd48fa3311bb2187ca4de579c321170",
+   "file": "telefon-yama-1.87.0-1.89.2.fopk",
+   "size": 625640,
+   "sha256": "5ba274b1bb764db0735e32ac6ed3d0ae626bd9810ec427b308bc91317157521f",
    "changed": 11
   },
-  "1.85.0": {
-   "file": "telefon-yama-1.85.0-1.89.1.fopk",
-   "size": 625462,
-   "sha256": "e044334efef73fe2a8ecabfc07f2651fdebaef9bad97a6191df6a4443bbfe292",
+  "1.86.0": {
+   "file": "telefon-yama-1.86.0-1.89.2.fopk",
+   "size": 625639,
+   "sha256": "580c93fe1e476aa4a37dfeb88b7a966af19373c877bed041f2015858358c83ad",
    "changed": 11
   }
  },
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "a7bf902539978e220ae15a02ebb8d326fdd6e4d749b3d00201c84f1979834912"
+   "3719024bb2c85e77681d591fced58f4789f28742a138b3e7c0328ee3447a750c"
   ],
   [
    "assets/arama-falcon.js",
@@ -103,7 +103,7 @@
   [
    "assets/index-j5p7v7a8.js",
    384176,
-   "cd2e6e45572c871278e833b5308f835bead975e0b24725b82a1a4a5b23bab9a1"
+   "8d7e2dbf3ed6a10f649ac6422c0ad9ec038a42894a43618bd62208a7f83ec532"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -747,8 +747,8 @@
   ],
   [
    "cekirdek/fc-yerel-zeka-ui.js",
-   14840,
-   "8289008fe471ad2b9b81646dfa1330ac59b269ed6e8816c4646f3c6dd062b345"
+   15366,
+   "57374e2510cf3f35d66d7417e57184e2668525f29eb2219158cd41bb770114b5"
   ],
   [
    "index.html",
@@ -760,6 +760,5 @@
  "apkVersion": "1.89.1",
  "apkSize": 17685289,
  "apkSha256": "7d06abf413c61327869ac9edf066f827dd30ad6ec8a0e151e4cfe020c51017d9",
- "apkSig": "MEUCIQDb7VIwLUQnRXP8faOeiYMKo5eMOCXVqYrnaJqlcSjg0wIgDfRACwOfTCxXqOU9mtfCHPRoPo+BsyBjFAeklS17+vM=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@83f5dea85b6f3489172ab36a2776f0bea2d82c5a/guncelleme/"
+ "apkSig": "MEQCICbQ9EXal+wWRxV6+xXhMcvRnwO1Fy+cXPAoYINxja9PAiAuSAJc+NuVpfd80Z8lx+XrpDXiLKGdsyGyU/QEcEi95g=="
 }
