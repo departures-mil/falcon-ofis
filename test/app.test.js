@@ -73,6 +73,50 @@ test('güncelleme yalnız GitHub: eski Firebase / raw güncelleyici ve yayın ku
   assert.ok(!fs.existsSync(path.join(ROOT, '.github/workflows/kurulum.yml')), 'eski kurulum iş akışı kaldırıldı (release ile çakışmasın)');
 });
 
+test('Windows Güncelle: sürümü denetler, eşzamanlı tıklamalarda tek indirme yapar', async () => {
+  const { webcrypto, createHash } = require('node:crypto');
+  const vm = require('node:vm');
+  const bytes = Buffer.from('new app.asar');
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  let publish, checks = 0, downloads = 0, installs = 0;
+  const manifest = new Promise((resolve) => { publish = resolve; });
+  const sandbox = { crypto: webcrypto, Uint8Array, TextDecoder, URL, setTimeout, clearTimeout };
+  vm.runInNewContext(read('dist/cekirdek/fc-core.js'), sandbox);
+  const { FC } = sandbox;
+  FC.host = {
+    can: { update: true },
+    update: {
+      deferred: true, applyStaged() {}, applyPatch() {},
+      async installFull(data, meta) {
+        installs++;
+        assert.strictEqual(meta.deferred, undefined);
+        assert.strictEqual(Buffer.from(data).toString(), bytes.toString());
+        return 'done';
+      }
+    },
+    net: {
+      async download(url) {
+        if (url.endsWith('latest.json')) { checks++; return manifest; }
+        downloads++;
+        assert.ok(url.endsWith('/v2.0.0/app.asar'));
+        return bytes;
+      }
+    }
+  };
+  FC.updater._config({ repo: 'falcon-ofis', version: '1.89.4' });
+  const startup = FC.updater.check({ silent: true });
+  const clicked = FC.updater.run({ check: true });
+  const clickedAgain = FC.updater.run({ check: true });
+  publish(Buffer.from(JSON.stringify({
+    schema: 1, version: '2.0.0', assets: {
+      'win-app': { file: 'app.asar', size: bytes.length, sha256 }
+    }
+  })));
+  await Promise.all([startup, clicked, clickedAgain]);
+  assert.deepStrictEqual([checks, downloads, installs], [1, 1, 1]);
+  assert.strictEqual(FC.updater.state().status, 'done');
+});
+
 test('paketleme: NSIS kullanıcı başına, tek tık, tr/en/ar; çekirdek pakette', () => {
   const b = pkg.build;
   assert.deepStrictEqual(b.win.target.map((t) => t.target), ['nsis']);
@@ -747,16 +791,36 @@ test('Sham Cash (1.82.1): yeniden okumada tutar yalnız kuruş farkıysa değiş
   assert.ok(src.includes("REREAD_KEY = 'sc_reread_1821'") && src.includes('AMT_FMT') && src.includes("'repair'"));
 });
 
-test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım eklentisini içerir; build-apk eksik www\'yi reddeder', () => {
+test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım eklentisini içerir; build-apk eksik www\'yi reddeder', async () => {
   const cp = require('child_process'); const osm = require('os');
   const w = fs.mkdtempSync(path.join(osm.tmpdir(), 'pyf-'));
   try {
-    cp.execFileSync('sh', ['araclar/telefon-hazirla.sh', w, '1.83.1'], { cwd: path.join(__dirname, '..'), stdio: 'pipe' });
+    cp.execFileSync('sh', ['araclar/telefon-hazirla.sh', w.replace(/\\/g, '/'), pkg.version], { cwd: path.join(__dirname, '..'), stdio: 'pipe' });
     const h = fs.readFileSync(path.join(w, 'index.html'), 'utf8');
     assert.ok(h.includes('./assets/paylas-falcon.js'), 'index.html etiketi');
     assert.ok(h.indexOf('shamcash-falcon.js') < h.indexOf('paylas-falcon.js'), 'okuyucudan sonra');
     assert.strictEqual(fs.readFileSync(path.join(w, 'assets', 'paylas-falcon.js'), 'utf8'), read('dist/assets/paylas-falcon.js'));
     assert.strictEqual(fs.readFileSync(path.join(w, 'assets', 'shamcash-falcon.js'), 'utf8'), read('dist/assets/shamcash-falcon.js'));
+
+    const assets = path.join(w, 'assets');
+    const main = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
+    const updateUi = main.slice(main.indexOf('var Yl=()=>'), main.indexOf('function ru(){var e;return(e=Yl())'));
+    let checks = 0, downloads = 0, respond;
+    const pending = new Promise((resolve) => { respond = resolve; });
+    const sandbox = {
+      window: { falcon: { update: {
+        check() { checks++; return pending; },
+        async install() { downloads++; return { ok: true, data: { installed: pkg.version } }; }
+      } } }
+    };
+    require('node:vm').runInNewContext(updateUi, sandbox);
+    const autoCheck = sandbox.tu({ silent: true });
+    const clicked = sandbox.FalconCheckAndInstall();
+    const clickedAgain = sandbox.FalconCheckAndInstall();
+    respond({ ok: true, data: { available: true, size: 12, version: pkg.version } });
+    await Promise.all([autoCheck, clicked, clickedAgain]);
+    assert.deepStrictEqual([checks, downloads], [1, 1], 'tek dokunuş: denetle ve indir');
+    assert.strictEqual(sandbox.Xl.installed, pkg.version);
   } finally { fs.rmSync(w, { recursive: true, force: true }); }
   assert.ok(read('araclar/kabuk6/build-apk.sh').includes('for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js'));
   const src = read('dist/assets/paylas-falcon.js');

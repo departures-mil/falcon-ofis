@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.89.5': {
+      tr: "Windows ve Android’de Güncelle düğmesi tek tıklamayla yeni sürümü kontrol eder ve varsa indirmeyi başlatır.",
+      en: "On Windows and Android, one click on Update checks for a new version and starts downloading it when available.",
+      ar: "على ويندوز وأندرويد، يبحث زر التحديث بضغطة واحدة عن إصدار جديد ويبدأ تنزيله عند توفره."
+    },
     '1.89.4': {
       tr: "İndirme düzeltmeleri (çevrimdışı yapay zekâ paketleri): (1) İndirme artık donmaz — 20 sn veri gelmezse ya da hız uzun süre çok düşerse bağlantı kendini yeniler ve kaldığı yerden devam eder; internet kesilirse bağlanana kadar kendiliğinden dener. (2) «Durdur» her durumda anında çalışır. (3) Yarıda kalan büyük indirme (ör. 9 GB çeviri modeli) yeniden başlatılınca tam inmiş parçaları tekrar indirmez; kaldığı yerden sürer. (4) Hata olursa (doğrulama, sunucu) 6 kez kendi dener, olmazsa 2 dk sonra arka planda tekrar başlar. İlerleme satırında «yeniden bağlanıyor» notu görünür.",
       en: "Download fixes (offline AI packs): (1) Downloads no longer freeze — if no data arrives for 20 s, or the speed stays very low, the connection refreshes itself and resumes where it stopped; if the internet drops it keeps retrying until it is back. (2) «Stop» now works instantly in every state. (3) Restarting an interrupted large download (e.g. the 9 GB translation model) no longer re-downloads parts that were already complete. (4) On errors (verification, server) it retries 6 times by itself, then starts again in the background after 2 minutes. The progress line shows a «reconnecting» note.",
