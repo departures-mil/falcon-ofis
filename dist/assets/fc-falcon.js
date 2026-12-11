@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.5': {
+      tr: "Malzemelerde her renk tonu üstte kendi renkli yuvarlağı ve adediyle ayrı filtrelenir.",
+      en: "Materials show a separate filter with its own color swatch and count for each shade.",
+      ar: "تظهر لكل درجة لون في قائمة المواد تصفية مستقلة مع دائرة بلونها وعدد العناصر."
+    },
     '1.90.4': {
       tr: "Windows ve Android açılışındaki deneme kutusu kaldırıldı.",
       en: "Removed the temporary demo box from startup on Windows and Android.",

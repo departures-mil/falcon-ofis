@@ -62,6 +62,7 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-188.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-1895.py "$f"; done
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-internet-colors.py "$f" --phone-services; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-internet-colors.py "$f"; done
+for f in "$W"/assets/main-*.js; do python3 araclar/patch-material-colors.py "$f"; done
 # v1.83.1: eklentiler + index.html etiketleri burada da (APK'ya gömülen www eksiksiz olsun; telefon-yayinla.js aynı işi tekrar yapar, zararsız)
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"
