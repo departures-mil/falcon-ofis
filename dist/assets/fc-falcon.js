@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.1': {
+      tr: "Masaüstü ve Android ekranlarına “merhaba deneme 1” etiketi eklendi.",
+      en: "Added the “merhaba deneme 1” label to the desktop and Android screens.",
+      ar: "أُضيفت عبارة «merhaba deneme 1» إلى شاشتي سطح المكتب وأندرويد."
+    },
     '1.90.0': {
       tr: "Windows kurulumu ve imzalı Android APK aynı yayında. İki platform da uygulama içinden güncellenebilir. İnternet bağlantılarına birden fazla Telefon, WhatsApp ve Telegram kaydı eklenebilir. Malzeme filtresinde Bej ile Sarı ayrıldı. PDF fatura okuyucusu binlik ayraçları ve tam tutarları daha doğru okur.",
       en: "The Windows installer and signed Android APK ship in the same release. Both platforms can update in-app. Internet connections support multiple phone, WhatsApp and Telegram entries. Beige and yellow have separate material filters. The invoice PDF reader handles thousands separators and whole amounts more accurately.",
