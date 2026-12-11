@@ -1,4 +1,4 @@
-# Falcon Ofis — test → Windows derlemesi (NSIS kurulum + app.asar) → GitHub Release (ortak çekirdek: latest.json + FCD1 yamalar).
+# Falcon Ofis — Windows kurulum ve Android APK ile iki platformun otomatik güncelleme dosyalarını birlikte yayımlar.
 # Yayın: package.json sürümünü yükseltin (bkz. CLAUDE.md), main'e birleştirin, sonra Actions → release → "Run workflow" (main)
 #   ya da: gh api -X POST repos/departures-mil/falcon-ofis/actions/workflows/release.yml/dispatches -f ref=main
 # Entegrasyon dallarında (ortak-cekirdek-*) yalnız test + derleme çalışır. Testler geçmezse derleme ve yayın olmaz.
@@ -10,7 +10,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: falcon-ofis-release
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -64,8 +68,68 @@ jobs:
           path: out/
           retention-days: 5
 
+  build-phone:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Android derleme araçları
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-34' 'build-tools;34.0.0'
+          gh release download v2.9.3 --repo iBotPeaches/Apktool --pattern apktool_2.9.3.jar --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' '7956eb04194300ce0d0a84ad18771eebc94b89fb8d1ddcce8ea4c056818646f4' "$RUNNER_TEMP/apktool_2.9.3.jar" | sha256sum --check
+      - name: APK ve otomatik güncelleme paketini hazırla
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+          PHONE_SIGNING_KEY: ${{ secrets.TELEFON_OZEL_ANAHTAR }}
+        run: |
+          set -euo pipefail
+          umask 077
+          w=$(mktemp -d)
+          trap 'rm -rf "$w"' EXIT
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASS" || -z "$KEY_PASS" || -z "$PHONE_SIGNING_KEY" ]]; then
+            echo "::error::Android veya telefon paketi imzalama sırları eksik"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$w/key.jks"
+          printf '%s\n' "$KEYSTORE_PASS" > "$w/store.pass"
+          printf '%s\n' "$KEY_PASS" > "$w/key.pass"
+          printf '%s\n' "$PHONE_SIGNING_KEY" > "$w/phone.pem"
+          unset KEYSTORE_B64 KEYSTORE_PASS KEY_PASS PHONE_SIGNING_KEY
+          node araclar/anahtar-duzelt.js "$w/phone.pem"
+          v=$(node -p "require('./package.json').version")
+          installed=$(node -p "require('./guncelleme/telefon.json').version")
+          if [[ "$v" == "$installed" ]]; then
+            node araclar/telefon-yayin-dosyalari.js "$v" guncelleme out-phone
+            exit 0
+          fi
+          base=$(node -p "require('./guncelleme/telefon.json').apkFile")
+          sh araclar/telefon-hazirla.sh "$w/www" "$v"
+          APKTOOL_JAR="$RUNNER_TEMP/apktool_2.9.3.jar" \
+          ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" \
+          ANDROID_PLATFORM_JAR="$ANDROID_HOME/platforms/android-34/android.jar" \
+          bash araclar/kabuk8/build-apk.sh "guncelleme/$base" "$w/www" "$v" "$w/key.jks" "$w/store.pass" "$w/apk" "$w/key.pass"
+          OZEL_ANAHTAR="$w/phone.pem" TELEFON_APK="$w/apk/Falcon-Ofis-v$v.apk" TELEFON_WWW="$w/www" sh araclar/telefon-ci.sh
+          node araclar/telefon-yayin-dosyalari.js "$v" guncelleme out-phone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-phone
+          path: out-phone/
+          if-no-files-found: error
+          retention-days: 5
+
   release:
-    needs: [test, build]
+    needs: [build, build-phone]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     permissions:
       contents: write
@@ -78,5 +142,50 @@ jobs:
       files: |
         win-app=app.asar
         win-setup=*Setup*.exe
+        android=Falcon-Ofis-v*.apk=Falcon-Ofis-v{version}.apk
+      extra_files: |
+        telefon.json
+        telefon-*.fopk
       notes_json: release-notes.json
       core_ref: main
+
+  phone-update:
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Yayımlanan Android güncellemesini etkinleştir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          w=$(mktemp -d)
+          trap 'git worktree remove --force "$w/main" 2>/dev/null || true; rm -rf "$w"' EXIT
+          gh release download "v$VERSION" --dir "$w/assets" -p telefon.json -p 'telefon-*.fopk' -p "Falcon-Ofis-v$VERSION.apk"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git worktree add --detach "$w/main" origin/main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git -C "$w/main" reset --hard origin/main
+            old=$(node -p "require(process.argv[1]).version" "$w/main/guncelleme/telefon.json")
+            order=$(node -p "require('./electron/update-pack').compareVersions(process.argv[1], process.argv[2])" "$VERSION" "$old")
+            if (( order <= 0 )); then echo "Android kanalı $old sürümünde"; exit 0; fi
+            node araclar/telefon-yayin-dosyalari.js "$VERSION" "$w/assets" "$w/main/guncelleme" --replace
+            git -C "$w/main" add -A guncelleme
+            git -C "$w/main" commit -m "Telefon $VERSION: imzalı APK, paket ve yamalar"
+            # İki commit'i tek push ile görünür kıl: ilk commit sabit CDN dosyaları, ikinci commit canlı manifest.
+            assets=$(git -C "$w/main" rev-parse HEAD)
+            (cd "$w/main" && node araclar/telefon-yayinla.js --cdn "$assets")
+            git -C "$w/main" add guncelleme/telefon.json
+            git -C "$w/main" commit -m "Telefon $VERSION: otomatik güncelleme adresi"
+            if git -C "$w/main" push origin HEAD:refs/heads/main; then echo "Android $VERSION etkin: $assets"; exit 0; fi
+          done
+          exit 1

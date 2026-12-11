@@ -1,18 +1,20 @@
 #!/bin/sh
-# Telefon paketini kendiliğinden hazırlar (GitHub Actions `telefon.yml`; elle de çalışır, depo kökünden):
+# Telefon paketini hazırlar (GitHub Actions `release.yml`; elle de çalışır, depo kökünden):
 #   OZEL_ANAHTAR=<ozel-anahtar.pem> sh araclar/telefon-ci.sh
 # package.json sürümü guncelleme/telefon.json'dakinden farklıysa: son 5 telefon paketini git geçmişinden toplar (YAMA_TABAN),
-# www'yi telefon-hazirla.sh ile üretir, telefon-yayinla.js ile imzalar (APK bilgisi ve minShell aynen korunur). Commit'leri çağıran yapar:
+# www'yi telefon-hazirla.sh ile üretir, telefon-yayinla.js ile imzalar. TELEFON_WWW ve TELEFON_APK hazır derlemeyi kullanır.
 #   commit A (paketler) → node araclar/telefon-yayinla.js --cdn <A> → commit B.  Çıkış 0 + «GEREKSIZ» = yapılacak iş yok.
 # Git geçmişi tam olmalı (fetch-depth: 0). TELEFON_SURUM ile sürüm zorlanabilir (deneme).
 set -e
 V="${TELEFON_SURUM:-$(node -p "require('./package.json').version")}"
 ESKI=$(node -p "require('./guncelleme/telefon.json').version")
 [ "$V" = "$ESKI" ] && { echo "GEREKSIZ: telefon zaten $V"; exit 0; }
-[ -s "$OZEL_ANAHTAR" ] || { echo "GEREKSIZ: imza anahtarı yok (OZEL_ANAHTAR)"; exit 0; }
+[ -s "${OZEL_ANAHTAR:-}" ] || { echo "HATA: imza anahtarı yok (OZEL_ANAHTAR)"; exit 1; }
 APKV=$(node -p "require('./guncelleme/telefon.json').apkVersion || ''")
 MINS=$(node -p "require('./guncelleme/telefon.json').minShell || 0")
-T="${TMPDIR:-/tmp}/telefon-ci"; rm -rf "$T"; mkdir -p "$T/taban"
+T=$(mktemp -d "${TMPDIR:-/tmp}/telefon-ci.XXXXXX")
+trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/taban"
 # son 5 sürümün paketleri (en yenisi guncelleme/'de; öncekiler git geçmişinde)
 cp "guncelleme/telefon-$ESKI.fopk" "$T/taban/"
 n=1; sha=""
@@ -37,11 +39,13 @@ if [ -n "$APKV" ] && [ -f "guncelleme/Falcon-Ofis-v$APKV.apk" ]; then
   fi
 fi
 echo "tabanlar: $(ls "$T/taban" | tr '\n' ' ')"
-sh araclar/telefon-hazirla.sh "$T/www" "$V"
+WWW=${TELEFON_WWW:-"$T/www"}
+if [ -z "${TELEFON_WWW:-}" ]; then sh araclar/telefon-hazirla.sh "$WWW" "$V"; fi
+if [ -n "${TELEFON_APK:-}" ]; then APK="$TELEFON_APK"; APKV="$V"; fi
 NOTES=$(node -p "require('./release-notes.json').tr")
 if [ -n "$APK" ]; then
-  YAMA_TABAN="$T/taban" APK_VERSION="$APKV" node araclar/telefon-yayinla.js "$V" "$T/www" "$NOTES" "$APK" "$MINS"
+  YAMA_TABAN="$T/taban" APK_VERSION="$APKV" node araclar/telefon-yayinla.js "$V" "$WWW" "$NOTES" "$APK" "$MINS"
 else
-  YAMA_TABAN="$T/taban" node araclar/telefon-yayinla.js "$V" "$T/www" "$NOTES" "" "$MINS"
+  YAMA_TABAN="$T/taban" node araclar/telefon-yayinla.js "$V" "$WWW" "$NOTES" "" "$MINS"
 fi
 echo "HAZIR: telefon $V"

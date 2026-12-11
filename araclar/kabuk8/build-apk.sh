@@ -3,24 +3,34 @@
 # kullanır (ortak-cekirdek web/yerel-zeka/telefon/ORTAK-DEPO.md). window.FcPaketDeposu (FalconDepo.attach, FalconNative.attach başında),
 # MainActivity$Client.shouldInterceptRequest başında FcPaketDeposu.kesisim(req) (https://fc-depo.invalid/<parça>), MANAGE_EXTERNAL_STORAGE.
 # Kabuk 7'nin her şeyi (FalconWork ön plan servisi, Paylaş) aynen. level() = 8.
-#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7, guncelleme/Falcon-Ofis-v1.89.1.apk)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü>
+#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7 veya 8)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü> [anahtar-şifresi.txt]
 # Araçlar ($T, vars. /home/claude/apk/tools): apktool 2.9.3 (`apktool` komutu), build-tools 34 (android-14/), platform 34 (android-34/android.jar).
 # Taban kabuk 6'nın classes3'ü (FalconShare + ShareActivity) atılır; kabuk 7 sınıfları (FalconShare, ShareActivity, FalconWork) yeni classes3.dex.
 # Manifest: FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC izinleri, FalconWork servisi (dataSync). İmza: aynı anahtar. Anahtar / şifre depoya GİRMEZ.
-set -e
-BASE="$1"; WWW="$2"; V="$3"; JKS="$4"; PWF="$5"; OUT="$6"
-T=${T:-/home/claude/apk/tools}; BT=$T/android-14; AJ=$T/android-34/android.jar
+set -euo pipefail
+BASE="$1"; WWW="$2"; V="$3"; JKS="$4"; PWF="$5"; OUT="$6"; KEY_PWF="${7:-$PWF}"
+T=${T:-/home/claude/apk/tools}
+BT=${ANDROID_BUILD_TOOLS:-$T/android-14}
+AJ=${ANDROID_PLATFORM_JAR:-$T/android-34/android.jar}
+apktool_run() {
+  if [ -n "${APKTOOL_JAR:-}" ]; then java -jar "$APKTOOL_JAR" "$@"; else apktool "$@"; fi
+}
+[[ "$V" =~ ^[1-9][0-9]*\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || { echo "Geçersiz APK sürümü: $V"; exit 1; }
 D=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d /tmp/kabuk8.XXXX)
+trap 'rm -rf "$W"' EXIT
 VC=$(echo "$V" | awk -F. '{printf "%d", $1*10000+$2*100+$3}')
 for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js otoboy-falcon.js yz/fc-ortak-depo-telefon.js; do
   [ -f "$WWW/assets/$f" ] && grep -q "assets/$f" "$WWW/index.html" || { echo "HATA: www'de $f yok — önce telefon-hazirla.sh"; exit 1; }
 done
-grep -q "VERSION = '1.89" "$WWW/assets/paylas-falcon.js" || { echo "HATA: paylas-falcon.js 1.89+ değil (busy çağrısı yok)"; exit 1; }
+grep -q '\.busy(' "$WWW/assets/paylas-falcon.js" || { echo "HATA: Paylaş ön plan servisi çağrısı eksik"; exit 1; }
 echo "taban $BASE → $V (versionCode $VC), iş klasörü $W"
-apktool d -f -o "$W/dec" "$BASE" >/dev/null
+apktool_run d -f -o "$W/dec" "$BASE" >/dev/null
 OLDV=$(grep -o "versionName: .*" "$W/dec/apktool.yml" | awk '{print $2}' | tr -d "'")
-grep -q "SHELL:I = 0x7" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali" || { echo "HATA: taban kabuk 7 değil"; exit 1; }
-echo "taban sürüm $OLDV (kabuk 7)"
+OLD_CODE=$(awk '/^[[:space:]]+versionCode:/ {gsub(/\047/, "", $2); print $2}' "$W/dec/apktool.yml")
+[[ "$OLD_CODE" =~ ^[0-9]+$ ]] && (( VC > OLD_CODE && VC <= 2100000000 )) || { echo "APK versionCode artmalı: $OLD_CODE → $VC"; exit 1; }
+SHELL_LEVEL=$(sed -n 's/^\.field static final SHELL:I = 0x\([78]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
+[[ "$SHELL_LEVEL" = 7 || "$SHELL_LEVEL" = 8 ]] || { echo "HATA: taban kabuk 7 ya da 8 olmalı"; exit 1; }
+echo "taban sürüm $OLDV (kabuk $SHELL_LEVEL)"
 python3 - "$W/dec" "$VC" "$V" <<'PY'
 import sys, re
 d, vc, v = sys.argv[1:4]
@@ -38,7 +48,8 @@ t = re.sub(r"versionCode: '?\d+'?", "versionCode: %s" % vc, t)
 t = re.sub(r"versionName: .*", "versionName: %s" % v, t)
 open(y, 'w', encoding='utf8').write(t)
 PY
-sed -i "s/\"$OLDV\"/\"$V\"/g" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali" "$W/dec/smali/com/falcon/ofis/MainActivity.smali"
+sed -i "s/\"${OLDV//./\\.}\"/\"$V\"/g" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali" "$W/dec/smali/com/falcon/ofis/MainActivity.smali"
+if [ "$SHELL_LEVEL" = 7 ]; then
 sed -i 's/^\.field static final SHELL:I = 0x7/.field static final SHELL:I = 0x8/' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 python3 - "$W/dec" <<'PY'
 import sys, glob
@@ -69,6 +80,7 @@ method(cl, '.method public shouldInterceptRequest(Landroid/webkit/WebView;Landro
 assert 'FalconDepo;->attach' in open(fn, encoding='utf8').read()
 print('smali tamam')
 PY
+fi
 grep -q "SHELL:I = 0x8" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 grep -q "\"$V\"" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 rm -rf "$W/dec/smali_classes3"   # kabuk 7 sınıfları → yeni classes3.dex (kabuk 7 + FalconDepo + FcPaketDeposu)
@@ -76,11 +88,11 @@ rm -rf "$W/dec/assets/www" && mkdir -p "$W/dec/assets/www" && cp -r "$WWW"/. "$W
 mkdir -p "$W/cls" "$W/dex" "$W/stub/com/falcon/ofis"
 printf 'package com.falcon.ofis;\npublic class MainActivity extends android.app.Activity {}\n' > "$W/stub/com/falcon/ofis/MainActivity.java"
 printf 'package com.falcon.ofis;\npublic class FalconNative { static android.content.SharedPreferences prefs(android.content.Context c) { return null; } }\n' > "$W/stub/com/falcon/ofis/FalconNative.java"
-javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath $AJ -cp $AJ -d "$W/cls" -sourcepath "$D/java:$W/stub" "$D"/java/com/falcon/ofis/*.java "$D"/java/com/departuresmil/ortak/*.java "$W"/stub/com/falcon/ofis/*.java 2>&1 | grep -v "warning\|bootstrap\|Note:\|Picked up" || true
+javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" -cp "$AJ" -d "$W/cls" -sourcepath "$D/java:$W/stub" "$D"/java/com/falcon/ofis/*.java "$D"/java/com/departuresmil/ortak/*.java "$W"/stub/com/falcon/ofis/*.java
 rm -f "$W/cls/com/falcon/ofis/MainActivity.class" "$W/cls/com/falcon/ofis/FalconNative.class"
 ls "$W/cls/com/falcon/ofis/FalconWork.class" "$W/cls/com/falcon/ofis/FalconShare.class" "$W/cls/com/falcon/ofis/ShareActivity.class" "$W/cls/com/falcon/ofis/FalconDepo.class" "$W/cls/com/departuresmil/ortak/FcPaketDeposu.class" >/dev/null
-$BT/d8 --min-api 23 --lib $AJ --output "$W/dex" $(find "$W/cls" -name '*.class') 2>&1 | grep -v "Picked up" || true
-apktool b --use-aapt2 -a "$BT/aapt2" "$W/dec" -o "$W/unsigned-base.apk" >/dev/null
+"$BT/d8" --min-api 23 --lib "$AJ" --output "$W/dex" "$W/cls"/com/falcon/ofis/*.class "$W/cls"/com/departuresmil/ortak/*.class
+apktool_run b --use-aapt2 -a "$BT/aapt2" "$W/dec" -o "$W/unsigned-base.apk" >/dev/null
 python3 - "$W" <<'PY'
 import zipfile, sys
 w = sys.argv[1]
@@ -95,11 +107,26 @@ out.writestr(zi, open(w + '/dex/classes.dex', 'rb').read()); out.close()
 print('classes3.dex eklendi; dex:', [n for n in names if n.endswith('.dex')])
 PY
 mkdir -p "$OUT"
-$BT/zipalign -p -f 4 "$W/unsigned.apk" "$W/aligned.apk"
-PW=$(tr -d '\r\n' < "$PWF")
-$BT/apksigner sign --ks "$JKS" --ks-key-alias falcon --ks-pass "pass:$PW" --key-pass "pass:$PW" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$OUT/Falcon-Ofis-v$V.apk" "$W/aligned.apk"
-$BT/apksigner verify --print-certs "$OUT/Falcon-Ofis-v$V.apk" | grep SHA-256
-$BT/apksigner verify --print-certs "$BASE" | grep SHA-256
-ls -la "$OUT/Falcon-Ofis-v$V.apk"
-$BT/aapt2 dump xmltree --file AndroidManifest.xml "$OUT/Falcon-Ofis-v$V.apk" | grep -n "FalconWork\|FOREGROUND\|MANAGE_EXTERNAL\|ShareActivity\|versionCode\|versionName" | head
-rm -rf "$W"
+apk="$OUT/Falcon-Ofis-v$V.apk"
+"$BT/zipalign" -p -f 4 "$W/unsigned.apk" "$W/aligned.apk"
+"$BT/apksigner" sign --ks "$JKS" --ks-key-alias falcon --ks-pass "file:$PWF" --key-pass "file:$KEY_PWF" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$apk" "$W/aligned.apk"
+fingerprint() { "$BT/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+base_cert=$(fingerprint "$BASE")
+new_cert=$(fingerprint "$apk")
+[[ -n "$base_cert" && "$base_cert" = "$new_cert" ]] || { echo "APK imzası yayımlanmış taban ile uyuşmuyor"; exit 1; }
+badging=$("$BT/aapt2" dump badging "$apk")
+grep -Fq "package: name='com.falcon.ofis2' versionCode='$VC' versionName='$V'" <<< "$badging"
+python3 - "$WWW" "$apk" <<'PY'
+from pathlib import Path
+from zipfile import ZipFile
+import sys
+
+www = Path(sys.argv[1])
+with ZipFile(sys.argv[2]) as apk:
+    for file in www.rglob('*'):
+        if file.is_file() and file.name != '.fopk-head.json':
+            name = 'assets/www/' + file.relative_to(www).as_posix()
+            if apk.read(name) != file.read_bytes():
+                raise SystemExit(f'APK içeriği hazırlanan arayüzle uyuşmuyor: {name}')
+PY
+echo "$apk: com.falcon.ofis2, versionCode $VC, sertifika $new_cert"

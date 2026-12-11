@@ -1002,3 +1002,9 @@ migrations.push({
     CREATE INDEX idx_invoice_files_inv ON invoice_files(invoice_id);
   `,
 });
+
+migrations.push({
+  version: 32,
+  name: 'internet-additional-contacts',
+  sql: 'ALTER TABLE internet_services ADD COLUMN additional_contacts TEXT;',
+});

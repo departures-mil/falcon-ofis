@@ -69,7 +69,9 @@ test('güncelleme yalnız GitHub: eski Firebase / raw güncelleyici ve yayın ku
   const wf = read('.github/workflows/release.yml');
   assert.ok(wf.includes('departures-mil/ortak-cekirdek/.github/workflows/reusable-release.yml@main'));
   assert.ok(/win-app=app\.asar/.test(wf) && /win-setup=\*Setup\*\.exe/.test(wf));
-  assert.ok(/needs: \[test, build\]/.test(wf));
+  assert.ok(/needs: \[build, build-phone\]/.test(wf), 'Windows ve Android hazır olmadan yayın yapılmaz');
+  assert.ok(wf.includes('android=Falcon-Ofis-v*.apk') && wf.includes('telefon-*.fopk'));
+  assert.ok(/needs: \[build, release\]/.test(wf), 'telefonun canlı kanalı yayın başarıyla tamamlandıktan sonra açılır');
   assert.ok(!fs.existsSync(path.join(ROOT, '.github/workflows/kurulum.yml')), 'eski kurulum iş akışı kaldırıldı (release ile çakışmasın)');
 });
 
@@ -275,6 +277,65 @@ test('fatura (1.60): PDF çevrimdışı okuma — e-Fatura düzeni (satıcı, SA
   const html = read('dist/index.html');
   assert.ok(html.indexOf('assets/qrcode-gen.js') < html.indexOf('assets/fatura-falcon.js') && html.includes('./assets/fatura-pdf.js'), 'karekod ve PDF okuyucu yüklenir');
   assert.ok(fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.min.mjs')) && fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.worker.min.mjs')), 'pdf.js çevrimdışı okuma için pakette');
+});
+
+test('PDF: USD tutarları, binlik ayraçları ve OCR tam sayıları korunur', () => {
+  const pdf = require('../dist/assets/fatura-pdf.js');
+  for (const [printed, amount] of [
+    ['4,000 USD', 4000], ['4 000 USD', 4000], ['٤٬٠٠٠ USD', 4000],
+    ['3 00 USD', 300], ['300 USD', 300], ['4000 USD', 4000], ['4 USD', 4], ['3 USD', 3], ['3.75 USD', 3.75], ['0.125 USD', 0.125],
+  ]) {
+    const lines = [
+      [20, [[20, 'INVOICE']]],
+      [100, [[20, 'Description'], [260, 'Qty'], [370, 'Unit Price'], [496, 'Amount']]],
+      [120, [[20, 'Service'], [260, '1'], [370, printed], [496, printed]]],
+      [150, [[370, 'Subtotal'], [496, printed]]],
+      [170, [[370, 'Grand Total'], [496, printed]]],
+      [190, [[370, 'Amount Due'], [496, printed]]],
+    ];
+    for (const conf of [undefined, 95]) {
+      const items = lines.flatMap(([y, cells]) => cells.map(([x, str]) => ({ x, y, str, w: str.length * 6, h: 10, conf })));
+      const invoice = pdf.parseBest([{ width: 650, height: 800, items }]);
+      assert.deepStrictEqual(invoice.items.map((r) => [r.qty, r.price, r.amount]), [[1, amount, amount]], printed);
+      assert.strictEqual(invoice.totals.payable, amount, printed);
+    }
+  }
+});
+
+test('İnternet: eski kayıtlar ve birden fazla iletişim bilgisi korunur', async () => {
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const provider = 'Örnek sağlayıcı';
+  const original = { provider, phone: '+100', telegram: '@first' };
+  const { id } = api.call('saveInternet', original);
+  const getRow = () => db.get('SELECT * FROM internet_services WHERE id=?', [id]);
+  assert.deepStrictEqual([getRow().phone, getRow().telegram, getRow().additional_contacts], ['+100', '@first', null]);
+  api.call('setInternetReach', { id, channel: 'telegram', ok: true });
+  const extra = Array.from({ length: 40 }, (_, i) => '@contact' + i);
+  api.call('saveInternet', { id, provider, contacts: {
+    phone: ['+100', '+200'], whatsapp: ['+300', '+400'],
+    telegram: ['@first', ...extra, ' @first ', ' '],
+  } });
+  const stored = JSON.stringify({ phone: ['+200'], whatsapp: ['+400'], telegram: extra });
+  assert.strictEqual(getRow().additional_contacts, stored);
+  assert.strictEqual(getRow().telegram_ok, 1);
+  api.call('saveInternet', { id, ...original, whatsapp: '+300', note: 'Güncel' });
+  assert.strictEqual(getRow().additional_contacts, stored);
+  api.call('saveInternet', { id, provider, contacts: { phone: [], whatsapp: [], telegram: extra } });
+  assert.deepStrictEqual([getRow().phone, getRow().whatsapp, getRow().telegram, getRow().telegram_ok],
+    [null, null, extra[0], null]);
+  assert.deepStrictEqual(JSON.parse(getRow().additional_contacts).telegram, extra.slice(1));
+});
+
+test('Malzeme filtresi Bej ve Sarı renkleri ayrı sınıflandırır', () => {
+  const source = read('dist/assets/index-DkKBqqT7.js');
+  const classify = source.match(/function \w+\(e\)\{let t=(\w+)\(e\);if\(!t\|\|!\/\^#.*?family:d,hue:u,light:c\}\}/);
+  assert.ok(classify);
+  const family = require('node:vm').runInNewContext('(' + classify[0] + ')', { [classify[1]]: (hex) => hex });
+  assert.strictEqual(family('#e6daa6').family, 'beige');
+  assert.strictEqual(family('#facc15').family, 'yellow');
+  assert.strictEqual(family('#fafafa').family, 'white');
+  assert.strictEqual(family('#795548').family, 'brown');
 });
 
 test('fatura (1.61.2): yapay zeka okuması çevrimdışı okumayla teyit edilir', () => {
@@ -942,8 +1003,8 @@ test('aktarımda son seçilen kasalar varsayılan (1.86.0)', () => {
 });
 
 test('telefon imza sırrı onarılır ve doğrulanır (1.86.0)', () => {
-  const y = read('.github/workflows/telefon.yml');
-  assert.ok(y.includes('set -o pipefail') && y.includes('node araclar/anahtar-duzelt.js'));
+  const y = read('.github/workflows/release.yml');
+  assert.ok(y.includes('set -euo pipefail') && y.includes('node araclar/anahtar-duzelt.js'));
   const os = require('os'); const cp = require('child_process'); const crypto = require('crypto');
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'anh-'));
   const run = (txt) => { const f = path.join(d, 'k.pem'); fs.writeFileSync(f, txt); return cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'araclar', 'anahtar-duzelt.js'), f], { encoding: 'utf8' }); };

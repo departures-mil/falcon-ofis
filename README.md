@@ -10,13 +10,13 @@ Ofis / kasa programı: Windows masaüstü (Electron) + Android. Kayıtlar Fireba
   oraya son bir kez köprü konuldu). Yeni sürümler buraya konmaz. Telefon dosyaları (`telefon.json`) değişmedi; telefon kabuğunun kaynağı bu depoda yok.
 - İmza anahtarı depoda yoktur (`Falcon Ofis Veri\yayin\anahtar`, geliştiricinin bilgisayarındaki anahtar klasörü).
 
-## Yeni masaüstü sürümü (v1.58.0'dan beri)
+## Windows ve Android yayını
 1. `package.json` sürümünü yükselt, `dist/assets/fc-falcon.js` içindeki `NEWS`'e ve `release-notes.json`'a notları yaz (tr/en/ar).
 2. `npm test` → main'e birleştir → `gh api -X POST repos/departures-mil/falcon-ofis/actions/workflows/release.yml/dispatches -f ref=main`.
-   CI: test (node + Electron/xvfb) → Windows derlemesi (NSIS + app.asar) → ortak release (latest.json, son 5 sürümden yama).
-
-## Yeni telefon sürümü (GitHub)
-`OZEL_ANAHTAR=... node araclar/telefon-yayinla.js <sürüm> <www klasörü> "notlar" [apk] [minShell]` → commit + push.
+   İş akışı testten sonra Windows ve Android'i paralel derler. GitHub yayını aynı sürümün Windows kurulumu, imzalı Android
+   APK'sı ve iki platformun güncelleme paketleri hazır olduğunda açılır.
+3. Windows güncelleyicisi GitHub Releases üzerindeki `latest.json` dosyasını okur. Yayın işi imzalı Android paketini,
+   yamaları ve `telefon.json` dosyasını mevcut telefonların kullandığı `main/guncelleme` adresinde etkinleştirir.
 
 **DİKKAT (telefon arayüzünü yeniden derleyenler):** telefon arayüzünün kaynağı bu depoda değil; 1.53.1'deki GitHub
 desteği derlenmiş `index-*.js`'e eklendi (`__fgU` / `__fgD` yardımcıları, güncelleme `check` + `install` içinde) ve

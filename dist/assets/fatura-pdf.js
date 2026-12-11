@@ -13,19 +13,25 @@
 
   // ---------- sayı / tarih ----------
   // Türkçe biçim: 1.785,00 · İngilizce: 1,785.00 · tek ayraç: ondalık sayılır (3 hane binlik ise binlik)
-  function num(s) {
+  function num(s, money) {
     if (s == null) return null;
     if (typeof s === 'number') return isFinite(s) ? s : null;
-    var t = String(s).replace(/\s| /g, '').replace(/[^\d.,\-]/g, '');
+    var t = String(s)
+      .replace(/[٠-٩۰-۹]/g, function (d) { return String(d.charCodeAt(0) & 15); })
+      .replace(/٫/g, '.').replace(/٬/g, ' ').replace(/[−–]/g, '-')
+      .replace(/\s/g, '').replace(/[^\d.,\-]/g, '');
     if (!/\d/.test(t)) return null;
     var c = t.lastIndexOf(','), d = t.lastIndexOf('.');
     if (c >= 0 && d >= 0) t = c > d ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
-    else if (c >= 0) t = /,\d{3}$/.test(t) && t.split(',').length > 2 ? t.replace(/,/g, '') : t.replace(/\./g, '').replace(',', '.');
-    else if (d >= 0 && (t.split('.').length > 2 || /^\-?\d{1,3}\.\d{3}$/.test(t) && TR_STYLE)) t = t.replace(/\./g, '');
+    else if (c >= 0) t = /^-?[1-9]\d{0,2}(?:,\d{3})+$/.test(t) && (money || t.split(',').length > 2) ? t.replace(/,/g, '') : t.replace(',', '.');
+    else if (d >= 0 && (/^-?[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(t) || /^-?[1-9]\d{0,2}\.\d{3}$/.test(t) && (money || TR_STYLE))) t = t.replace(/\./g, '');
     var n = Number(t);
     return isFinite(n) ? n : null;
   }
   var TR_STYLE = true;
+  function moneyTokens(s) {
+    return String(s || '').match(/[-−–]?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f٬]\p{Nd}{3})+|\p{Nd}+(?: +00(?!\p{Nd}))?)(?:[ \u00a0\u202f]*[.,٫][ \u00a0\u202f]*\p{Nd}+)*/gu) || [];
+  }
   function isoDate(s) {
     var m = /(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/.exec(String(s || ''));
     // v1.71: ABD biçimi (10/22/2026): ikinci sayı 12'den büyükse ay / gün
@@ -304,8 +310,8 @@
     var q = String(o.qty || '');
     var qm = /(-?[\d.,]+)\s*([^\d\s].*)?$/.exec(q);
     if (qm) { it.qty = num(qm[1]); it.unit = clean(qm[2] || o.unit || ''); } else it.unit = clean(o.unit || '');
-    it.price = num(o.price); it.amount = num(o.amount); it.vat_amount = num(o.vat_amount);
-    it.vat = rateNum(o.vat); it.disc_rate = num(o.disc_rate); it.disc_amount = num(o.disc_amount);
+    it.price = lastNum(o.price); it.amount = lastNum(o.amount); it.vat_amount = lastNum(o.vat_amount);
+    it.vat = rateNum(o.vat); it.disc_rate = num(o.disc_rate); it.disc_amount = lastNum(o.disc_amount);
     it.cur = curOf([o.price, o.amount].join(' '));
     if (it.qty == null && it.amount != null && it.price) it.qty = Math.round(it.amount / it.price * 1000) / 1000;
     if (it.price == null && it.amount != null && it.qty) it.price = Math.round(it.amount / it.qty * 10000) / 10000;
@@ -397,7 +403,7 @@
     var after = all.slice(Math.max(0, end));
     after.forEach(function (l) {
       var t = textOf(l.items), lt = low(t);
-      var val = function () { var m = t.match(/-?[\d.]+(?:,\d+)?(?:\s*(?:TL|TRY|USD|EUR|₺|\$))?\s*$/i); return m ? num(m[0]) : null; };
+      var val = function () { return lastNum(t); };
       if (/mal\s*hizmet\s*toplam|ara\s*toplam/.test(lt)) totals.subtotal = totals.subtotal == null ? val() : totals.subtotal;
       else if (/toplam\s*iskonto|indirim/.test(lt)) totals.discount = val();
       else if (/hesaplanan\s*kdv|toplam\s*kdv/.test(lt)) { var v = val(); if (v != null) totals.vat = (totals.vat || 0) + v; }
@@ -477,7 +483,7 @@
     });
     return out;
   }
-  var hasDigit = function (s) { return /\d/.test(s); };
+  var hasDigit = function (s) { return /\p{Nd}/u.test(s); };
   // bir satır başlığın parçası olabilir mi: rakamsız, kısa öbekler
   function headPart(l) {
     if (!l) return false;
@@ -556,9 +562,9 @@
     return r;
   }
   var CUR_TOK = /^(\$|€|₺|tl|try|usd|eur|us\$|syp)$/i;
-  function lastNum(s) {
-    var m = String(s || '').match(/-?\d[\d.,]*/g);
-    return m ? num(m[m.length - 1]) : null;
+  function lastNum(s, money) {
+    var tokens = moneyTokens(s);
+    return tokens.length ? num(tokens[tokens.length - 1], money !== false) : null;
   }
   // v1.75: KDV ORANI hücresi. OCR / dar sütunlarda oran ile yanındaki KDV TUTARI birleşebiliyor («% 20,00) 2296.57», «20,002.896,47»):
   // önce «%» işaretli sayı, sonra 0–100 arasındaki ilk sayı, sonra yapışık sayının başındaki oran («20,00» + «2.896,47»). Bulunamazsa null.
@@ -691,7 +697,7 @@
         if (qm) { it.qty = num(qm[1]); if (qm[2] && UNIT_RE.test(clean(qm[2]))) it.unit = clean(qm[2]); }
         if (c.unit && !it.unit) it.unit = clean(c.unit).replace(/\d+/g, '').trim();
         it.list_price = c.list != null ? lastNum(c.list) : null;
-        it.disc_rate = c.disc != null ? lastNum(c.disc) : null;
+        it.disc_rate = c.disc != null ? lastNum(c.disc, false) : null;
         it.price = net != null ? net : pri != null ? pri : null;
         if (c.vat != null) it.vat = rateNum(c.vat);
         // miktar sütunu yoksa ya da boşsa: adın / fiyatın içindeki "15 ADET" kalıbı
@@ -751,18 +757,16 @@
     var disc0 = it.disc_rate;
     if ((disc0 == null || disc0 >= 100) && c.disc != null) { var dm = /[S$5]?(\d{3,4})\b/.exec(String(c.disc).replace(/[Oo]/g, '0')); if (dm) disc0 = num(dm[1]); }
     var list0 = it.list_price ? it.list_price : null;
-    // ayraçsız okunmuş tam sayı («$4310»): belgedeki para değerleri kuruşlu yazılıyorsa iki hane kuruş sayılması öncelikli
-    var noSep = function (k) { var t = String(c[k] || ''); return /\d{3,}/.test(t) && !/\d[.,]\d/.test(t); };
-    var cand = function (v, k) { if (v == null) return [[null, 0]]; var o = [[v, 0]], ns = k && noSep(k) && Math.round(v) === v; [100, 10, 1000].forEach(function (d, i) { if (v >= d) o.push([Math.round(v / d * 10000) / 10000, d === 100 && ns ? -0.003 : 0.002 * (i + 1)]); }); return o; };
+    // Basamak değişikliği yalnız aritmetik uyuşmazlığı giderdiğinde değerlendirilir.
+    var cand = function (v) { if (v == null) return [[null, 0]]; var o = [[v, 0]]; [100, 10, 1000].forEach(function (d, i) { if (v >= d) o.push([Math.round(v / d * 10000) / 10000, 0.002 * (i + 1)]); }); return o; };
     var dc = disc0 == null ? [[null, 0]] : [[disc0, 0], [disc0 / 100, 0.002]].filter(function (x) { return x[0] >= 0 && x[0] < 100; });
     var qc = it.qty != null && it.qty > 0 ? [[it.qty, 0]] : [[null, 0]];
     var eval1 = function (o) { if (o.qty == null || o.price == null || o.amount == null) return null; return rel(o.qty * o.price, o.amount); };
     var e0 = eval1({ qty: it.qty, price: it.price, amount: it.amount });
     var l0 = list0 != null && it.price != null ? rel(list0 * (1 - (disc0 || 0) / 100), it.price) : 0;
-    var anyNs = ['net', 'price', 'amount'].some(function (k) { return c[k] != null && noSep(k); });
-    if (e0 != null && e0 < 0.004 && l0 < 0.004 && !anyNs) return;
+    if (e0 != null && e0 < 0.004 && l0 < 0.004) return;
     var best = null;
-    cand(it.price, c.net != null ? 'net' : 'price').forEach(function (pp) { cand(it.amount, 'amount').forEach(function (aa) { cand(list0, 'list').forEach(function (ll) { (dc.length ? dc : [[null, 0]]).forEach(function (d) { qc.forEach(function (qq) {
+    cand(it.price).forEach(function (pp) { cand(it.amount).forEach(function (aa) { cand(list0).forEach(function (ll) { (dc.length ? dc : [[null, 0]]).forEach(function (d) { qc.forEach(function (qq) {
       var o = { qty: qq[0], price: pp[0], amount: aa[0], list: ll[0], disc: d[0] };
       if (o.price == null && o.list != null) o.price = Math.round(o.list * (1 - (o.disc || 0) / 100) * 10000) / 10000;
       if (o.qty == null && o.price && o.amount != null) { var q2 = o.amount / o.price; if (Math.abs(q2 - Math.round(q2)) < 0.003 && Math.round(q2) > 0) o.qty = Math.round(q2); }
@@ -841,15 +845,20 @@
   function gTotals(all, from, cur) {
     var T = {}, extra = {};
     // etiketten sonraki ilk sayı; aynı satırda iki para biriminde (USD | TL) toplam varsa belgenin para birimindeki seçilir
-    var after = function (t, re) {
+    var after = function (t, re, isRate) {
       var g = new RegExp(re.source, 'g'), m, best = null;
       while ((m = g.exec(t))) {
         var rest = t.slice(m.index + m[0].length).replace(/\(\s*%?\s*\d+(?:[.,]\d+)?\s*%?\s*\)/g, ' ').replace(/%\s*\d+(?:[.,]\d+)?/g, ' ');
-        var n = /-?\d[\d.,]*\d|\d/.exec(rest);
-        if (!n) continue;
-        var raw = n[0], tail = rest.slice(n.index, n.index + raw.length + 6), head = rest.slice(Math.max(0, n.index - 4), n.index);
-        var o = { v: num(raw), money: /[.,]\d{2,4}$/.test(raw) || /[$€₺]|tl|usd|eur/i.test(head + tail), cur: curOf(head + tail) };
-        if (!best || (cur && o.cur === cur && best.cur !== cur)) best = o;
+        var pos = 0;
+        moneyTokens(rest).forEach(function (raw) {
+          var at = rest.indexOf(raw, pos);
+          var head = rest.slice(pos, at).match(/(?:US\$|[$€₺]|\b(?:TRY|TL|USD|EUR|SYP))\s*$/i);
+          var tail = rest.slice(at + raw.length).match(/^\s*(?:US\$|[$€₺]|(?:TRY|TL|USD|EUR|SYP)\b)/i);
+          pos = at + raw.length + (tail ? tail[0].length : 0);
+          var v = num(raw, !isRate);
+          var o = { v: v, money: v != null, cur: curOf((head && head[0]) || (tail && tail[0]) || '') };
+          if (!best || (cur && o.cur === cur && best.cur !== cur)) best = o;
+        });
         if (m[0].length === 0) g.lastIndex++;
       }
       return best;
@@ -865,7 +874,7 @@
       if ((x = after(lt, /vergiler\s*dahil\s*toplam\s*tutar[ıi]?|genel\s*toplam|grand\s*total|(^|\s)toplam\s*tutar[ıi]?(?=\s|$|\d|[:：])|(^|\s)total(?!\s*(list|net))\s*[:：$€]?/)) && x.money && !/mal\s*\/?\s*hizmet\s*toplam/.test(lt)) T.total = x.v;
       if ((x = after(lt, /ödenecek\s*tutar|amount\s*due|balance\s*due/)) && x.money) T.payable = x.v;
       if ((x = after(lt, /bugünkü\s*fatura\s*tutar[ıi]|tl\s*karş[ıi]l[ıi]ğ[ıi]/)) && x.money) extra.try_total = x.v;
-      if ((x = after(lt, /(usd|eur|dolar|euro)\s*(sat[ıi]ş|al[ıi]ş)?\s*kur(u)?|exchange\s*rate/))) { extra.fx_rate = x.v; extra.fx_cur = /eur|euro/.test(lt) ? 'EUR' : 'USD'; }
+      if ((x = after(lt, /(usd|eur|dolar|euro)\s*(sat[ıi]ş|al[ıi]ş)?\s*kur(u)?|exchange\s*rate/, true))) { extra.fx_rate = x.v; extra.fx_cur = /eur|euro/.test(lt) ? 'EUR' : 'USD'; }
     }
     return { totals: T, extra: extra };
   }
@@ -1349,6 +1358,10 @@
     if (!x || !x.items.length) return false;
     var t = x.totals || {}, s = itemsSum(x), ok = null;
     if (t.subtotal != null) ok = near(s, t.subtotal) || (t.discount != null && near(s, t.subtotal - t.discount));
+    else if (t.vat != null && (t.total != null || t.payable != null)) {
+      var due = t.total ?? t.payable;
+      ok = near(s + t.vat, due) || (t.discount != null && near(s - t.discount + t.vat, due));
+    }
     if (ok !== false && t.subtotal != null && t.vat != null && t.total != null) ok = near(t.subtotal - (t.discount || 0) + t.vat, t.total) || near(t.subtotal + t.vat, t.total);
     return ok;
   }
@@ -1462,16 +1475,17 @@
     var best = null, keep = function (r) { if (score(r) > score(best)) best = r; return r; };
     // 1) ilk ayar toplamları tutturursa hemen kabul (önceki sürümlerle aynı); 2) öteki ayar; 3) renkli başlık bantları ters çevrilerek (turuncu /
     // lacivert başlıklı ekran görüntüleri); 4) aynısı daha büyük ölçekle — en tutarlı sonuç seçilir
-    var good = function () { return best && (selfCheck(best) === true || full(best)); };
+    var good = function () { return best && selfCheck(best) === true && full(best); };
     return run({ mode: first }).then(keep).then(function (a) {
-      if (a && selfCheck(a) === true) return a;
+      if (a && good()) return a;
       step('ocr2');
       return run({ mode: second, tess: true }).then(keep, function () {}).then(function () {
         var bands = false; try { bands = !!(X.hasBands && X.hasBands(canvases[0])); } catch (e) {}
-        if (good() || !bands) return best;
-        return run({ mode: 'lat', tess: true, band: true }).then(keep, function () {}).then(function () {
+        if (good()) return best;
+        var bandPass = bands ? run({ mode: 'lat', tess: true, band: true }).then(keep, function () {}) : Promise.resolve();
+        return bandPass.then(function () {
           if (good()) return best;
-          return run({ mode: 'lat', tess: true, band: true, min: 3400 }).then(keep, function () {}).then(function () { return best; });
+          return run({ mode: 'lat', tess: true, band: bands, min: 3400 }).then(keep, function () {}).then(function () { return best; });
         });
       });
     });
@@ -1511,8 +1525,14 @@
             });
           }
           var r = parseBest(pages);
-          if (!r.items.length && !r.buyer.name) r.warnings.push('unreadable');
-          return r;
+          if (r && !r.items.length && !r.buyer.name) r.warnings.push('unreadable');
+          var textConsistent = r && r.items.length && selfCheck(r) !== false && !r.warnings.some(function (w) { return w.startsWith('check:'); });
+          if (pages.length > 4 || textConsistent || !(D() && D().docOcr)) return r;
+          return Promise.all(pages.map(function (_, i) { return renderPage(buf, i + 1, 4.2); })).then(function (canvases) {
+            return ocrRead(canvases, step);
+          }).then(function (ocr) {
+            return ocr && (selfCheck(ocr) === true || (!r?.items.length && ocr.items.length)) ? ocr : r;
+          }, function () { return r; });
         }).catch(function () { return null; });
       }
       var fin = function (r) { if (r) { r.kind = isImg ? 'image' : 'pdf'; } return r; };

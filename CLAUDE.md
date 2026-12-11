@@ -49,7 +49,8 @@ paketin yanındaki düz JS eklentileriyle (`dist/assets/*-falcon.js`) eklenir. G
 - 1.58.4: Güncelle sonrası program `--hidden`/`--watchdog` olmadan açılır (`relaunchArgs`); takas.js app.asar taşınamazsa açık kopyaları
   kapatır (`killImage`), olmazsa yerinde kopyalar + `fc /B` doğrular. Claude masaüstü dosya araçlarıyla `app.asar` İÇİ LİSTELENMEZ:
   Electron .asar'ı silinmeye kapalı açık tutar ve takası kilitler.
-- Android: APK yalnızca kullanıcı isteyince; telefon kabuğu kaynağı burada olmadığından `android` kanalı yok.
+- Her sürüm, Windows kurulumu, imzalı Android APK ve iki platformun uygulama içi güncelleme paketleri ile yayımlanır.
+  `latest.json` dosyasındaki `android` kanalı APK'yı gösterir. Telefonların mevcut `telefon.json` kanalı da yayın işinde güncellenir.
 - İmza anahtarları / şifreler depoya girmez.
 
 - 1.63 ÇIKTI AKIŞI: PDF'ler doğrudan kaydedilmez. Fatura: `openPreview` (dil → ürün adları olduğu gibi / çevrilmiş → önizle ve düzelt → PDF);

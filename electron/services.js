@@ -2054,12 +2054,23 @@ function createServices(db, { removeFile = () => {} } = {}) {
   }
   const reach = (v) => (v === null || v === undefined || v === '' ? null : v === true || Number(v) === 1 ? 1 : 0);
 
-  function saveInternet({ id, provider, speed, price, currency, paid_until, remind_days, phone, whatsapp, whatsapp_ok, telegram, telegram_ok, contact_note, note, qr, removeQr }) {
+  function saveInternet({ id, provider, speed, price, currency, paid_until, remind_days, phone, whatsapp, whatsapp_ok, telegram, telegram_ok, contacts, contact_note, note, qr, removeQr }) {
     const p = required(provider);
     const pr = price === '' || price === null || price === undefined ? null : nonNegative(price);
     const cur = pr !== null ? required(currency) : (optText(currency) || null);
     const days = Math.max(0, Math.min(60, Math.round(Number(remind_days ?? 3)) || 0));
     const until = optText(paid_until);
+    let additionalContacts;
+    if (contacts !== undefined) {
+      const values = (channel) => Array.isArray(contacts?.[channel])
+        ? [...new Set(contacts[channel].map(optText).filter(Boolean))]
+        : [];
+      const [phones, whatsapps, telegrams] = ['phone', 'whatsapp', 'telegram'].map(values);
+      phone = phones.shift() ?? null;
+      whatsapp = whatsapps.shift() ?? null;
+      telegram = telegrams.shift() ?? null;
+      additionalContacts = JSON.stringify({ phone: phones, whatsapp: whatsapps, telegram: telegrams });
+    }
     const vals = [p, optText(speed), pr, cur, until, days, optText(phone), optText(whatsapp), optText(telegram), optText(contact_note), optText(note)];
     if (id) {
       const old = db.get('SELECT * FROM internet_services WHERE id = ?', [id]);
@@ -2071,8 +2082,17 @@ function createServices(db, { removeFile = () => {} } = {}) {
       }
       if (qr) img = qr;
       db.run(`UPDATE internet_services SET provider=?, speed=?, price=?, currency_code=?, paid_until=?, remind_days=?, phone=?, whatsapp=?, telegram=?, contact_note=?, note=?, qr_path=?, updated_at=${now} WHERE id=?`, [...vals, img, id]);
+      if ((old.whatsapp || old.phone) !== (optText(whatsapp) || optText(phone))) {
+        db.run('UPDATE internet_services SET whatsapp_ok=NULL, whatsapp_checked=NULL WHERE id=?', [id]);
+      }
+      if (old.telegram !== optText(telegram)) {
+        db.run('UPDATE internet_services SET telegram_ok=NULL, telegram_checked=NULL WHERE id=?', [id]);
+      }
     } else {
       id = db.run('INSERT INTO internet_services (provider, speed, price, currency_code, paid_until, remind_days, phone, whatsapp, telegram, contact_note, note, qr_path) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [...vals, qr || null]).lastInsertRowid;
+    }
+    if (additionalContacts !== undefined) {
+      db.run('UPDATE internet_services SET additional_contacts=? WHERE id=?', [additionalContacts, id]);
     }
     // Çalışma göstergesi yalnızca değiştiyse güncellenir (ne zaman denendiği de yazılır)
     if (whatsapp_ok !== undefined) setInternetReach({ id, channel: 'whatsapp', ok: whatsapp_ok });

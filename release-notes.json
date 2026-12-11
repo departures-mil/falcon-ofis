@@ -1,5 +1,5 @@
 {
-  "tr": "Windows ve Android’de Güncelle düğmesi tek tıklamayla yeni sürümü kontrol eder ve varsa indirmeyi başlatır.",
-  "en": "On Windows and Android, one click on Update checks for a new version and starts downloading it when available.",
-  "ar": "على ويندوز وأندرويد، يبحث زر التحديث بضغطة واحدة عن إصدار جديد ويبدأ تنزيله عند توفره."
+  "tr": "Windows kurulumu ve imzalı Android APK aynı yayında. İki platform da uygulama içinden güncellenebilir. İnternet bağlantılarına birden fazla Telefon, WhatsApp ve Telegram kaydı eklenebilir. Malzeme filtresinde Bej ile Sarı ayrıldı. PDF fatura okuyucusu binlik ayraçları ve tam tutarları daha doğru okur.",
+  "en": "The Windows installer and signed Android APK ship in the same release. Both platforms can update in-app. Internet connections support multiple phone, WhatsApp and Telegram entries. Beige and yellow have separate material filters. The invoice PDF reader handles thousands separators and whole amounts more accurately.",
+  "ar": "يتوفر مثبت ويندوز وملف APK الموقّع لأندرويد في الإصدار نفسه. يمكن التحديث من داخل التطبيق على النظامين. تدعم اتصالات الإنترنت عدة أرقام هاتف وحسابات واتساب وتيليغرام. للبيج والأصفر مرشحان منفصلان في المواد. تحسّنت قراءة فواصل الآلاف والمبالغ الصحيحة في فواتير PDF."
 }
