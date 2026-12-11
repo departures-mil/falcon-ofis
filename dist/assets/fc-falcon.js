@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.3': {
+      tr: "Windows ve Android’de ekran ortasındaki deneme kutusu “111111111” metnini gösterir.",
+      en: "The centered demo box displays “111111111” on Windows and Android.",
+      ar: "يعرض مربع الاختبار في منتصف الشاشة النص «111111111» على ويندوز وأندرويد."
+    },
     '1.90.2': {
       tr: "Windows ve Android’de küçük bilgi kutusu ekranın ortasında “sfklajdfsdf” yazısını gösterir.",
       en: "A small centered box displays “sfklajdfsdf” on Windows and Android.",
