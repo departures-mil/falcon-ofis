@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.2': {
+      tr: "Windows ve Android’de küçük bilgi kutusu ekranın ortasında “sfklajdfsdf” yazısını gösterir.",
+      en: "A small centered box displays “sfklajdfsdf” on Windows and Android.",
+      ar: "يظهر النص «sfklajdfsdf» في مربع صغير وسط الشاشة على ويندوز وأندرويد."
+    },
     '1.90.1': {
       tr: "Masaüstü ve Android ekranlarına “merhaba deneme 1” etiketi eklendi.",
       en: "Added the “merhaba deneme 1” label to the desktop and Android screens.",

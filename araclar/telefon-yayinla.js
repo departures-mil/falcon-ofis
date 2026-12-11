@@ -59,10 +59,14 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   const ih = path.join(www, 'index.html');
   let h = fs.readFileSync(ih, 'utf8');
   const desktopHtml = fs.readFileSync(path.join(__dirname, '..', 'dist', 'index.html'), 'utf8');
-  const releaseLabel = desktopHtml.match(/<div id="falcon-deneme-mesaji"[^>]*>[^<]*<\/div>/)?.[0];
-  if (releaseLabel && !h.includes('id="falcon-deneme-mesaji"')) {
-    h = h.replace(/<\/body>/i, `    ${releaseLabel}\n  </body>`);
-    if (!h.includes(releaseLabel)) throw new Error('Telefon arayüzüne sürüm etiketi eklenemedi.');
+  const releaseLabelPattern = /<div id="falcon-deneme-mesaji"[^>]*>[^<]*<\/div>/;
+  const releaseLabel = desktopHtml.match(releaseLabelPattern)?.[0];
+  if (releaseLabel) {
+    const updatedHtml = releaseLabelPattern.test(h)
+      ? h.replace(releaseLabelPattern, () => releaseLabel)
+      : h.replace(/<\/body>/i, () => `    ${releaseLabel}\n  </body>`);
+    if (!updatedHtml.includes(releaseLabel)) throw new Error('Telefon arayüzüne sürüm etiketi eklenemedi.');
+    h = updatedHtml;
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('kullanim.js')) {
