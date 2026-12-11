@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.4': {
+      tr: "Windows ve Android açılışındaki deneme kutusu kaldırıldı.",
+      en: "Removed the temporary demo box from startup on Windows and Android.",
+      ar: "أزيل مربع الاختبار المؤقت من شاشة بدء التشغيل على ويندوز وأندرويد."
+    },
     '1.90.3': {
       tr: "Windows ve Android’de ekran ortasındaki deneme kutusu “111111111” metnini gösterir.",
       en: "The centered demo box displays “111111111” on Windows and Android.",

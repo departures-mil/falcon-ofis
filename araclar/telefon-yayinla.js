@@ -58,15 +58,10 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
 {
   const ih = path.join(www, 'index.html');
   let h = fs.readFileSync(ih, 'utf8');
-  const desktopHtml = fs.readFileSync(path.join(__dirname, '..', 'dist', 'index.html'), 'utf8');
-  const releaseLabelPattern = /<div id="falcon-deneme-mesaji"[^>]*>[^<]*<\/div>/;
-  const releaseLabel = desktopHtml.match(releaseLabelPattern)?.[0];
-  if (releaseLabel) {
-    const updatedHtml = releaseLabelPattern.test(h)
-      ? h.replace(releaseLabelPattern, () => releaseLabel)
-      : h.replace(/<\/body>/i, () => `    ${releaseLabel}\n  </body>`);
-    if (!updatedHtml.includes(releaseLabel)) throw new Error('Telefon arayüzüne sürüm etiketi eklenemedi.');
-    h = updatedHtml;
+  // APK ve güncelleme paketi önceki telefon arayüzünden hazırlanabilir. Eski deneme kutusunu temizle.
+  const withoutDemo = h.replace(/<div id="falcon-deneme-mesaji"[^>]*>[^<]*<\/div>/g, '');
+  if (withoutDemo !== h) {
+    h = withoutDemo;
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('kullanim.js')) {
