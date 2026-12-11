@@ -1,47 +1,47 @@
 {
- "version": "1.90.4",
- "notes": "Windows ve Android açılışındaki deneme kutusu kaldırıldı.",
- "size": 16636623,
- "sha256": "ab12d773059016901d0a038a1654316b6254de16d649fd0a3c1c1d7330a0fcf0",
- "sig": "MEUCIFc97joZnM8AA8B0Osaqp3bGCsr/udSj2tGuCQggN1dMAiEApOryRjCC+iFE+yGDCA9AvUYq550G7bvpK0rdNyVysdg=",
- "file": "telefon-1.90.4.fopk",
+ "version": "1.90.5",
+ "notes": "Malzemelerde her renk tonu üstte kendi renkli yuvarlağı ve adediyle ayrı filtrelenir.",
+ "size": 16637092,
+ "sha256": "17493d70ebfd6fa5a1cdfa5d07a21f87e9f21831ad84a7a9006f2ce4e9e53e35",
+ "sig": "MEQCIFugoVre4NirIRgMGsgsMr1EdUgOrQ/3L7GhSaYUULR4AiBIVt6aldh/MBYT204fpuCCw9XuSZrOYoSmcTAxDeM43g==",
+ "file": "telefon-1.90.5.fopk",
  "minShell": 8,
- "publishedAt": "2026-12-11T16:03:10.698Z",
+ "publishedAt": "2026-12-11T19:00:16.521Z",
  "raw": {
-  "size": 27133241,
-  "sha256": "007e24ed46b8e453d9f454b221a7452948b69772d09ff64e62985f4323071c8e",
-  "sig": "MEUCIQCpKFYu2XySTZo9NrNAUW16l35zE7yTie2hRPCZsjAPXwIgReKg7ap2zAwPIJAdgCtJxBEBMQElXOrpdZIhjYtrU/M="
+  "size": 27134252,
+  "sha256": "7d369c82b609207a8cfa4e8224edaf4c026c4c9a18cbe0e840e50a1a05c09973",
+  "sig": "MEYCIQDK9DfwaoJpEfKbGcCCQ25wGIMFvugn3XT4oSpsHusnWgIhALuhFYzPUaFSazX12r9AbHFqmpIVsgprRoPBkCTqnK/A"
  },
  "patches": {
-  "1.90.3": {
-   "file": "telefon-yama-1.90.3-1.90.4.fopk",
-   "size": 107593,
-   "sha256": "0da6a6e5369d857bace0aed053927985d27c2a04ce07f4093c0b31d2754cd843",
+  "1.90.4": {
+   "file": "telefon-yama-1.90.4-1.90.5.fopk",
+   "size": 429856,
+   "sha256": "9f27e47d831732c6b5e9681e8928a502d600a5cc313b69877ff4ce09ff61e52b",
    "changed": 3
+  },
+  "1.90.3": {
+   "file": "telefon-yama-1.90.3-1.90.5.fopk",
+   "size": 430710,
+   "sha256": "ed5b47e94978b1ebf74f20aea3e649088fda5a5ad5e62c4c95a245f5500ed394",
+   "changed": 4
   },
   "1.90.2": {
-   "file": "telefon-yama-1.90.2-1.90.4.fopk",
-   "size": 107593,
-   "sha256": "45788cc414a23ebfb0f55601221b3ba0cdc0decc2b45f04990021d4de6470345",
-   "changed": 3
+   "file": "telefon-yama-1.90.2-1.90.5.fopk",
+   "size": 430710,
+   "sha256": "47d7465c983c383f03e62fa94ffbe6461c06dd3e8478ca8a77a8ae62076e6084",
+   "changed": 4
   },
   "1.90.1": {
-   "file": "telefon-yama-1.90.1-1.90.4.fopk",
-   "size": 107593,
-   "sha256": "69f947973fb0dd38eedb81283bd5362ca5e616591a17f02be1786b1cc5d54b92",
-   "changed": 3
+   "file": "telefon-yama-1.90.1-1.90.5.fopk",
+   "size": 430710,
+   "sha256": "533e06936ce7594dccb52a8b10dd944323537a6edbc8358e87a29f6430678c6e",
+   "changed": 4
   },
   "1.90.0": {
-   "file": "telefon-yama-1.90.0-1.90.4.fopk",
-   "size": 107593,
-   "sha256": "e5b3632f3efec26e385372ac020d883902e4da653a35593316e65dfb83e1f9b2",
-   "changed": 3
-  },
-  "1.89.5": {
-   "file": "telefon-yama-1.89.5-1.90.4.fopk",
-   "size": 468078,
-   "sha256": "7d4743f4d9bd3e446f3f045a007c79ff926e2edbb8dc3d5c900650158e5b3734",
-   "changed": 5
+   "file": "telefon-yama-1.90.0-1.90.5.fopk",
+   "size": 430710,
+   "sha256": "ae628cbac1813b93f8a408577b2a6feb8f2f84af5c329eb6b36de262728bc5b2",
+   "changed": 4
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    606,
-   "191ecd333e164fa86e7760f6a6530d797b3d0967316899605c4d5afff687d84d"
+   "6f0adc20aefe438d5e956809f113e2e8fe66178660b4ff9ebf876e9af58906e2"
   ],
   [
    "assets/arama-falcon.js",
@@ -103,7 +103,7 @@
   [
    "assets/index-j5p7v7a8.js",
    385397,
-   "3dec7749d26219cd6e1f0a17d1f1d8e327d599cdede0478d11e3ee8019abc243"
+   "c01c1e7cb587d651e763ac2d8a6d57ba327c4bab892b6623eb6fa954dd89e56f"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -422,8 +422,8 @@
   ],
   [
    "assets/main-DU5bBGrJ.js",
-   1075089,
-   "75e1bb54ff454ea4e3576a032f8b892b58804f021555f936503bc931e82e16ac"
+   1076095,
+   "7252e1cd2a62b4383c769afaa945419790f23e28d702263aa89e9fd113e1d0cb"
   ],
   [
    "assets/noto-sans-arabic-arabic-400-normal-AAMxebZb.woff2",
@@ -761,10 +761,9 @@
    "cf3adca5f8f3ad500f277613a11edbbce82a0149daac8a41dfb6a10154b09ecc"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.4.apk",
- "apkVersion": "1.90.4",
+ "apkFile": "Falcon-Ofis-v1.90.5.apk",
+ "apkVersion": "1.90.5",
  "apkSize": 17705860,
- "apkSha256": "a6258ab0bb8037db607f95662da32639b6ea6e5244621a8491fcd38bdf0373dc",
- "apkSig": "MEQCICkCXzdktRPIyA75KYn0v0yMSmD3u1mFGoYEvtFa+a4UAiBdmXp2Qt2o7B8iKk8TZS4WsSKX2KSYcZulx5xPwBeIgA==",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@d007c134b730b2199592d992a060342a0af7cd3d/guncelleme/"
+ "apkSha256": "bef644ffe3e4f001bc75343ca3bedaa8f2e0fbbcaccfa161199a5e17fbb78509",
+ "apkSig": "MEUCIQDmc0VYjwH7tGN0/paPC4OUWhVDZx7+t4uPEME22TowrwIgTd7XsxvQ2k9YUNG3CZAaYd40UbKpWnLMbnz/sMxS8Ic="
 }
