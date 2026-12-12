@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.10': {
+      tr: "Sham Cash para giriş ve çıkışlarında PDF metni doğrudan okunur, taramalarda yerel OCR ve Gemini 4 Hydrogen kullanılır. Faturanın tamamı veya tek kalemi için hızlı kur dönüşümü eklendi. Windows’ta Intel grafik sürücüsü kaynaklı kapanmayı önleyen CPU modu etkin.",
+      en: "Sham Cash transfers read PDF text directly and use local OCR and Gemini 4 Hydrogen for scans. Invoices gain quick currency conversion for all items or an individual line. Windows uses CPU mode to avoid the Intel graphics driver crash.",
+      ar: "تُقرأ ملفات شام كاش النصية مباشرة وتُستخدم القراءة المحلية وGemini 4 Hydrogen للصور. أضيف تحويل سريع لعملة الفاتورة بالكامل أو لبند واحد. يستخدم ويندوز المعالج لتجنب تعطل برنامج تشغيل الرسوميات من Intel."
+    },
     '1.90.9': {
       tr: "Windows ve Android belge okuma modelleri ortak profilden seçilir. Uzun PDF’lerde sayfa sınırı kaldırıldı.",
       en: "Windows and Android use the shared document model profile, and long PDFs are read without a page cap.",

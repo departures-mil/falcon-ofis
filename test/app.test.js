@@ -1168,6 +1168,26 @@ test('derin arama her yerde + sabit arama kutusu + fatura eşleştirme arayüzü
   assert.ok(sc.includes('.sc-row .sc-val{min-width:0;overflow-wrap:anywhere') && sc.includes('.sc-row>.sc-val{grid-column:1/-1;grid-row:2'));
 });
 
+test('Sham Cash PDF: transfer tutarı ve yönü İngilizce ve Arapça etiketlerden doğru alınır', () => {
+  const vm = require('node:vm');
+  const win = { falcon: { platform: 'android' }, addEventListener() {} };
+  const ctx = vm.createContext({ window: win, document: { documentElement: { lang: 'tr' }, addEventListener() {}, readyState: 'loading' }, console });
+  vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
+  const D = win.FalconShamDekont;
+  const en = D.parseText('Sham Cash\nTRANSACTION: SEND\nTRANSACTION NUMBER:\n805123456\nTRANSACTION DATE: 2026-12-12 08:04:59\nSENDER NAME: أحمد أمين\nRECIPIENT NAME: سلمى إبراهيم\nTOTAL AMOUNT: 4,011.25 USD\nTRANSFER AMOUNT (USD): 4.000,00\nFEE: 11.25 USD');
+  assert.deepStrictEqual([D.kindDir(en.kind), en.ref, en.date, en.time, D.amountNum(en.amount), en.currency, en.to_name, en.extra.FEE],
+    ['out', '805123456', '12/12/2026', '08:04:59', 4000, 'USD', 'سلمى إبراهيم', '11.25 USD']);
+  const ar = D.parseText('شام كاش\nنوع المعاملة: استلام\nرقم المعاملة: ٨٠٥١٢٣٤٥٧\nتاريخ المعاملة: ١٢/١٢/٢٠٢٦ ١١:٤٢:١٢\nالمرسل: أحمد أمين\n١٬٢٥٠٫٧٥ دولار المبلغ\nالحساب: ٠١٢٣');
+  assert.deepStrictEqual([D.kindDir(ar.kind), ar.ref, ar.date, ar.time, D.amountNum(ar.amount), ar.currency, ar.from_name],
+    ['in', '805123457', '12/12/2026', '11:42:12', 1250.75, 'USD', 'أحمد أمين']);
+  const malformed = D.parseText('TRANSACTION: RECEIVE\nTRANSACTION DATE: 31/02/2026\nAMOUNT: 300 USD 50 USD\nFEE: 50 USD');
+  assert.strictEqual(malformed.date, '');
+  assert.strictEqual(malformed.amount, '');
+  assert.strictEqual(D.amountNum('-300.00'), null);
+  assert.strictEqual(D.amountNum('۳۰۰٫۵۰'), 300.5);
+  assert.strictEqual(D.amountNum('4.000'), 4000);
+});
+
 test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama kutusu (1.89.0)', () => {
   const vm = require('vm');
   const store = {};

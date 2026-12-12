@@ -105,7 +105,7 @@
         }
         const loc = el.querySelector('.fcyz-loc'); if (loc) loc.textContent = st.kok ? t.loc + ': ' + st.kok : '';
         if (st.platform === 'web') el.querySelectorAll('.fcyz-opt').forEach((x) => x.remove());
-        el.querySelectorAll('[data-o]').forEach((c) => { c.checked = (st.settings || {})[c.dataset.o] !== false; c.onchange = async () => { st = await B().ayar({ [c.dataset.o]: c.checked }); }; });
+        el.querySelectorAll('[data-o]').forEach((c) => { c.checked = (st.settings || {})[c.dataset.o] !== false; c.disabled = c.dataset.o === 'gpu' && !!st.forceCpu; c.onchange = async () => { st = await B().ayar({ [c.dataset.o]: c.checked }); }; });
       };
       const off = B().ilerleme((d) => {
         prog.hidden = false;

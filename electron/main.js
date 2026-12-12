@@ -2,6 +2,9 @@
 if (require('./overlay').loadOverlay()) return;
 
 const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification, Tray, Menu, nativeImage } = require('electron');
+// Intel D3D12 grafik sürücüsü yerel grafik/ML işlemlerinde uygulamayı sonlandırabiliyor.
+const softwareGraphics = process.platform === 'win32';
+if (softwareGraphics) app.disableHardwareAcceleration();
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -207,7 +210,7 @@ function createWindow() {
 
 // ---------- v1.69: çevrimdışı yapay zekâ (ortak çekirdek web/yerel-zeka) ----------
 // Paketler <userData>/yerel-zeka'ya bir kez iner (Ayarlar → Çevrimdışı yapay zekâ); güncelleme takasından etkilenmez.
-try { require('../cekirdek/electron/yerel-zeka/fc-yerel-zeka-main').install({ app, ipcMain }); } catch (e) { console.error('yerel-zeka', e); }
+try { require('../cekirdek/electron/yerel-zeka/fc-yerel-zeka-main').install({ app, ipcMain, forceCpu: softwareGraphics }); } catch (e) { console.error('yerel-zeka', e); }
 
 // ---------- v1.58: ortak çekirdek ----------
 // fcMain.install: Küçült / Orta / Tam ekran / Kapat (fc:win:*), GitHub indirmesi (fc:net:download), ana süreç hataları → arayüz
@@ -409,6 +412,7 @@ function smokeTest(win) {
       out = { error: String(err && err.message || err) };
     }
     out.errors = errors;
+    if (softwareGraphics) out.hardwareAcceleration = app.isHardwareAccelerationEnabled();
     out.fullscreen = win.isFullScreen();
     process.stdout.write(`FALCON_SMOKE ${JSON.stringify(out)}\n`);
     quitting = true;

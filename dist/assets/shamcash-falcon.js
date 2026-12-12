@@ -167,28 +167,34 @@
     m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/.exec(clean(d));
     return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
   }
-  function validDate(d) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d || ''); return !!m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 2015 && +m[3] <= 2099; }
+  function validDate(d) {
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d || '');
+    if (!m || +m[3] < 2015 || +m[3] > 2099) return false;
+    var dt = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    return dt.getUTCDate() === +m[1] && dt.getUTCMonth() === +m[2] - 1;
+  }
+  function latinDigits(s) {
+    return String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, function (d) {
+      var n = d.charCodeAt(0);
+      return String(n - (n >= 0x6f0 ? 0x6f0 : 0x660));
+    }).replace(/٫/g, '.').replace(/٬/g, ',');
+  }
   function curOf(s) {
     s = String(s || '');
     if (/USD|\$|دولار/i.test(s)) return 'USD';
-    if (/SYP|ل\.?\s?س|ليرة سورية|S\.?P/i.test(s)) return 'SYP';
+    if (/\bSYP\b|ل\.?\s*س\.?|لير[ةه]\s+سوري[ةه]|\bS\.?P\.?\b/i.test(s)) return 'SYP';
     if (/TRY|TL\b|₺/i.test(s)) return 'TRY';
     if (/EUR|€/i.test(s)) return 'EUR';
     return '';
   }
   function amountNum(s) {
-    var x = String(s || '').replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
-    if (!x) return null;
-    // v1.82: aynı ayraç birden çok kez (OCR «2.145.75» / «2,145,75»): son ayraçtan sonra 1–2 hane varsa ondalık, öncekiler binlik
-    var seps = x.replace(/\d/g, '');
-    if (seps.length >= 2 && /^(.)\1+$/.test(seps)) {
-      var lm = /^(.*\d)[.,](\d{1,2})$/.exec(x);
-      x = lm && !/[.,]\d{1,2}$/.test(lm[1]) ? lm[1].replace(/[.,]/g, '') + '.' + lm[2] : x.replace(/[.,]/g, '');
-    }
-    if (/,\d{3}(\D|$)/.test(x) && x.indexOf('.') < 0) x = x.replace(/,/g, '');
-    else if (x.indexOf(',') >= 0 && x.indexOf('.') >= 0) x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
-    else if (x.indexOf(',') >= 0) x = x.replace(',', '.');
-    var n = Number(x);
+    var raw = latinDigits(s).trim();
+    if (/[-−–()]|\S\s+[+-]?\d/.test(raw.replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?:[., ]|$))/g, ''))) return null;
+    var x = raw.replace(/[^\d.,]/g, '');
+    if (!/^\d+(?:[.,]\d+)*$/.test(x)) return null;
+    var end = /[.,](\d{1,2})$/.exec(x), whole = end ? x.slice(0, end.index) : x;
+    if (!/^\d+$|^\d{1,3}(?:[.,]\d{3})+$/.test(whole)) return null;
+    var n = Number(whole.replace(/[.,]/g, '') + (end ? '.' + end[1] : ''));
     return isFinite(n) && n > 0 ? n : null;
   }
   // Sham Cash dosya adı: sham_cash_receipt_20261126_190349_….pdf → 26/11/2026, 19:03:49 (yalnız teyit / yedek)
@@ -220,20 +226,42 @@
     return pdfjsP;
   }
   // Dönüş: { canvas, text } — text: PDF'te yazı katmanı varsa (satırlar), yoksa ''
-  function toCanvas(u8, mime) {
+  function toCanvas(u8, mime, useText) {
     if (mime === 'application/pdf') {
       return pdfjs().then(function (lib) { return lib.getDocument({ data: u8.slice(0), isEvalSupported: false, useSystemFonts: true }).promise; }).then(function (doc) {
         return doc.getPage(1).then(function (pg) {
-          var vp1 = pg.getViewport({ scale: 1 }), sc = Math.min(4, 2480 / vp1.width), vp = pg.getViewport({ scale: sc });
-          var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-          var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          var vp1 = pg.getViewport({ scale: 1 });
           return pg.getTextContent().then(function (tc) {
-            var rows = {};
-            tc.items.forEach(function (it) { if (!it.str || !it.str.trim()) return; var y = Math.round((vp1.height - it.transform[5]) / 4); (rows[y] = rows[y] || []).push({ x: it.transform[4], s: it.str }); });
-            var text = Object.keys(rows).sort(function (a, b) { return a - b; }).map(function (y) { return rows[y].sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.s; }).join(' '); }).join('\n');
-            return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { try { doc.destroy(); } catch (e) {} return { canvas: c, text: text }; });
+            var rows = new Map();
+            tc.items.forEach(function (it) {
+              if (!it.str) return;
+              var y = Math.round((vp1.height - it.transform[5]) / 4);
+              if (!rows.has(y)) rows.set(y, []);
+              rows.get(y).push({ x: it.transform[4], w: it.width || 0, h: it.height || 8, s: it.str });
+            });
+            var text = Array.from(rows.keys()).sort(function (a, b) { return a - b; }).map(function (y) {
+              var items = rows.get(y).sort(function (a, b) { return a.x - b.x; });
+              if (items.some(function (it) { return /[\ufb50-\ufdff\ufe70-\ufeff]/.test(it.s); })) {
+                // PDF.js bazı Arapça PDF'lerde görsel soldan sağa tek tek şekiller döndürür.
+                // Satırın parçalarını ters sıraya al, sayı parçalarının iç sırasını koru.
+                var prev, line = '';
+                items.reverse().forEach(function (it) {
+                  if (prev && prev.x - (it.x + it.w) > Math.max(1.5, it.h * 0.14)) line += ' ';
+                  line += it.s.normalize('NFKC');
+                  prev = it;
+                });
+                return line;
+              }
+              return items.map(function (i) { return i.s; }).join(' ');
+            }).join('\n');
+            var exact = useText && useText(text);
+            if (exact) return { text: text, exact: exact, canvas: null };
+            var vp = pg.getViewport({ scale: Math.min(4, 2480 / vp1.width, 4200 / vp1.height) });
+            var c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+            var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+            return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return { canvas: c, text: text }; });
           });
-        });
+        }).finally(function () { return doc.destroy(); });
       });
     }
     return new Promise(function (res, rej) {
@@ -251,6 +279,7 @@
 
   // ---------- 1) çevrimiçi yapay zekâ ----------
   var API = 'https://generativelanguage.googleapis.com/v1beta/';
+  var DEFAULT_MODEL = 'gemini-4-hydrogen';
   var FALLBACK = ['gemini-flash-latest', 'gemini-pro-latest', 'gemini-3.8-flash', 'gemini-3.6-flash'];
   function http(url, body, key, ms) {
     var ai = F().ai;
@@ -284,6 +313,7 @@
     '"amount":"number as printed WITH its decimals and separators, e.g. 2,145.75 or 1,500,000 (never drop the decimals)","currency":"as printed, e.g. USD or SYP","note":"NOTE value (\\"-\\" if empty)","generated":"GENERATED BY date",',
     '"extra":{"LABEL":"value"} for EVERY other labelled field printed on the receipt (fee, commission, balance, reference, status …), labels as printed; {} if none}',
     'time: copy the transaction time exactly with seconds (HH:MM:SS) from the TRANSACTION DATE line.',
+    'AMOUNT is the transferred amount only. Keep fees, balance, total debit and exchange equivalents in extra. Never combine amounts or infer direction from a name.',
     'If the receipt labels are in Arabic, map them the same way. Unknown → "". Do not guess.'
   ].join('\n');
   function viaAi(u8, mime) {
@@ -302,14 +332,24 @@
         return { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: data } }, { text: PROMPT }] }], generationConfig: g };
       };
       var memo = {}; try { memo = JSON.parse(localStorage.getItem('sc_ai_think') || '{}') || {}; } catch (e) { memo = {}; }
-      return models(key).then(function (list) {
-        var i = 0, last = null;
+      var profile = window.FC && window.FC.aiModels && window.FC.aiModels.document;
+      var primary = profile ? profile.online.preferred : DEFAULT_MODEL;
+      return Promise.resolve([primary]).then(function (list) {
+        var i = 0, last = null, fallback = false, partial = null;
         var next = function () {
-          if (i >= list.length) throw last || new Error('ai-failed');
+          if (i >= list.length) {
+            if (fallback) { if (partial) return partial; throw last || new Error('ai-failed'); }
+            fallback = true;
+            return models(key).then(function (available) {
+              list = Array.from(new Set((profile ? profile.online.candidates(available) : []).concat(available, FALLBACK))).filter(function (x) { return x !== primary; });
+              i = 0; return next();
+            }, function (e) { if (partial) return partial; throw e; });
+          }
           var left = AI_TOTAL - (Date.now() - t0);
-          if (left < 8000) { var et = new Error('timeout'); et.timeout = true; throw last || et; }
+          if (left < 8000) { if (partial) return partial; var et = new Error('timeout'); et.timeout = true; throw last || et; }
           var m = list[i++];
           var tryV = function (v) {
+            if (left <= 0) return next();
             return http(API + 'models/' + encodeURIComponent(m) + ':generateContent', body(m, v), key, Math.min(AI_REQ, left)).then(function (res) {
               if (res.status === 401 || res.status === 403) { var e = new Error('ai-key'); e.key = true; throw e; }
               if (res.status === 400 && v < 2 && /thinking/i.test(JSON.stringify(res.data || ''))) { memo[m] = v + 1; try { localStorage.setItem('sc_ai_think', JSON.stringify(memo)); } catch (e) {} left = AI_TOTAL - (Date.now() - t0); return tryV(v + 1); }
@@ -318,11 +358,12 @@
               var txt = parts.filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ''; }).join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
               var o; try { o = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) { last = e; return next(); }
               o = normDoc(o); o._model = m;
-              if (!o.ref && !o.amount) { last = new Error('ai-empty'); return next(); }
-              return o;
+              if (amountNum(o.amount) && o.ref && o.currency && kindDir(o.kind)) return o;
+              if ((o.ref || o.amount) && (!partial || (!amountNum(partial.amount) && amountNum(o.amount)))) partial = o;
+              last = new Error('ai-incomplete'); return next();
             }, function (e) { if (e && /timeout/i.test(e.message)) { last = e; return next(); } throw e; });
           };
-          return tryV(memo[m] || 0);
+          return tryV(m === primary ? 2 : memo[m] || 0);
         };
         return next();
       });
@@ -332,10 +373,12 @@
     o = o || {};
     var d = {};
     ['kind', 'ref', 'date', 'time', 'from_name', 'from_account', 'to_name', 'to_account', 'amount', 'currency', 'note', 'generated'].forEach(function (k) { d[k] = clean(o[k]); });
-    d.ref = d.ref.replace(/\s/g, '');
+    d.ref = latinDigits(d.ref).replace(/\s/g, '');
     if (d.currency) d.currency = curOf(d.currency) || d.currency.toUpperCase();
     if (!d.currency) d.currency = curOf(o.amount);
-    d.amount = d.amount.replace(/[^\d.,]/g, '');
+    d.amount = readMoney(d.amount);
+    d.date = dateFix(latinDigits(d.date)) || d.date;
+    d.time = latinDigits(d.time);
     d.kind = d.kind.toUpperCase();
     // v1.82: dekonttaki öteki etiketli alanlar (atılmaz) ve saatin kaynağı
     var ex = {}; if (o.extra && typeof o.extra === 'object') Object.keys(o.extra).forEach(function (k) { var v = clean(o.extra[k]); if (clean(k) && v && !/^[-–—]$/.test(v)) ex[clean(k)] = v; });
@@ -561,10 +604,11 @@
     return clean(out.join(' '));
   }
   function parseOcr(o) {
-    var g = function (k) { return o[k] ? o[k].text : ''; };
+    var g = function (k) { return o[k] ? o[k].text || '' : ''; };
+    var digits = function (k) { return latinDigits(g(k)); };
     var d = { kind: (/SEND|RECEIVE|TRANSFER|DEPOSIT|WITHDRAW/.exec(g('kind').toUpperCase()) || [g('kind').replace(/[^A-Z ]/g, '').trim()])[0] };
-    d.ref = (/\d{5,}/.exec(g('ref').replace(/\s/g, '')) || [''])[0];
-    var dt = g('date'), tm = /(\d{2}):?(\d{2}):(\d{2})/.exec(dt);
+    d.ref = (/\d{5,}/.exec(digits('ref').replace(/\s/g, '')) || [''])[0];
+    var dt = digits('date'), tm = /(\d{2}):?(\d{2}):(\d{2})/.exec(dt);
     d.time = tm ? tm[1] + ':' + tm[2] + ':' + tm[3] : '';
     var iso = /(20\d{2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/.exec(dt);
     d.date = iso ? dateFix(('0' + iso[3]).slice(-2) + '/' + ('0' + iso[2]).slice(-2) + '/' + iso[1]) : dateFix(dt.split(/\s-\s|\s+-|-\s+/)[0]);
@@ -573,14 +617,14 @@
     d.from_name = g('from_name'); d.to_name = g('to_name');
     // Sham Cash hesapları maskeli yazılır: "************" + son 4 hane (yalnız son 4 hane okunur)
     var acc = function (s) { var m = /(\d{4})\D*$/.exec(String(s).replace(/\s/g, '')); return m ? '************' + m[1] : ''; };
-    d.from_account = acc(g('from_account')); d.to_account = acc(g('to_account'));
-    var am = /([\d.,]+)\s*([A-Z]{3})?/.exec(g('amount').replace(/\s+(?=[\d])/g, ''));
+    d.from_account = acc(digits('from_account')); d.to_account = acc(digits('to_account'));
+    var am = /([\d.,]+)\s*([A-Z]{3})?/.exec(digits('amount').replace(/\s+(?=[\d])/g, ''));
     d.amount = am ? am[1] : ''; d.currency = curOf(g('amount')) || curOf(g('amount2')) || '';
-    var am2 = /([\d.,]+)/.exec(g('amount2').replace(/\s+(?=[\d])/g, ''));
+    var am2 = /([\d.,]+)/.exec(digits('amount2').replace(/\s+(?=[\d])/g, ''));
     // v1.82: iki okumadan biçimi düzgün olan (1,234.56 / 1234.56 / 1,500,000) esas; ikisi de değilse kuruşlu olan
     var good = function (a) { return /^\d{1,3}(,\d{3})+(\.\d{1,2})?$|^\d+(\.\d{1,2})?$/.test(a || ''); };
     var a2 = am2 ? am2[1] : '';
-    if (o._amountOk) { d.amount = amtPart(g('amount')); a2 = ''; d._amountVoted = d.amount; } // v1.82.1: oylanmış, biçime uyan okuma esas
+    if (o._amountOk) { d.amount = amtPart(digits('amount')); a2 = ''; d._amountVoted = d.amount; } // v1.82.1: oylanmış, biçime uyan okuma esas
     if (a2 && amountNum(a2) && (!good(d.amount) || !amountNum(d.amount)) && (good(a2) || !amountNum(d.amount))) d.amount = a2;
     else if (a2 && good(a2) && /[.,]\d{2}$/.test(a2) && !/[.,]\d{2}$/.test(d.amount) && Math.trunc(amountNum(a2)) === Math.trunc(amountNum(d.amount) || -1)) d.amount = a2;
     if (good(d.amount) === false && amountNum(d.amount)) { var nn = amountNum(d.amount); d.amount = String(Math.round(nn * 100) / 100); }
@@ -621,7 +665,7 @@
     if (k === 'amount') return amountNum(a) === amountNum(b);
     if (/account/.test(k)) return last4(a) === last4(b);
     if (k === 'time') return a.replace(/\D/g, '') === b.replace(/\D/g, '');
-    if (k === 'kind') return a.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) === b.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (k === 'kind') { var ka = kindDir(a), kb = kindDir(b); return ka && kb ? ka === kb : clean(a).toUpperCase() === clean(b).toUpperCase(); }
     return clean(a) === clean(b);
   }
   // Bilinen adlar: dekont adı bunlardan biriyle (boşluklar hariç) aynıysa bilinen yazılış kullanılır (çevrimdışı okuma boşluk kaçırabilir)
@@ -666,13 +710,31 @@
   // Ana okuma: { doc, source: side|both|ai|offline|none, diffs: [alan], aiError }
   function read(u8, mime, name, side, onStep, ro) {
     mime = mimeOf(name, mime); ro = ro || {};
-    var st = null, step = function (k, x) { try { if (onStep) onStep(k, x || (st ? statusText(st) : '')); } catch (e) {} };
     if (side && side.ref) {
       var d0 = normDoc(side);
       ['from_name', 'to_name', 'from_account', 'to_account', 'note', 'kind'].forEach(function (k) { if (side[k] != null) d0[k] = String(side[k]); }); // doğrulanmış metin aynen
       return Promise.resolve({ doc: d0, source: 'side', diffs: [], verified: true });
     }
-    var cvP = toCanvas(u8, mime).catch(function () { return null; });
+    var exactText = function (text) {
+      if (!text || ro.offFirst === false) return null;
+      var pt = parseText(text);
+      pt._text = true;
+      return offTrusted(pt) && kindDir(pt.kind) ? pt : null;
+    };
+    var cvP = toCanvas(u8, mime, exactText).catch(function () { return null; });
+    if (mime !== 'application/pdf') return readCompared(u8, mime, name, cvP, onStep, ro);
+    if (onStep) try { onStep('offline', t('reading')); } catch (e) {}
+    return cvP.then(function (cv) {
+      if (!cv || !cv.exact) return readCompared(u8, mime, name, cvP, onStep, ro);
+      var d = cv.exact;
+      delete d._text;
+      var checks = {};
+      FIELDS.forEach(function (k) { if (d[k]) checks[k] = 'off'; });
+      return { doc: d, source: 'offline', offDoc: Object.assign({}, d), checks: checks, diffs: [], verified: true, offFirst: true, preview: null };
+    });
+  }
+  function readCompared(u8, mime, name, cvP, onStep, ro) {
+    var st = null, step = function (k, x) { try { if (onStep) onStep(k, x || (st ? statusText(st) : '')); } catch (e) {} };
     // Önce online (yapay zekâ); internet / anahtar yoksa yalnız offline. Online okunsa bile offline okuma da yapılır ve alan alan karşılaştırılır.
     // v1.67.2: iki okuma ayrı izlenir (ekranda saniyeli durum). Online sonuç geldikten sonra offline en çok 4 sn beklenir; bitmediyse alanlar
     // online sonuçla hemen doldurulur, offline teyit arkada sürer ve bitince `late` ile tabloya eklenir. «Beklemeden doldur» (skipWait) hazır
@@ -686,11 +748,25 @@
     var offP = cvP.then(function (cv) {
       step('offline');
       if (!cv) return null;
-      if (cv.text && /SENDER|RECIPIENT|TRANSACTION|المرسل/.test(cv.text)) { var pt = parseText(cv.text); if (pt) pt._text = true; return pt; } // v1.89: PDF metin katmanı = birebir
+      var pt = cv.text ? parseText(cv.text) : null;
+      if (pt && (pt.ref || pt.amount)) {
+        pt._text = true;
+        if (pt.ref && pt.amount && pt.currency && kindDir(pt.kind) && validDate(pt.date)) return pt;
+      }
       var viaText = function () { return textOcr(cv.canvas); };
       var tess = function () { return ocrAvailable() ? viaOcr(cv.canvas).then(function (d) { return d && (d.ref || d.amount) ? d : viaText(); }, viaText) : viaText(); };
       // v1.70: yerel zekâ (PaddleOCR PP-OCRv5) kuruluysa tüm sayfa onunla da okunur; Tesseract'ın bölge okumasıyla alan alan birleşir
-      return Promise.all([viaYz(cv.canvas), Promise.resolve(tess()).catch(function () { return null; })]).then(function (r) { return mergeOff(r[0], r[1]); });
+      if (pt) delete pt._text;
+      return Promise.all([viaYz(cv.canvas), Promise.resolve(tess()).catch(function () { return null; })]).then(function (r) {
+        var ocr = mergeOff(r[0], r[1]);
+        if (!pt || !(pt.ref || pt.amount)) return ocr;
+        // Eksik metin ve OCR birleşince yalnız etiketinden okunan değer PDF'ye ait sayılır.
+        if (!ocr) return pt;
+        var merged = Object.assign({}, ocr);
+        FIELDS.forEach(function (k) { if (pt[k]) merged[k] = pt[k]; });
+        if (pt.amount) delete merged._amountVoted;
+        return merged;
+      });
     }).then(function (d) { return d || null; }, function () { return null; }).then(function (d) { st.off.done = Date.now(); st.off.ok = !!d; st.off.no = !d; tick(); return d; });
     var combine = function (aiR, off) {
       return Promise.resolve(getMe()).then(function (me) {
@@ -698,20 +774,24 @@
       return knownNames(me).then(function (known) {
         var doc, source, diffs = [];
         if (ai && off) {
-          source = 'both'; doc = ai;
+          source = 'both'; doc = Object.assign({}, ai);
           CHECK.forEach(function (k) { if (!same(k, ai[k], off[k])) diffs.push(k); });
           ['from_name', 'to_name'].forEach(function (k) { if (ai[k] && off[k] && nospace(ai[k]) !== nospace(off[k])) diffs.push(k); });
         } else if (ai) { source = 'ai'; doc = ai; }
         else if (off) { source = 'offline'; doc = off; doc.from_name = snapName(doc.from_name, known); doc.to_name = snapName(doc.to_name, known); }
         else { source = 'none'; doc = normDoc({}); }
         if (fn) {
-          if (!validDate(doc.date)) doc.date = fn.date;
+          if (!validDate(doc.date) && validDate(fn.date)) doc.date = fn.date;
           if (doc.time && fn.time && doc.date === fn.date && Math.abs(secs(doc.time) - secs(fn.time)) > 600 && source === 'offline') diffs.push('time');
         }
         if (!doc.currency && off && off.currency) doc.currency = off.currency;
         // v1.82: iki okumadan biri tutarın kuruşlarını kaybetmişse (tam sayı kısmı aynı) kuruşlu olan esas
-        var oth = doc === ai ? off : ai;
-        if (oth && oth.amount && doc.amount && /[.,]\d{1,2}$/.test(oth.amount) && !/[.,]\d{1,2}$/.test(doc.amount) && Math.trunc(amountNum(oth.amount) || 0) === Math.trunc(amountNum(doc.amount) || -1)) doc.amount = oth.amount;
+        var oth = ai ? off : ai;
+        if (oth && oth._text) ['ref', 'amount', 'currency', 'date', 'time', 'kind'].forEach(function (k) { if (oth[k]) doc[k] = oth[k]; });
+        if (oth && !oth._text && oth.amount && doc.amount && /[.,]\d{1,2}$/.test(oth.amount) && !/[.,]\d{1,2}$/.test(doc.amount) && Math.trunc(amountNum(oth.amount) || 0) === Math.trunc(amountNum(doc.amount) || -1)) doc.amount = oth.amount;
+        if (oth && !doc.ref && oth.ref) doc.ref = oth.ref;
+        if (oth && !doc.amount && oth.amount) doc.amount = oth.amount;
+        if (oth && !validDate(doc.date) && validDate(oth.date)) doc.date = oth.date;
         if (!doc.time && oth && oth.time) doc.time = oth.time;
         ['note', 'generated', 'from_name', 'from_account', 'to_name', 'to_account', 'kind'].forEach(function (k) { if ((!doc[k] || doc[k] === '-') && oth && oth[k] && oth[k] !== '-' && !(oth._partial && PARTIAL_SKIP.indexOf(k) >= 0)) doc[k] = oth[k]; });
         if (oth && oth.extra) doc.extra = Object.assign({}, oth.extra, doc.extra || {});
@@ -729,7 +809,7 @@
         var aiDoc = ai ? Object.assign({}, ai) : null, offDoc = off ? Object.assign({}, off) : null;
         if (aiDoc) { delete aiDoc._conf; delete aiDoc._model; } if (offDoc) { delete offDoc._conf; delete offDoc._partial; delete offDoc._text; }
         return { doc: doc, source: source, diffs: diffs, checks: checks, aiDoc: aiDoc, offDoc: offDoc, model: ai && ai._model || '',
-          aiError: aiR.e ? (aiR.e.pending ? 'wait' : aiR.e.skip ? 'skip' : aiR.e.key ? 'key' : aiR.e.net ? 'net' : 'fail') : '', verified: source === 'both' && !diffs.length, canvas: null };
+          aiError: aiR.e ? (aiR.e.pending ? 'wait' : aiR.e.skip ? 'skip' : aiR.e.key ? 'key' : aiR.e.net ? 'net' : 'fail') : '', verified: source === 'both' && !diffs.length && OFFQ_KEYS.concat(['kind']).every(function (k) { return checks[k] === 'ok'; }), canvas: null };
       });
       });
     };
@@ -745,7 +825,7 @@
       };
       aiP.then(function (r) { aiR = r; aiIn = true; check(); });
       // v1.89: çevrimdışı önce — çevrimdışı okuma kendi denetiminden geçtiyse ve geçmiş kıyaslamada çevrimiçiyle aynı kalitedeyse online beklenmez
-      offP.then(function (o) { off = o; offIn = true; if (!aiIn && o && ro.offFirst && offTrusted(o)) { offFast = true; return finish(); } check(); });
+      offP.then(function (o) { off = o; offIn = true; if (!aiIn && o && ro.offFirst && kindDir(o.kind) && offTrusted(o)) { offFast = true; return finish(); } check(); });
       waiting = {
         can: function () { return !fin && ((aiIn && !!aiR.d && !offIn) || (offIn && !!off && !aiIn)); },
         skip: function () { if (this.can()) finish(); }
@@ -796,7 +876,7 @@
     if (!o._text && !AMT_SC.test(amt)) return false;
     if (!/\d{5,}/.test(String(o.ref || ''))) return false;
     if (!validDate(o.date)) return false;
-    if (!o.currency) return false;
+    if (!/^(USD|TRY|SYP|EUR)$/.test(o.currency || '')) return false;
     return true;
   }
   function offTrusted(o) {
@@ -811,9 +891,12 @@
     if (!Y || !Y.available || !Y.available()) return Promise.resolve(null);
     return Y.ready('ocr').then(function (ok) {
       if (!ok) return null;
-      return Y.ocr(canvas, { langs: ['ar', 'en'], quality: 'hizli' }).then(function (r) {
+      var profile = window.FC && window.FC.aiModels && window.FC.aiModels.document;
+      var options = profile ? profile.offline.options(isDesk() ? 'electron' : 'android') : { quality: isDesk() ? 'kaliteli' : 'hizli' };
+      options.langs = ['ar', 'en'];
+      return Y.ocr(canvas, options).then(function (r) {
         var txt = (r && r.text) || '';
-        if (!/TRANSACTION|SENDER|RECIPIENT|AMOUNT/i.test(txt)) return null;
+        if (!/TRANSACTION|SENDER|RECIPIENT|AMOUNT|المرسل|المبلغ/i.test(txt)) return null;
         var d = parseText(txt);
         // hesaplar maskeli ("************" + son 4 hane); yıldızlarla karışan hane varsa güvenilmez → boş (Tesseract'ın son-4 okuması kullanılır)
         ['from_account', 'to_account'].forEach(function (k) { var v = String(d[k] || '').replace(/[^*\d]/g, ''), m = /^\*{8,}(\d{4})$/.exec(v); d[k] = m ? '************' + m[1] : ''; });
@@ -830,11 +913,16 @@
     if (!y) return t || null;
     if (!t) return y;
     var out = Object.assign({}, y);
+    if (y.ref && t.ref && y.ref !== t.ref) return y;
     FIELDS.forEach(function (k) { if (!out[k] && t[k]) out[k] = t[k]; });
     if (t.extra) out.extra = Object.assign({}, t.extra, out.extra || {});
     ['from_account', 'to_account'].forEach(function (k) { if (/^\*{12}\d{4}$/.test(t[k] || '') && !t._partial) out[k] = t[k]; });
     if (t._conf) out._conf = t._conf;
-    if (t._amountVoted) out._amountVoted = t._amountVoted;
+    if (t._amountVoted && !t._partial && (!y.currency || !t.currency || t.currency === y.currency)) {
+      out.amount = t._amountVoted;
+      if (t.currency) out.currency = t.currency;
+      out._amountVoted = t._amountVoted;
+    }
     delete out._partial;
     return out;
   }
@@ -862,7 +950,7 @@
     var FD = window.FalconDekont;
     if (!FD || !FD.ocr) return null;
     return Promise.resolve(FD.ocr(canvas)).then(function (txt) {
-      if (!txt || !/TRANSACTION|SENDER|RECIPIENT|AMOUNT/i.test(txt)) return null;
+      if (!txt || !/TRANSACTION|SENDER|RECIPIENT|AMOUNT|المرسل|المبلغ/i.test(txt)) return null;
       var d = parseText(txt);
       ['from_name', 'to_name'].forEach(function (k) { if (/[\u0600-\u06FF]/.test(d[k])) d[k] = clean(d[k].replace(/(^|\s)[A-Za-z][A-Za-z.]*(?=\s|$)/g, ' ')); });
       ['from_account', 'to_account'].forEach(function (k) { d[k] = /\*{4,}\d{4}$/.test(d[k]) ? d[k] : ''; });
@@ -873,19 +961,70 @@
   }
   function secs(s) { var m = /(\d{2}):(\d{2}):(\d{2})/.exec(s || ''); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0; }
   // PDF'in yazı katmanı varsa (bazı sürümler): "ETİKET değer" satırlarından
+  function readMoney(value) {
+    var x = clean(latinDigits(value)).replace(/\b(?:USD|SYP|TRY|EUR|TL|S\.?P)\b|ل\.?\s*س\.?|لير[ةه]\s+سوري[ةه]|دولار(?:\s+أمريكي)?|[$₺€]/gi, '').trim();
+    if (!/^\d+(?:[., ]\d+)*$/.test(x)) return '';
+    if (x.includes(' ') && !/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(x)) return '';
+    x = x.replace(/ /g, ',');
+    return amountNum(x) == null ? '' : x;
+  }
+  var RECEIPT_LABELS = [
+    ['ref', 'TRANSACTION\\s+(?:NUMBER|NO\\.?|ID)|İŞLEM\\s+(?:NUMARASI|NO)|رقم\\s+(?:العملية|المعاملة)'],
+    ['date', 'TRANSACTION\\s+DATE|TRANSACTION(?=\\s+[\\d٠-٩۰-۹])|İŞLEM\\s+TARİHİ|تاريخ\\s+(?:العملية|المعاملة)'],
+    ['time', 'TRANSACTION\\s+TIME|İŞLEM\\s+SAATİ|وقت\\s+(?:العملية|المعاملة)'],
+    ['from_account', 'SENDER\\s+ACCOUNT(?:\\s+(?:NUMBER|NO\\.?))?|GÖNDEREN\\s+HESABI|(?:رقم\\s+)?حساب\\s+المرسل'],
+    ['to_account', 'RECIPIENT\\s+ACCOUNT(?:\\s+(?:NUMBER|NO\\.?))?|ALICI\\s+HESABI|(?:رقم\\s+)?حساب\\s+(?:المستلم|المتلقي|المرسل\\s+إليه)'],
+    ['from_name', 'SENDER(?:\\s+NAME)?|GÖNDEREN(?:\\s+ADI)?|(?:اسم\\s+)?المرسل'],
+    ['to_name', 'RECIPIENT(?:\\s+NAME)?|ALICI(?:\\s+ADI)?|(?:اسم\\s+)?(?:المستلم|المتلقي|المرسل\\s+إليه)'],
+    ['amount', '(?:TRANSFER\\s+)?AMOUNT(?:\\s*\\((?:USD|SYP|TRY|EUR)\\))?|(?:İŞLEM\\s+)?TUTAR[Iİ]?|(?:قيمة\\s+)?المبلغ(?:\\s+المحول)?|مبلغ\\s+التحويل'],
+    ['currency', 'CURRENCY|PARA\\s+BİRİMİ|العملة'],
+    ['note', 'NOTE|NOT|ملاحظة|الملاحظات'],
+    ['generated', 'GENERATED(?:\\s+BY)?|تاريخ\\s+الإنشاء'],
+    ['kind', 'TRANSACTION(?:\\s+TYPE)?|İŞLEM\\s+TÜRÜ|نوع\\s+(?:العملية|المعاملة)|العملية|المعاملة']
+  ].map(function (entry) {
+    return { key: entry[0], row: new RegExp('^(' + entry[1] + ')(?:\\s*[:：]\\s*|\\s+|$)(.*)$', 'iu'),
+      rtl: new RegExp('^(.+?)\\s+(' + entry[1] + ')\\s*[:：]?$', 'iu') };
+  });
   function parseText(text) {
-    var d = normDoc({}), L = String(text).split('\n').map(clean);
-    var get = function (rx) { for (var i = 0; i < L.length; i++) { var m = rx.exec(L[i]); if (m) return clean(m[1]); } return ''; };
-    d.kind = get(/^TRANSACTION\s+(?!NUMBER|DATE)([A-Z ]+)$/i).toUpperCase(); d.ref = get(/TRANSACTION\s+NUMBER\s+(\S+)/i);
-    var dt = get(/TRANSACTION\s+(?:DATE\s+)?(\d{1,2}\/\d{1,2}\/\d{4}\s*-\s*\d{2}:\d{2}:\d{2})/i);
-    if (dt) { d.date = dt.split('-')[0].trim(); d.time = dt.split('-')[1].trim(); }
-    var dti = get(/TRANSACTION\s+(?:DATE\s+)?(\d{4}-\d{1,2}-\d{1,2}\s*-\s*\d{2}:\d{2}:\d{2})/i);
-    if (!dt && dti) { var mi = /(\d{4})-(\d{1,2})-(\d{1,2})\s*-\s*(\S+)/.exec(dti); d.date = ('0' + mi[3]).slice(-2) + '/' + ('0' + mi[2]).slice(-2) + '/' + mi[1]; d.time = mi[4]; }
-    d.from_name = get(/SENDER\s+NAME\s+(.+)$/i); d.from_account = get(/SENDER\s+ACCOUNT\s+(\S+)/i);
-    d.to_name = get(/RECIPIENT\s+NAME\s+(.+)$/i); d.to_account = get(/RECIPIENT\s+ACCOUNT\s+(\S+)/i);
-    var am = get(/AMOUNT\s+(.+)$/i); d.amount = am.replace(/[^\d.,]/g, ''); d.currency = curOf(am);
-    d.note = get(/NOTE\s+(.*)$/i) || '-';
-    var ex = extrasOf(L); if (ex) d.extra = ex;
+    var d = normDoc({}), lines = String(text || '').split(/\r?\n/).map(clean), pending = '', value = {};
+    lines.forEach(function (line) {
+      if (!line) return;
+      var label, match;
+      // Fontun Arapça tarih etiketini Farsça ي kod noktasına eşlediği PDF'ler.
+      var labelLine = line.replace(/\u06cc/g, '\u064a');
+      for (var i = 0; i < RECEIPT_LABELS.length; i++) {
+        label = RECEIPT_LABELS[i]; match = label.row.exec(labelLine);
+        if (match) { match[2] = line.slice(line.length - match[2].length); break; }
+        var reversed = label.rtl.exec(labelLine);
+        if (reversed && /[\u0600-\u06ff]/.test(reversed[2])) { match = [line, reversed[2], line.slice(0, reversed[1].length)]; break; }
+      }
+      if (match) {
+        if (label.key === 'amount' && !value.currency) value.currency = curOf(match[1]);
+        pending = match[2] ? '' : label.key;
+        if (match[2] && !value[label.key]) value[label.key] = clean(match[2]);
+      } else if (pending) {
+        if (!KNOWN_LBL.test(line) && !EXTRA_LBL.test(line)) value[pending] = line;
+        pending = '';
+      } else if (!value.kind && kindDir(line) && line.split(/\s+/).length <= 3) value.kind = line;
+    });
+    d.kind = kindDir(value.kind) === 'in' ? 'RECEIVE' : kindDir(value.kind) === 'out' ? 'SEND' : '';
+    d.ref = latinDigits(value.ref).replace(/\s/g, '').replace(/^[#:]+/, '');
+    if (!/^[\p{L}\d][\p{L}\d-]*$/u.test(d.ref)) d.ref = '';
+    var stamp = latinDigits(value.date), day = stamp.match(/(?:\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}|\d{1,2}[.\-/]\d{1,2}[.\-/]\d{4})/);
+    if (day) {
+      var chunks = day[0].split(/[.\-/]/);
+      if (chunks[0].length === 4) chunks = [chunks[2], chunks[1], chunks[0]];
+      var date = chunks[0].padStart(2, '0') + '/' + chunks[1].padStart(2, '0') + '/' + chunks[2];
+      if (validDate(date)) d.date = date;
+    }
+    var tm = (latinDigits(value.time) + ' ' + stamp).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
+    if (tm) d.time = tm[1].padStart(2, '0') + ':' + tm[2] + (tm[3] ? ':' + tm[3] : '');
+    ['from_name', 'to_name', 'note', 'generated'].forEach(function (k) { d[k] = value[k] || d[k]; });
+    ['from_account', 'to_account'].forEach(function (k) { d[k] = latinDigits(value[k]).replace(/\s/g, ''); });
+    d.amount = readMoney(value.amount);
+    d.currency = curOf(value.currency) || curOf(value.amount);
+    d.note = d.note || '-';
+    var ex = extrasOf(lines); if (ex) d.extra = ex;
     return d;
   }
   // v1.82: bilinen etiketler dışındaki «ETİKET değer» satırları (ücret, komisyon, bakiye, referans …) — atılmaz
@@ -956,10 +1095,13 @@
           var dir = directionOf(me, d) || '', dirFrom = dir ? 'me' : '';
           var want = opts.direction === 'in' || opts.direction === 'out' ? opts.direction : '';
           var kd = kindDir(d.kind), conflict = false;
-          if (!dir && kd) { // v1.67.1: dekont türü (SEND → çıkış, RECEIVE → giriş)
-            dir = kd; dirFrom = 'kind'; conflict = !!want && want !== kd;
-            if (!conflict) addMe(dir === 'out' ? d.from_name : d.to_name, dir === 'out' ? d.from_account : d.to_account).catch(function () {});
+          if (!dir && kd) {
+            dir = kd; dirFrom = 'kind';
+            if ((!want || want === kd) && (res.verified || !(res.diffs || []).length)) {
+              addMe(dir === 'out' ? d.from_name : d.to_name, dir === 'out' ? d.from_account : d.to_account).catch(function () {});
+            }
           }
+          conflict = !!(want && dir && want !== dir);
           if (!dir && want && res.source !== 'none') { // yön bulunamadı: formdaki yön esas, adımı öğren (sonraki dekontlar kendiliğinden)
             dir = want; dirFrom = 'form';
             addMe(dir === 'out' ? d.from_name : d.to_name, dir === 'out' ? d.from_account : d.to_account).catch(function () {});
@@ -988,8 +1130,8 @@
 
   function kindDir(k) {
     k = String(k || '').toUpperCase();
-    if (/^(SEND|SENT|TRANSFER OUT|WITHDRAW|PAY|PAYMENT|إرسال|ارسال|تحويل صادر)/.test(k)) return 'out';
-    if (/^(RECEIVE|RECEIVED|DEPOSIT|TRANSFER IN|استلام|استقبال|إيداع|تحويل وارد)/.test(k)) return 'in';
+    if (/^(?:SEND|SENT|TRANSFER OUT|WITHDRAW|PAY|PAYMENT)\b|^(?:GÖNDER|ÇIKIŞ|إرسال|ارسال|تحويل صادر)/u.test(k)) return 'out';
+    if (/^(?:RECEIVE|RECEIVED|DEPOSIT|TRANSFER IN)\b|^(?:GELEN|GİRİŞ|استلام|استقبال|إيداع|تحويل وارد)/u.test(k)) return 'in';
     return '';
   }
   // Kayıtlı Sham Cash alıcısı: hesabın son 4 hanesi ya da ad (boşluklar hariç) aynıysa
@@ -1128,7 +1270,10 @@
   function detect(file) {
     if (/sham[\s_\-]?cash/i.test(file && file.originalName || '')) return Promise.resolve(true);
     return bytesOf(file).then(function (u8) {
-      return toCanvas(u8, mimeOf(file.originalName, file.mime)).then(function (cv) {
+      return toCanvas(u8, mimeOf(file.originalName, file.mime), function (txt) {
+        return /sham[\s_-]*cash|شام\s*كاش/i.test(txt || '');
+      }).then(function (cv) {
+        if (cv.exact) return true;
         if (cv.text) return /SHAM\s?CASH|TRANSACTION\s+NUMBER|RECIPIENT\s+ACCOUNT/i.test(cv.text);
         var small = document.createElement('canvas'), k = Math.min(1, 1100 / cv.canvas.width);
         small.width = Math.round(cv.canvas.width * k); small.height = Math.round(cv.canvas.height * k);
@@ -1289,7 +1434,11 @@
     Promise.all([bytesP, accounts(), categories(), getMe()]).then(function (r) {
       var u8 = r[0], accs = r[1], cats = r[2], me = r[3];
       return (src.result ? Promise.resolve(src.result) : read(u8, file.mime, file.originalName, file.side)).then(function (res) {
-        if (res.preview) pv.appendChild(el('img', { src: res.preview.toDataURL('image/jpeg', 0.85), alt: '' }));
+        var appendPreview = function (cv) { if (cv && pv.isConnected) pv.appendChild(el('img', { src: cv.toDataURL('image/jpeg', 0.85), alt: '' })); };
+        if (res.preview) appendPreview(res.preview);
+        else if (res.offFirst && mimeOf(file.originalName, file.mime) === 'application/pdf') {
+          toCanvas(u8, 'application/pdf').then(function (cv) { appendPreview(cv.canvas); }).catch(function () {});
+        }
         return dupOf(res.doc.ref).then(function (dup) { return form(res, accs, cats, me, dup); });
       });
     }).catch(function (e) { st.className = 'scd-st err'; st.textContent = t('fileErr') + (e && e.message ? ' (' + e.message + ')' : ''); });

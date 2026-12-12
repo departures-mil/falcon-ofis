@@ -266,14 +266,14 @@ function install(opt) {
     return { root, platform: platKey, supported: !!(m && packFiles(m, 'runtime')), busy: !!busy, version: m && m.version,
       packs: Object.fromEntries(['runtime', 'ocr', 'mt', 'llm'].map((n) => [n, { installed: !!s.packs[n], bytes: size(n), variant: m && n === 'llm' ? packKey(m, n) : undefined, update: !!(s.packs[n] && m && packFiles(m, n) && s.packs[n].version !== packVer(m, n)) }])),
       kok: root, otomatik: (s.settings || {}).otomatik !== false, bekci: bekciDurum,
-      ramGB: Math.round(ramGB), ortakIlerleme: indiriyorum ? null : ortakOku(), ocr: ready(['runtime', 'ocr']), mt: ready(['runtime', 'mt']) || ready(['runtime', 'llm']), llm: ready(['runtime', 'llm']), settings: s.settings || {} };
+      ramGB: Math.round(ramGB), ortakIlerleme: indiriyorum ? null : ortakOku(), ocr: ready(['runtime', 'ocr']), mt: ready(['runtime', 'mt']) || ready(['runtime', 'llm']), llm: ready(['runtime', 'llm']), forceCpu: !!opt.forceCpu, settings: opt.forceCpu ? { ...s.settings, gpu: false } : s.settings || {} };
   }
 
   function startWorker() {
     if (worker) return worker;
     const src = (f) => fs.readFileSync(path.join(here, f), 'utf8');
     const settings = state().settings || {};
-    worker = new Worker(src('yz-worker.js'), { eval: true, workerData: { packDir: root, sources: { ocr: src('fc-ocr.js'), mt: src('fc-mt.js') }, gpu: settings.gpu !== false, ollama: settings.ollama !== false, llm: settings.llm !== false } });
+    worker = new Worker(src('yz-worker.js'), { eval: true, workerData: { packDir: root, sources: { ocr: src('fc-ocr.js'), mt: src('fc-mt.js') }, gpu: !opt.forceCpu && settings.gpu !== false, ollama: settings.ollama !== false, llm: settings.llm !== false } });
     worker.on('message', (m) => { const p = pending.get(m.id); if (!p) return; pending.delete(m.id); m.ok ? p.res(m.result) : p.rej(new Error(m.error)); });
     const fail = (e) => { for (const p of pending.values()) p.rej(e instanceof Error ? e : new Error('Yerel zeka durdu')); pending.clear(); worker = null; };
     worker.on('error', fail); worker.on('exit', () => fail(new Error('Yerel zeka durdu')));
