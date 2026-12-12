@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.15': {
+      tr: "Yeni ve kayıtlı faturalara düzenlenebilir alt bilgi bölümleri eklenebilir. PDF ve fotoğraflardan okunan notlar ile koşullar önizlenip faturaya ayrı olarak aktarılabilir.",
+      en: "Add editable footer sections to new and existing invoices. Review notes and terms extracted from PDFs or photos and import them separately.",
+      ar: "أضف أقسامًا قابلة للتحرير أسفل الفواتير الجديدة والمحفوظة. راجع الملاحظات والشروط المستخرجة من ملفات PDF أو الصور وانقلها إلى الفاتورة بشكل مستقل."
+    },
     '1.90.14': {
       tr: "Yeni fatura ve fatura düzenlemede hazır yüzdelerle, özel oranla veya sabit tutarla indirim uygulanabilir. Tüm kalemler tek tıkla TL → USD → SYP veya SYP → USD → TL olarak çevrilebilir.",
       en: "New and edited invoices support preset, custom percentage, and fixed-amount discounts. Convert all items in one click through TRY → USD → SYP or SYP → USD → TRY.",

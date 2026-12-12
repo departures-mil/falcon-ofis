@@ -301,6 +301,46 @@ test('PDF aktarımı belge para biriminde kalır, kuruş farkları teyit edilmez
   assert.doesNotMatch(imp, /dstCur|invoiceMarketRates\(|invoiceFx(Draft|Value|Item)\(/);
 });
 
+
+test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
+  const P = require('../dist/assets/fatura-pdf.js');
+  const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>
+    cells.map(([x, str]) => ({ x, y, str, w: 5 * str.length, h: 10 }))) });
+  const result = P.parseBest([
+    page([
+      [60, [42, 'Ödeme Koşulları: peşin']],
+      [200, [45, 'Mal Hizmet'], [320, 'Miktar'], [390, 'Birim Fiyat'], [485, 'Tutar']],
+      [225, [45, 'Ürün A'], [320, '1'], [390, '4.000,00 TL'], [485, '4.000,00 TL']],
+      [250, [350, 'Genel Toplam'], [485, '4.000,00 TL']],
+      [315, [45, 'Notlar ve Fiyatlandırma Koşulları']],
+      [334, [45, '• Türkçe fiyat açıklaması']],
+      [347, [54, 'alt satırda devam eder.']],
+      [366, [45, '• Garantili ürün.']],
+      [795, [520, 'Sayfa 1 / 2']]
+    ]),
+    page([[44, [45, '• Son koşul.']], [795, [520, 'Sayfa 2 / 2']]])
+  ]);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].price, 4000);
+  assert.deepEqual(result.footer, [{
+    title: 'Notlar ve Fiyatlandırma Koşulları',
+    text: '• Türkçe fiyat açıklaması alt satırda devam eder.\n• Garantili ürün.\n• Son koşul.'
+  }]);
+  assert.deepEqual(P.verify(P.normalize({ ...result, footer: [{ title: 'AI', text: 'farklı' }] }), result).footer, result.footer);
+  assert.deepEqual(P.parseBest([page([[50, [42, 'نص خاص بالتسليم فقط.']]])], { footerOnly: true }).footer, [
+    { title: '', text: 'نص خاص بالتسليم فقط.' }
+  ]);
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const original = { customer: 'Alt bilgi testi', date: '2026-03-01', items: [{ name: 'Ürün', qty: 1, price: 10 }], currency: 'TRY' };
+  const id = api.call('saveInvoice', original).id;
+  const footer = JSON.stringify([{ title: 'Faturaya özel koşullar', text: 'Türkçe alt bilgi.\n'.repeat(250) }]);
+  api.call('saveInvoice', { ...original, id, meta: { invoice_footer: footer } });
+  assert.equal(JSON.parse(db.get('SELECT meta FROM invoices WHERE id=?', [id]).meta).invoice_footer, footer);
+  api.call('saveInvoice', { ...original, id, meta: {} });
+  assert.equal(db.get('SELECT meta FROM invoices WHERE id=?', [id]).meta, null);
+});
+
 test('İki adımlı fatura dönüşümü ara fiyatı, ilk fiyatı ve kurları kayıtta korur', async () => {
   const code = read('dist/assets/fatura-falcon.js');
   const convert = require('node:vm').runInNewContext(code.slice(code.indexOf('  function invoiceFxValue('), code.indexOf('  function q(sql,')) +

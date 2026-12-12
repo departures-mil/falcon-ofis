@@ -1027,11 +1027,100 @@
     if (tt.extra.vat_rate != null) items.forEach(function (it) { if (it.vat == null) it.vat = tt.extra.vat_rate; });
     return { source: 'offline', parser: 'generic', seller: seller ? gParty(seller.b.lines) : {}, buyer: buyer ? gParty(buyer.b.lines) : {}, meta: meta, items: items, totals: tt.totals, currency: cur, warnings: warnings };
   }
+
+  // Alt bilgiyi tablodan ayır. Başlıkları ve maddelerin satır sınırlarını sakla.
+  function footerSections(value) {
+    if (typeof value === 'string') { try { value = JSON.parse(value); } catch (e) { return []; } }
+    if (!Array.isArray(value)) return [];
+    var seen = new Set();
+    return value.reduce(function (sections, part) {
+      if (!part || typeof part.text !== 'string') return sections;
+      var title = typeof part.title === 'string' ? clean(part.title) : '';
+      var text = part.text.replace(/\r\n?/g, '\n').trim();
+      var key = [title, text].map(function (v) { return v.normalize('NFC').replace(/\s+/g, ' '); }).join('\n');
+      if (text && !seen.has(key)) { seen.add(key); sections.push({ title: title, text: text }); }
+      return sections;
+    }, []);
+  }
+  var FOOT_BULLET = /^(?:[•●▪◦‣■*–—-]\s+|\d{1,3}[.)]\s+)/u;
+  var FOOT_TOTAL = /^(?:genel toplam|ara toplam|toplam tutar|odenecek tutar|vergiler dahil|mal hizmet toplam|grand total|total amount|sub\s*total|amount (?:due|payable)|المجموع الكلي|المجموع الفرعي|الاجمالي|المبلغ المستحق)(?=$|[\s:：(])/u;
+  var FOOT_PAGE = /^(?:(?:sayfa|page|صفحة)\s+)?\d+\s*(?:\/|of)\s*\d+$|^(?:page|sayfa|صفحة)\s+\d+$/iu;
+  var FOOT_HEADING = /^(?:notlar?(?: ve (?:fiyatlandirma|satis|odeme|teslimat) (?:kosullari|sartlari))?|fatura notlari|alt bilgi(?:ler)?|aciklama(?:lar)?|ek aciklamalar|[a-z ]{0,32}(?:kosullari|sartlari)|(?:odeme|teslimat|banka|garanti|iade|iletisim) bilgileri|odeme sekli|iban|yasal (?:aciklamalar|notlar)|notes?(?: (?:and|&) (?:pricing )?(?:terms(?: and conditions)?|conditions))?|invoice notes|remarks?|terms(?: and conditions)?|(?:payment|pricing|delivery|sales|warranty|return) terms|payment instructions|bank (?:details|information)|footer(?: information)?|additional information|ملاحظ(?:ة|ات)(?: الفاتورة)?|الشروط(?: والاحكام)?|(?:شروط|طريقة) (?:الدفع|التسليم|البيع)|البيانات المصرفية|معلومات الدفع|معلومات اضافية)$/u;
+  function footerKey(s) {
+    return low(s).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+  }
+  function footerHeading(text) {
+    if (FOOT_BULLET.test(text)) return null;
+    var m = /^([^:：]{1,105})[:：]\s*(.+)$/.exec(text);
+    var title = (m ? m[1] : text).replace(/[:：]\s*$/, '').trim();
+    return FOOT_HEADING.test(footerKey(title)) ? { title: title, text: m ? m[2] : '' } : null;
+  }
+  function footerLine(l) {
+    var rtl = l.items.reduce(function (n, it) { return n + (/[\u0600-\u06ff]/u.test(it.str) ? it.str.length : -it.str.length); }, 0) > 0;
+    return rtl ? clean(l.items.slice().reverse().map(function (it) { return it.str; }).join(' ')) : textOf(l.items);
+  }
+  function splitFooter(pages, plain) {
+    var blocks = [];
+    var invoiceSeen = false, previousFooterPage = -2;
+    var content = pages.map(function (pg, page) {
+      var rows = linesOf(pg.items), texts = rows.map(footerLine);
+      var lastHeader = findHeader(rows, 0), lastTotal = -1;
+      rows.forEach(function (row, i) {
+        var h = gHeaderAt(rows, i);
+        if (h) lastHeader = Math.max(lastHeader, i);
+        if (FOOT_TOTAL.test(footerKey(texts[i]))) lastTotal = i;
+      });
+      var invoiceLike = lastHeader >= 0 || lastTotal >= 0 || texts.some(function (t) {
+        return /^(?:(?:fatura|teklif|invoice|quotation|document)\s*(?:no|numarasi|number|tarihi|date)\b|(?:sayin|bill to)\b|e-[a-z]*fatura\b)/u.test(footerKey(t));
+      });
+      var anchor = Math.max(lastHeader, lastTotal);
+      var start = texts.findIndex(function (t, i) { return i > anchor && footerHeading(t); });
+      if (start < 0 && lastTotal >= 0) start = texts.findIndex(function (t, i) {
+        return i > lastTotal && (FOOT_BULLET.test(t) || /^(?:fiyatlar|odeme kosul|teslimat sure|iade kosul|all prices|payment is|payment due|delivery within|الاسعار|الدفع خلال)(?=[\p{L}\s:]|$)/u.test(footerKey(t)));
+      });
+      var continued = start < 0 && !invoiceLike && previousFooterPage === page - 1 && texts.some(function (t) { return FOOT_BULLET.test(t); });
+      if (start < 0 && anchor < 0 && !invoiceLike && ((plain && !invoiceSeen) || continued)) start = 0;
+      invoiceSeen = invoiceSeen || invoiceLike;
+      if (start < 0) return pg;
+      var firstBlock = blocks.length, section = null, previous = null;
+      function flush() {
+        if (section && section.lines.length) blocks.push({ title: section.title, text: section.lines.join('\n') });
+      }
+      for (var i = start; i < texts.length; i++) {
+        var str = texts[i], row = rows[i];
+        if (!str || FOOT_PAGE.test(str) || /^(?:TL|TRY|USD|SYP|EUR|[\d., ]+)$/i.test(str) ||
+            /^(?:tesekkur ederiz|thank you(?: for your business)?|شكرا لكم)[.!]?$/u.test(footerKey(str))) continue;
+        var heading = footerHeading(str);
+        if (heading) {
+          flush();
+          section = { title: heading.title, lines: heading.text ? [heading.text] : [] };
+          previous = heading.text ? row : null;
+          continue;
+        }
+        if (!section) section = { title: '', lines: [] };
+        var newLine = !previous || FOOT_BULLET.test(str) || /^[^:：]{1,35}[:：]\s/u.test(str) ||
+          row.y - previous.y > Math.max(12, 1.65 * Math.max(row.h, previous.h)) ||
+          (Math.abs(row.x0 - previous.x0) > Math.max(14, row.h * 1.5) && /[.!?]$/.test(section.lines.at(-1)));
+        if (newLine) section.lines.push(str);
+        else section.lines[section.lines.length - 1] += ' ' + str;
+        previous = row;
+      }
+      flush();
+      if (blocks.length === firstBlock) return pg;
+      if (continued) blocks[firstBlock - 1].text += "\n" + blocks.splice(firstBlock, 1)[0].text;
+      previousFooterPage = page;
+      var hidden = new Set(rows.slice(start).flatMap(function (row) { return row.items; }));
+      return Object.assign({}, pg, { items: pg.items.filter(function (it) { return !hidden.has(it); }) });
+    });
+    return { pages: content, footer: footerSections(blocks) };
+  }
+
   // Konumlu okumanın en iyisi: e-Fatura düzeni ile genel düzen; tutarlı (kalem toplamı = ara toplam) ve daha çok kalemli olan
-  function parseBest(pages) {
+  function parseBest(pages, opts) {
+    var output = splitFooter(pages, !!(opts && opts.footerOnly));
     var a = null, b = null;
-    try { a = normalize(parseLayout(pages)); } catch (e) { a = null; }
-    try { b = normalize(parseGeneric(pages)); } catch (e) { b = null; }
+    try { a = normalize(Object.assign(parseLayout(output.pages), { footer: output.footer })); } catch (e) { a = null; }
+    try { b = normalize(Object.assign(parseGeneric(output.pages), { footer: output.footer })); } catch (e) { b = null; }
     if (!a) return b; if (!b) return a;
     var score = function (x) { return (selfCheck(x) === true ? 1000 : 0) + x.items.length * 10 + (x.buyer.name ? 2 : 0) + (x.seller.name ? 2 : 0) + (x.totals.total != null ? 1 : 0); };
     var r = score(b) > score(a) ? b : a, o = r === a ? b : a;
@@ -1137,10 +1226,12 @@
     ' "buyer":{ same keys as seller },',
     ' "meta":{"date":"","number":"","ettn":"","scenario":"","inv_type":"","customization":"","issue_time":"","campaign":"","cargo":"","order_no":"","order_date":"","waybill_no":"","waybill_date":"","due_date":"","valid_until":"","sales_rep":"","payment_terms":"","doc_fx_rate":null,"doc_fx_cur":"","doc_try_total":null},',
     ' "currency":"TRY|USD|EUR|SYP",',
+    ' "footer":[{"title":"","text":""}],',
     ' "items":[{"no":1,"depot":"","code":"","name":"","model":"","part_no":"","serial":"","qty":0,"unit":"","list_price":null,"disc_rate":null,"disc_amount":null,"price":0,"amount":0,"vat":null,"vat_amount":null,"status":""}],',
     ' "totals":{"subtotal":0,"discount":0,"vat":0,"total":0,"payable":0}}',
     'seller = the company that ISSUED the document (its logo, bank accounts / IBAN, stamp, "Tel", Tax ID usually belong to it). buyer = the addressee / customer',
     '("SAYIN", "Customer", "Bill to", the framed address box, "Yetkili" contact person). contact = the named contact person ("Yetkili", "Attn").',
+    'footer: copy any invoice-specific notes, pricing, payment, delivery, warranty or other terms printed below the line items or totals. Preserve each heading, paragraph and bullet exactly as printed, with newline characters between bullets. Use an empty title for an untitled section. Omit repeated branding, page numbers and totals. If the image is only the notes area, return that section even if it has no line items. Do not translate or invent text.',
     'items: one entry per table line in order (tables may continue over several pages with the header repeated; skip repeated headers, page footers like "Total: 28" or "Page 1 / 3").',
     'name = the full product / service description joined into one line (descriptions may wrap over several lines; drop stray "0" lines). code = item / stock code column.',
     'model / part_no / serial = values written as "Model:", "P/N:", "S/N:" inside the description (keep them in name too).',
@@ -1172,7 +1263,7 @@
       if (!key || r[1] === 'local') { var e = new Error('no-ai'); e.skip = true; throw e; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { var e2 = new Error('offline'); e2.net = true; throw e2; }
       var body = {
-        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: opts && opts.mime || 'application/pdf', data: b64(buf) } }, { text: PROMPT }] }],
+        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: opts && opts.mime || 'application/pdf', data: b64(buf) } }, { text: PROMPT + (opts && opts.footerOnly ? '\nThe user is importing only the footer. If given a crop of footer text, transcribe it in footer even without a heading.' : '') }] }],
         generationConfig: { temperature: 0, responseMimeType: 'application/json' }
       };
       return models(key).then(function (list) {
@@ -1364,7 +1455,7 @@
     fixVat(items, { subtotal: num(t.subtotal), discount: num(t.discount), vat: num(t.vat) });
     var itemCurrencies = new Set((o.items || []).map(function (i) { return i.cur; }).filter(Boolean));
     var cur = String(o.currency || '').toUpperCase(); cur = cur === 'TL' ? 'TRY' : curOf(cur) || cur;
-    return { mixedCurrencies: !!o.mixedCurrencies || itemCurrencies.size > 1, source: o.source || 'offline', model: o.model || '', parser: o.parser || '', seller: P(o.seller), buyer: P(o.buyer), meta: meta, items: items,
+    return { mixedCurrencies: !!o.mixedCurrencies || itemCurrencies.size > 1, source: o.source || 'offline', model: o.model || '', parser: o.parser || '', footer: footerSections(o.footer), seller: P(o.seller), buyer: P(o.buyer), meta: meta, items: items,
       totals: { subtotal: num(t.subtotal), discount: num(t.discount), vat: num(t.vat), total: num(t.total), payable: num(t.payable) }, currency: cur, warnings: o.warnings || [] };
   }
   function toBuf(f) {
@@ -1417,6 +1508,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   // ai: yapay zeka sonucu, off: çevrimdışı sonuç (ya da null). Dönüş: kullanılacak sonuç + check { status, diffs, okAi, okOff } + alt (diğer okuma)
   function verify(ai, off) {
+    if (off?.footer?.length) ai.footer = off.footer;
     var usable = off && (off.items.length || off.totals.total != null || off.totals.payable != null);
     if (!usable) { ai.check = { status: 'none', why: off && off.warnings.indexOf('scanned') >= 0 ? 'scanned' : 'unreadable', diffs: [] }; return ai; }
     if (off.mixedCurrencies) { off.alt = ai; return off; }
@@ -1447,7 +1539,8 @@
     }
     if (okOff === true && (okAi !== true || (off.currency && off.currency !== ai.currency))) {
       // satır sayısı bile farklı ve yalnız çevrimdışı okuma tutarlı: çevrimdışı sonuç kullanılır, yapay zeka okuması yedekte
-      res = clone(off); res.source = 'offline'; res.model = ai.model; res.verifiedBy = 'ai';
+      res = clone(off); if (!res.footer?.length && ai.footer?.length) res.footer = ai.footer;
+      res.source = 'offline'; res.model = ai.model; res.verifiedBy = 'ai';
       res.check = { status: 'fixed', whole: true, diffs: diffs, okAi: okAi, okOff: okOff };
       res.alt = ai;
       return res;
@@ -1483,7 +1576,7 @@
     return X.loadImg(buf, kind === 'png' ? 'image/png' : kind === 'webp' ? 'image/webp' : 'image/jpeg').then(function (im) { return X.toCanvas(im, 4000); });
   }
   // OCR ile konumlu sayfa(lar) → en iyi ayrıştırma; tutarsızsa (kalem toplamı ≠ ara toplam) Tesseract ikinci ayarla bir kez daha
-  function ocrRead(canvases, step) {
+  function ocrRead(canvases, step, opts) {
     var X = D(); if (!X || !X.docOcr) return Promise.reject(new Error('ocr-reader'));
     var run = function (o) {
       var pages = [], i = 0, via = '';
@@ -1495,7 +1588,7 @@
           return X.docOcr(canvas, o);
         }).then(function (pg) { via = pg.via; pages.push({ width: pg.width, height: pg.height, items: pg.items }); return next(); });
       };
-      return Promise.resolve(next()).then(function () { var r = parseBest(pages); if (r) { r.ocr = via; } return r; });
+      return Promise.resolve(next()).then(function () { var r = parseBest(pages, opts); if (r) { r.ocr = via; } return r; });
     };
     // v1.74: puan = kendi içinde tutarlı satırlar (miktar × fiyat = tutar) + kalem sayısı + dolu alanlar; toplamlar tutuyorsa en üstte
     var score = function (x) {
@@ -1505,7 +1598,7 @@
         if (it.qty != null && it.price != null && it.amount != null && Math.abs(it.qty * it.price - it.amount) <= Math.max(0.02, Math.abs(it.amount) * 0.003) && (it.qty >= 1 || /kg|lt|m\b|metre|ton/i.test(it.unit || ''))) ok++;
         ['qty', 'price', 'amount', 'code'].forEach(function (k) { if (it[k] != null && it[k] !== '') filled++; });
       });
-      return (selfCheck(x) === true ? 1000 : 0) + ok * 20 + x.items.length * 5 + filled + (x.totals.total != null ? 2 : 0) + (x.meta.number ? 1 : 0);
+      return (opts.footerOnly && x.footer.length ? 2000 : 0) + (selfCheck(x) === true ? 1000 : 0) + ok * 20 + x.items.length * 5 + filled + (x.totals.total != null ? 2 : 0) + (x.meta.number ? 1 : 0);
     };
     var full = function (x) { return x && x.items.length && x.items.every(function (it) { return it.qty != null && it.price != null && it.amount != null && Math.abs(it.qty * it.price - it.amount) <= Math.max(0.02, Math.abs(it.amount) * 0.003); }); };
     step('ocr');
@@ -1516,7 +1609,7 @@
     var best = null, keep = function (r) { if (score(r) > score(best)) best = r; return r; };
     // 1) ilk ayar toplamları tutturursa hemen kabul (önceki sürümlerle aynı); 2) öteki ayar; 3) renkli başlık bantları ters çevrilerek (turuncu /
     // lacivert başlıklı ekran görüntüleri); 4) aynısı daha büyük ölçekle — en tutarlı sonuç seçilir
-    var good = function () { return best && selfCheck(best) === true && full(best); };
+    var good = function () { return best && ((opts.footerOnly && best.footer.length) || (selfCheck(best) === true && full(best))); };
     return run({ mode: first }).then(keep).then(function (a) {
       if (a && (good() || canvases.length > 4)) return a;
       step('ocr2');
@@ -1547,36 +1640,39 @@
         aiBufP = buf.byteLength < 6 * 1024 * 1024 ? Promise.resolve({ buf: buf, mime: 'image/' + kind }) : cvP.then(function (cv) {
           return D().canvasBytes(D().toCanvas(cv, 3000), 'image/jpeg', 0.9).then(function (u) { return { buf: u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength), mime: 'image/jpeg' }; });
         });
-        offP = cvP.then(function (cv) { return ocrRead([cv], step); }).then(function (r) {
+        offP = cvP.then(function (cv) { return ocrRead([cv], step, opts); }).then(function (r) {
           if (!r) return null;
-          if (!r.items.length && !r.buyer.name) r.warnings.push('unreadable');
+          if (!r.items.length && !r.buyer.name && !r.footer.length) r.warnings.push('unreadable');
           return r;
         }).catch(function () { return null; });
       } else {
         var pagesP = extract(buf, Infinity).catch(function () { return null; });
         textP = pagesP.then(function (pages) {
-          if (!pages || pages.reduce(function (n, p) { return n + p.items.length; }, 0) < 8) return null;
-          return parseBest(pages);
+          if (!pages) return null;
+          var text = parseBest(pages, opts);
+          return text?.footer?.length || pages.reduce(function (n, p) { return n + p.items.length; }, 0) >= 8 ? text : null;
         }).catch(function () { return null; });
         offP = Promise.all([pagesP, textP]).then(function (results) {
           var pages = results[0], parsed = results[1];
           if (!pages) return null;
           var txt = pages.reduce(function (n, p) { return n + p.items.length; }, 0);
-          if (txt < 8) {
+          if (txt < 8 && !parsed?.footer?.length) {
             // Taranmış PDF sayfalarını tek tek işle; birden fazla büyük görüntüyü bellekte tutma.
             var canvases = pages.map(function (_, i) { return function () { return renderPage(buf, i + 1, 4.2); }; });
-            return ocrRead(canvases, step).then(function (r) { if (r) { r.scanned = true; if (!r.items.length && !r.buyer.name) r.warnings.push('scanned'); } return r; }, function () {
+            return ocrRead(canvases, step, opts).then(function (r) { if (r) { r.scanned = true; if (!r.items.length && !r.buyer.name && !r.footer.length) r.warnings.push('scanned'); } return r; }, function () {
               var e = normalize({ warnings: ['scanned'] }); return e;
             });
           }
           var r = parsed;
           if (r && !r.items.length && !r.buyer.name) r.warnings.push('unreadable');
           var textConsistent = r && r.items.length && selfCheck(r) !== false && !r.warnings.some(function (w) { return w.startsWith('check:'); });
-          if (pages.length > 4 || textConsistent || !(D() && D().docOcr)) return r;
+          if (pages.length > 4 || textConsistent || (opts.footerOnly && r?.footer?.length) || !(D() && D().docOcr)) return r;
           return Promise.all(pages.map(function (_, i) { return renderPage(buf, i + 1, 4.2); })).then(function (canvases) {
-            return ocrRead(canvases, step);
+            return ocrRead(canvases, step, opts);
           }).then(function (ocr) {
-            return ocr && (selfCheck(ocr) === true || (!r?.items.length && ocr.items.length)) ? ocr : r;
+            if (!ocr) return r;
+            if (r?.footer?.length) ocr.footer = r.footer;
+            return (opts.footerOnly && ocr.footer.length) || selfCheck(ocr) === true || (!r?.items.length && ocr.items.length) ? ocr : r;
           }, function () { return r; });
         }).catch(function () { return null; });
       }
@@ -1593,12 +1689,12 @@
       if (opts.ai === false) return offline(null);
       function cloudRead() {
         step('ai');
-        var aiP = aiBufP.then(function (x) { return viaAi(x.buf, { mime: x.mime, onModel: function (m) { step('ai', m); } }); });
+        var aiP = aiBufP.then(function (x) { return viaAi(x.buf, { mime: x.mime, footerOnly: opts.footerOnly, onModel: function (m) { step('ai', m); } }); });
         if (opts.ctl) aiP = Promise.race([aiP, new Promise(function (_ok, no) { opts.ctl.skipAi = function () { var e = new Error('cancel'); e.cancel = true; no(e); }; })]);
         return aiP.then(function (o) {
           var r = normalize(o);
           if (o && o.doc_type && !r.meta.doc_kind) r.meta.doc_kind = String(o.doc_type);
-          if (!r.items.length && !r.buyer.name) { var e = new Error('ai-empty'); e.empty = true; return offline(e); }
+          if (!r.items.length && !r.buyer.name && !r.footer.length) { var e = new Error('ai-empty'); e.empty = true; return offline(e); }
           step('verify');
           return offP.then(function (off) { return fin(verify(r, off)); });
         }, offline);
@@ -1607,7 +1703,7 @@
         var verified = text && selfCheck(text) === true && text.items.every(function (it) {
           return it.name && it.qty != null && it.price != null && it.amount != null && near(it.qty * it.price, it.amount);
         }) && !text.warnings.some(function (w) { return w.startsWith('check:'); });
-        if (verified && !opts.forceAi) { step('offline'); text.localVerified = true; return fin(text); }
+        if ((verified || (opts.footerOnly && text?.footer?.length)) && !opts.forceAi) { step('offline'); text.localVerified = true; return fin(text); }
         return cloudRead();
       });
     });
@@ -1641,6 +1737,7 @@
         items = items.concat(its);
       });
       out.items = items;
+      out.footer = footerSections(ok.flatMap(function (r) { return r.footer || []; }));
       ['seller', 'buyer'].forEach(function (k) { out[k] = first(function (r) { return r[k] && (r[k].name || r[k].tax_no) ? r[k] : null; }) || ok[0][k]; });
       ok.forEach(function (r) { Object.keys(r.meta || {}).forEach(function (k) { if (out.meta[k] == null && r.meta[k]) out.meta[k] = r.meta[k]; }); });
       for (var t = ok.length - 1; t >= 0; t--) { var tt = ok[t].totals || {}; if (['subtotal', 'vat', 'total', 'payable'].some(function (k) { return tt[k] != null; })) { out.totals = tt; break; } }
@@ -1659,7 +1756,7 @@
     });
   }
 
-  var api = { _g: { linesOf: linesOf, gHeaderAt: gHeaderAt, gGroups: gGroups, gKey: gKey, headPart: headPart }, gemini: gemini, renderPage: renderPage, b64: b64, translate: translate, read: read, readMany: readMany, kindOf: kindOf, parseLayout: parseLayout, parseGeneric: parseGeneric, parseBest: parseBest, normalize: normalize, verify: verify, compare: compare, selfCheck: selfCheck, rankModels: rankModels, num: num, rateNum: rateNum, fixVat: fixVat, codeClean: codeClean, isoDate: isoDate, extract: extract, version: '1.76.2' };
+  var api = { _g: { linesOf: linesOf, gHeaderAt: gHeaderAt, gGroups: gGroups, gKey: gKey, headPart: headPart }, gemini: gemini, renderPage: renderPage, b64: b64, translate: translate, read: read, readMany: readMany, kindOf: kindOf, parseLayout: parseLayout, parseGeneric: parseGeneric, parseBest: parseBest, footerSections: footerSections, normalize: normalize, verify: verify, compare: compare, selfCheck: selfCheck, rankModels: rankModels, num: num, rateNum: rateNum, fixVat: fixVat, codeClean: codeClean, isoDate: isoDate, extract: extract, version: '1.76.2' };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FalconFaturaPdf = api;
 })(typeof window !== 'undefined' ? window : globalThis);

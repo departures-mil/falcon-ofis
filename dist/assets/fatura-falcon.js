@@ -31,6 +31,7 @@
       currency: 'Para birimi', template: 'Şablon', lang: 'Fatura dili',
       items: 'Ürün / hizmet kalemleri', itemName: 'Ürün / hizmet', signField: 'İmza', signOn: 'İmza ekle', signOff: 'İmzasız', signFieldHint: 'Yalnız bu fatura için. İmzasızda imza alanı boş kalır (elle imzalanabilir).', itemNameHint: 'Shift+Enter: alt satır · Enter: miktara geç', itemPick: 'Kayıtlı ürünler', qty: 'Miktar', unit: 'Birim', price: 'Birim fiyat', line: 'Tutar',
       discTitle: "İndirim ekle", discRate: "İndirim oranı (%)", discFixed: "Sabit indirim ({c})", discClear: "İndirimi kaldır", discNone: "Henüz indirim yok", discApplied: "Uygulanan indirim {a}", discBadRate: "0 ile 100 arasında bir oran girin.", discBadFixed: "Sıfır veya daha büyük bir tutar girin.", discHint: "Yüzde ve sabit tutardan biri uygulanır. İndirim KDV hesaplanmadan önce ara toplamdan düşülür.", fxChain: "İki aşamalı toplu dönüşüm", fxChainHint: "Dönüşüme başlamak için faturanın para birimi ilk adımla aynı olmalı.", fxChainDone: "Tüm kalemler çevrildi · {route}",
+      footTitle: "Alt bilgi", footHeading: "Bölüm başlığı", footText: "Metin", footExample: "Örn. Notlar ve Fiyatlandırma Koşulları", footPlaceholder: "Notları veya koşulları yazın. Liste için her maddenin başına tire koyun.", footAdd: "Bölüm ekle", footRemove: "Bölümü kaldır", footRead: "Belgeden alt bilgi al", footCheck: "Okunan alt bilgiyi faturaya ekle", footApply: "Alt bilgiyi ekle", footMissing: "Belgede aktarılabilecek alt bilgi bulunamadı.",
       addItem: '+ Kalem ekle', removeItem: 'Kalemi sil', discount: 'İndirim', taxRate: 'Vergi oranı (%)', note: 'Not',
       subtotal: 'Ara toplam', tax: 'Vergi', grand: 'Genel toplam',
       cashTitle: 'Gelir kaydı', cashYes: 'Kasaya giriş yap', cashNo: 'Kasaya giriş yapma (tahsil edilmedi)',
@@ -66,6 +67,7 @@
       currency: 'Currency', template: 'Template', lang: 'Invoice language',
       items: 'Products / services', itemName: 'Product / service', signField: 'Signature', signOn: 'Add signature', signOff: 'No signature', signFieldHint: 'For this invoice only. Without a signature the signature box is left blank (can be signed by hand).', itemNameHint: 'Shift+Enter: new line · Enter: go to quantity', itemPick: 'Saved products', qty: 'Qty', unit: 'Unit', price: 'Unit price', line: 'Amount',
       discTitle: "Add discount", discRate: "Discount rate (%)", discFixed: "Fixed discount ({c})", discClear: "Remove discount", discNone: "No discount yet", discApplied: "Discount applied {a}", discBadRate: "Enter a rate between 0 and 100.", discBadFixed: "Enter an amount of zero or more.", discHint: "Use either a percentage or a fixed amount. The discount is deducted from the subtotal before VAT.", fxChain: "Two-step conversion for all items", fxChainHint: "The invoice currency must match the first currency in the route.", fxChainDone: "All items converted · {route}",
+      footTitle: "Invoice footer", footHeading: "Section title", footText: "Text", footExample: "E.g. Notes and pricing terms", footPlaceholder: "Enter notes or terms. Start each list item with a hyphen.", footAdd: "Add section", footRemove: "Remove section", footRead: "Get footer from document", footCheck: "Add the extracted footer to the invoice", footApply: "Add footer", footMissing: "No footer text could be read from the document.",
       addItem: '+ Add line', removeItem: 'Remove line', discount: 'Discount', taxRate: 'Tax rate (%)', note: 'Note',
       subtotal: 'Subtotal', tax: 'Tax', grand: 'Grand total',
       cashTitle: 'Income record', cashYes: 'Post to cash box', cashNo: 'Do not post to cash (not collected)',
@@ -101,6 +103,7 @@
       currency: 'العملة', template: 'القالب', lang: 'لغة الفاتورة',
       items: 'المنتجات / الخدمات', itemName: 'المنتج / الخدمة', signField: 'التوقيع', signOn: 'إضافة التوقيع', signOff: 'بدون توقيع', signFieldHint: 'لهذه الفاتورة فقط. عند عدم إضافة التوقيع يبقى حقل التوقيع فارغاً (يمكن التوقيع يدوياً).', itemNameHint: 'Shift+Enter: سطر جديد · Enter: الانتقال إلى الكمية', itemPick: 'المنتجات المحفوظة', qty: 'الكمية', unit: 'الوحدة', price: 'سعر الوحدة', line: 'المبلغ',
       discTitle: "إضافة خصم", discRate: "نسبة الخصم (%)", discFixed: "خصم ثابت ({c})", discClear: "إزالة الخصم", discNone: "لم يُضَف خصم بعد", discApplied: "الخصم المطبق {a}", discBadRate: "أدخل نسبة بين 0 و100.", discBadFixed: "أدخل مبلغًا يساوي الصفر أو أكثر.", discHint: "اختر نسبة أو مبلغًا ثابتًا. يُخصم المبلغ من المجموع الفرعي قبل حساب الضريبة.", fxChain: "تحويل جميع البنود على مرحلتين", fxChainHint: "يجب أن تطابق عملة الفاتورة أول عملة في المسار.", fxChainDone: "تم تحويل جميع البنود · {route}",
+      footTitle: "معلومات أسفل الفاتورة", footHeading: "عنوان القسم", footText: "النص", footExample: "مثال: الملاحظات وشروط التسعير", footPlaceholder: "اكتب الملاحظات أو الشروط. ضع شرطة في بداية كل عنصر في القائمة.", footAdd: "إضافة قسم", footRemove: "إزالة القسم", footRead: "قراءة معلومات أسفل المستند", footCheck: "إضافة المعلومات المقروءة إلى الفاتورة", footApply: "إضافة المعلومات", footMissing: "تعذّرت قراءة أي معلومات لإضافتها في أسفل الفاتورة.",
       addItem: '+ إضافة بند', removeItem: 'حذف البند', discount: 'الخصم', taxRate: 'نسبة الضريبة (%)', note: 'ملاحظة',
       subtotal: 'المجموع الفرعي', tax: 'الضريبة', grand: 'الإجمالي',
       cashTitle: 'تسجيل الإيراد', cashYes: 'تسجيل في الصندوق', cashNo: 'عدم التسجيل في الصندوق (لم تُحصَّل)',
@@ -962,12 +965,52 @@
     if (lg === 'tr') return gib || !CODETR[k] ? v : CODETR[k];
     return CODEW[k] ? CODEW[k][lg === 'ar' ? 1 : 0] : v;
   }
+
+  function invoiceFooterParts(value) {
+    var sections = Array.isArray(value) ? value : jparse(value, []);
+    if (!Array.isArray(sections)) return [];
+    return sections.filter(function (part) { return part && typeof part.text === 'string' && part.text.trim(); }).map(function (part) {
+      return { title: typeof part.title === 'string' ? part.title.trim() : '', text: part.text.replace(/\r\n?/g, '\n').trim() };
+    });
+  }
+  function appendInvoiceFooters(current, incoming) {
+    var sections = current.slice();
+    var key = function (part) { return (part.title.trim() + '\n' + part.text.trim()).normalize('NFC').replace(/\s+/g, ' '); };
+    var seen = new Set(invoiceFooterParts(current).map(key));
+    incoming.forEach(function (part) {
+      var k = key(part);
+      if (!seen.has(k)) { seen.add(k); sections.push(part); }
+    });
+    return sections.filter(function (part) { return part.title.trim() || part.text.trim(); });
+  }
+  function invoiceFooterHtml(value, lg) {
+    var sections = invoiceFooterParts(value);
+    return sections.map(function (part) {
+      var html = '', list = '';
+      function endList() { if (list) { html += '</' + list + '>'; list = ''; } }
+      part.text.split('\n').forEach(function (line) {
+        var bullet = /^\s*[•●▪◦‣■*–—-]\s+(.+)$/u.exec(line);
+        var number = /^\s*(\d{1,3})[.)]\s+(.+)$/.exec(line);
+        var kind = bullet ? 'ul' : number ? 'ol' : '';
+        if (list !== kind) { endList(); if (kind) { list = kind; html += '<' + kind + '>'; } }
+        if (bullet) html += '<li dir="auto">' + esc(bullet[1]) + '</li>';
+        else if (number) html += '<li dir="auto" value="' + Number(number[1]) + '">' + esc(number[2]) + '</li>';
+        else if (line.trim()) html += '<p dir="auto">' + esc(line) + '</p>';
+        else html += '<div class="foot-gap" aria-hidden="true"></div>';
+      });
+      endList();
+      var compact = part.text.length <= 900 && part.text.split('\n').length <= 10;
+      return '<section class="doc-footer' + (compact ? ' doc-footer-compact' : '') + '" dir="auto"><h3 dir="auto">' + esc(part.title || TX[lg].footTitle) + '</h3>' + html + '</section>';
+    }).join('');
+  }
+
   function invoiceHtml(inv, cfg, forPdf) {
     var lg = DOC[inv.lang] ? inv.lang : lang();
     var D = DOC[lg], LB = LBL[lg] || LBL.tr, rtl = lg === 'ar', cur = inv.currency_code, tpl = tplOf(inv.template), P = PALETTE[tpl], gib = tpl === 'efatura';
     var items = jparse(inv.items, []); if (!Array.isArray(items)) items = [];
     items = items.map(function (it) { if (!it || !it.code) return it; var c2 = codeClean(it.code, [it._n0, it.name]); return c2 === it.code ? it : Object.assign({}, it, { code: c2 }); });
     var meta = jparse(inv.meta, {}) || {};
+    var footer = invoiceFooterHtml(meta.invoice_footer, lg);
     var c = cfg.company || {};
     var logoSrc = logoSrcOf(cfg.logo, tpl === 'falcon' ? '#ffffff' : P.ink);
     var sign = hasSign(inv.template) ? (cfg.signature || SAMPLE_SIGN) : '';
@@ -1169,6 +1212,7 @@
       '.sig{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;margin-top:4mm;page-break-inside:avoid}.notes{display:flex;flex-direction:column;align-self:stretch}.notes .sig{margin-top:auto}' +
       '.sg{flex:1;max-width:48mm;text-align:center;font-size:9pt}.sg .im{height:17mm;display:flex;align-items:flex-end;justify-content:center}.sg img{max-height:17mm;max-width:46mm}' +
       '.sg .ln{border-top:1px solid ' + P.ink + ';margin-top:1.5mm;padding-top:1.5mm;font-weight:700}' +
+      '.doc-footer{margin:4mm 0 0;padding:3.3mm 4.2mm;border-inline-start:1mm solid ' + P.accent + ';background:' + P.soft + ';border-radius:1mm;font-size:9.4pt;line-height:1.55;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone}.doc-footer-compact{break-inside:avoid;page-break-inside:avoid}.doc-footer h3{margin:0 0 1.5mm;font-size:11pt;line-height:1.35;break-after:avoid;page-break-after:avoid}.doc-footer p{margin:0 0 .7mm;white-space:pre-wrap;orphans:2;widows:2}.doc-footer ul,.doc-footer ol{margin:0;padding-inline-start:5mm}.doc-footer li{margin:0 0 .8mm;orphans:2;widows:2}.doc-footer .foot-gap{height:2mm}' +
       '.ft{break-inside:avoid;margin:4mm 14mm 0;padding-top:3mm;border-top:1px solid ' + P.line + ';font-size:8pt;line-height:1.5;page-break-inside:avoid}' +
       (tpl === 'falcon' ? '.ft{border-top:2px solid ' + P.accent + '}' : '') +
       '.ft{display:flex;gap:6mm;align-items:flex-start}.ft .th{flex:0 0 46mm;font-style:italic;opacity:.85;font-size:8.3pt;padding-top:.3mm}.ft .cols{flex:1}' +
@@ -1210,7 +1254,7 @@
         '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
         '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
         '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div><table class="tot">' + totals + '</table></div>' + words + '</div></div>' +
+        '</div><table class="tot">' + totals + '</table></div>' + words + '</div>' + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     } else {
@@ -1229,7 +1273,7 @@
         '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
         '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
         '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div><table class="tot">' + totals + '</table></div>' + words + '</div></div>' +
+        '</div><table class="tot">' + totals + '</table></div>' + words + '</div>' + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     }
@@ -1489,6 +1533,7 @@
       '.fat-fx-r{display:flex;flex-wrap:wrap;gap:10px 18px}.fat-fx-i{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}.fat-fx-i input{width:130px}.fat-fx-i input.bad{border-color:#e5484d}' +
       '.fat-fx-cv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.fat-fx-cv select{width:auto;min-width:120px}' +
       '.fat-fx-line{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.fat-fx-line:empty{display:none}.fat-fx-line .btn{font-size:11px;padding:3px 6px;min-height:26px}' +
+      '.fat-footer-edit{display:grid;gap:8px;min-width:0}.fat-footer-edit[hidden]{display:none}.fat-footer-edit article{display:grid;gap:8px;min-width:0;border:1px solid var(--border,#ffffff1f);border-radius:10px;padding:10px 12px}.fat-footer-edit article .field{min-width:0}.fat-footer-edit input,.fat-footer-edit textarea{width:100%}.fat-footer-edit textarea{resize:vertical;min-height:84px;white-space:pre-wrap;overflow-wrap:anywhere}.fat-footer-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.fat-footer-edit article .btn{justify-self:end}' +
       '.fat-mk{border:1px solid var(--border,#ffffff1f);border-radius:12px;padding:10px 12px;margin-top:8px}.fat-mk-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.fat-mk-r input{width:96px}' +
       '.fat-mk-c{padding:3px 10px;border-radius:999px;border:1px solid var(--border,#ffffff2a);background:none;color:inherit;cursor:pointer;font-weight:600}.fat-mk-c.on{background:#22a06b2a;border-color:#22a06b;color:#22a06b}' +
       '.fat-mk-s{font-weight:600;color:#22a06b}.fat-mk-s.z{color:inherit;opacity:.65;font-weight:500}' +
@@ -2394,6 +2439,33 @@
       });
     }
 
+
+    function footerFields(initial) {
+      var sections = initial.slice();
+      var list = el('div', { class: 'fat-footer-edit' });
+      function draw() {
+        list.replaceChildren();
+        if (!sections.length) sections.push({ title: '', text: '' });
+        sections.forEach(function (part, i) {
+          var title = el('input', { dir: 'auto', placeholder: t('footExample'), value: part.title, oninput: function () { part.title = title.value; } });
+          var text = el('textarea', { dir: 'auto', rows: '4', placeholder: t('footPlaceholder'), oninput: function () { part.text = text.value; } });
+          text.value = part.text;
+          var remove = el('button', { type: 'button', class: 'btn small', text: t('footRemove'), onclick: function () {
+            sections.splice(i, 1); draw();
+            var node = list.children[Math.min(i, list.children.length - 1)];
+            if (node) node.querySelector('input').focus();
+          } });
+          list.appendChild(el('article', null, [field(t('footHeading'), title), field(t('footText'), text), remove]));
+        });
+      }
+      draw();
+      return { node: list, parts: function () { return sections; }, append: function (extra) {
+        sections = appendInvoiceFooters(sections, extra); draw();
+      }, add: function () {
+        sections.push({ title: '', text: '' }); draw(); list.lastElementChild.querySelector('input').focus();
+      } };
+    }
+
     // ----- fatura düzeneyici -----
     // pre: PDF'den / müşteri kartından gelen taslak (st alanlarının üzerine yazılır)
     function openEditor(inv, pre) {
@@ -2421,11 +2493,11 @@
           template: inv ? inv.template || 'falcon' : withVat(withStatus(dft.template || 'falcon', dft.status_stamp !== false), dft.vat_on !== false), lang: inv ? inv.lang || lang() : (dft.lang || lang()),
           items: inv ? jparse(inv.items, []) : [newItem()],
           discount: inv ? inv.discount ?? '' : '', discountPct: 0, tax_rate: inv ? inv.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
-          note: inv ? inv.note || '' : '', cash: false, account_id: '', pay_amount: '',
+          note: inv ? inv.note || '' : '', footer: invoiceFooterParts(M0.invoice_footer), cash: false, account_id: '', pay_amount: '',
           discFx: jparse(M0.fx_discount, null), meta: {}, cx: {}
         };
         // başlık bilgileri ve müşterinin ek alanları (meta: 'c.<alan>')
-        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
+        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent' || k === 'invoice_footer') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
         var savedDiscountPct = num(M0.discount_percent);
         if (savedDiscountPct > 0 && savedDiscountPct <= 100) st.discountPct = savedDiscountPct;
         if (isNew) {
@@ -3252,6 +3324,18 @@
           var a = Object.assign({ value: st[k] == null ? '' : String(st[k]), oninput: function (e) { st[k] = e.target.value; if (attrs && attrs.after) attrs.after(); } }, attrs || {});
           delete a.after; var tag = a.tag || 'input'; delete a.tag; var x = el(tag, a); if (tag === 'textarea') x.value = st[k] || ''; return x;
         };
+
+        var invoiceFooter = footerFields(st.footer);
+        var footerBox = el('section', { class: 'field span-2 fat-invoice-footer', 'aria-label': t('footTitle') }, [
+          el('h3', { class: 'section-title', text: t('footTitle') }),
+          invoiceFooter.node,
+          el('div', { class: 'fat-footer-actions' }, [
+            el('button', { type: 'button', class: 'btn small', text: '+ ' + t('footAdd'), onclick: function () { invoiceFooter.add(); } }),
+            el('button', { type: 'button', class: 'btn small', text: t('footRead'), onclick: function () {
+              pickPdf(function (data) { invoiceFooter.append(data.footer); }, { footerOnly: true });
+            } })
+          ])
+        ]);
         var pdfBtn = el('button', { type: 'button', class: 'btn fat-pdfbtn', text: '📄 ' + t('fromPdf'), title: t('fromPdfHint'), onclick: function () {
           var hasItems = st.items.some(function (x) { return String(x.name || '').trim(); });
           pickPdf(function (data) {
@@ -3263,6 +3347,7 @@
             if (data.discount == null) { data.discount = prior.discount; data.discFx = prior.discFx; if (!data._append) data.discountPct = 0; }
             else data.discountPct = 0;
             data._files = (st._files || []).concat(data._files || []);
+            data.footer = appendInvoiceFooters(invoiceFooter.parts(), data.footer || []);
             data.meta.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
             openEditor(inv, Object.assign({}, st, data, { meta: Object.assign({}, st.meta, data.meta || {}), cx: Object.assign({}, st.cx, data.cx || {}) }));
           }, { hasItems: hasItems, hasCust: !!String(st.customer || '').trim(), draft: Object.assign({}, st, { discount: discountFor(billableItems()) }), lockedCurrency: lockedCurrency });
@@ -3283,6 +3368,7 @@
           (taxField = field(t('taxRate'), inpS('tax_rate', { type: 'number', step: 'any', min: '0', max: '100', dir: 'ltr', after: recalc }))),
           el('div', { class: 'span-2' }, [totBox]),
           field(t('note'), inpS('note', { tag: 'textarea', rows: 2 }), { span: 2 }),
+          footerBox,
           cashBox
         ]).concat(dls));
         var itemsOut = function () {
@@ -3301,6 +3387,8 @@
           Object.keys(st.meta).forEach(function (k) { if (k !== 'fx_rate' && k !== 'fx_options' && String(st.meta[k] || '').trim()) o[k] = String(st.meta[k]).trim(); });
           if (st.discFx) o.fx_discount = JSON.stringify(st.discFx);
           if (st.discountPct) o.discount_percent = String(st.discountPct);
+          var footer = invoiceFooterParts(invoiceFooter.parts());
+          if (footer.length) o.invoice_footer = JSON.stringify(footer);
           if (FX.manual || FX.live || FX.man.TRY || FX.man.SYP) o.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
           if (fxUsed().length) { var fxs = fxText() || st.meta.fx_rate; if (fxs) o.fx_rate = fxs; }
           Object.keys(st.cx).forEach(function (k) { if (String(st.cx[k] || '').trim()) o['c.' + k] = String(st.cx[k]).trim(); });
@@ -3383,7 +3471,7 @@
           if (e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
           var tg = e.target, tn = tg && tg.tagName;
           if (tn !== 'INPUT' || /^(checkbox|radio|button|submit|file|color|range)$/i.test(tg.type || '')) return;
-          if (tg.closest && tg.closest('.fat-items, .fat-sug, .fat-cash, .fat-mk, .fat-kv, .fat-pf-sec')) return;
+          if (tg.closest && tg.closest('.fat-items, .fat-sug, .fat-cash, .fat-mk, .fat-kv, .fat-pf-sec, .fat-invoice-footer')) return;
           var acw = tg.closest && tg.closest('.fat-acw'), sg = acw && acw.querySelector('.fat-sug'); if (sg && !sg.hidden) return;
           e.preventDefault(); try { tg.blur(); } catch (x) {}
           if (!b1.disabled) submit(false, b1);
@@ -3516,7 +3604,7 @@
       zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('on'); });
       zone.addEventListener('dragleave', function () { zone.classList.remove('on'); });
       zone.addEventListener('drop', function (e) { e.preventDefault(); zone.classList.remove('on'); var fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) add(fs, fs.length > 1); });
-      m = modal('📄 ' + t('docPickT'), [zone, el('div', { class: 'muted small', style: 'margin:6px 0', text: t('docMulti') }), listBox, el('div', { class: 'fat-drop-acts' }, [
+      m = modal('📄 ' + t(opts.footerOnly ? 'footRead' : 'docPickT'), [zone, el('div', { class: 'muted small', style: 'margin:6px 0', text: t('docMulti') }), listBox, el('div', { class: 'fat-drop-acts' }, [
         el('button', { type: 'button', class: 'btn', text: t('docPick'), onclick: function () { i1.click(); } }),
         el('button', { type: 'button', class: 'btn', text: t('docCamera'), onclick: function () { i2.click(); } }), readB, i1, i2
       ])], [el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { fin = true; cleanup(); m.close(); } })], '');
@@ -3534,7 +3622,7 @@
       var stop = function () { clearInterval(tick); bm.close(); };
       var ocrMsg = '';
       var many = Array.isArray(file) && file.length > 1, P = window.FalconFaturaPdf;
-      (many && P.readMany ? P.readMany : function (f, o) { return P.read(Array.isArray(f) ? f[0] : f, o); })(file, { ctl: ctl, forceAi: !!(opts && opts.forceAi), onStep: function (step, model, pg) {
+      (many && P.readMany ? P.readMany : function (f, o) { return P.read(Array.isArray(f) ? f[0] : f, o); })(file, { ctl: ctl, forceAi: !!(opts && opts.forceAi), footerOnly: !!(opts && opts.footerOnly), onStep: function (step, model, pg) {
         if (pg && pg.n > 1) clock.title = ''; var pgT = pg && pg.n > 1 ? t('docPage', { i: pg.i + 1, n: pg.n }) + ' · ' : '';
         if (step === 'ocr' || step === 'ocr2') { ocrMsg = pgT + t(step === 'ocr' ? 'docOcr' : 'docOcr2') + (pg && pg.pages > 1 ? ' · ' + pg.page + ' / ' + pg.pages : ''); if (!aiOn) msg.lastChild.textContent = ocrMsg; else sub.textContent = '✦ ' + (model || '') + ' · ' + ocrMsg; return; }
         aiOn = step === 'ai';
@@ -3543,7 +3631,20 @@
         if (!aiOn) skipB.style.display = 'none';
       } }).then(function (r) {
         stop();
+
         r._files = Array.isArray(file) ? file : [file]; r._file = r._files[0];
+        if (opts && opts.footerOnly) {
+          var parts = invoiceFooterParts(r.footer);
+          if (!parts.length) { toast(t('footMissing'), 'error'); return; }
+          var edit = footerFields(parts);
+          var review = modal(t('footTitle'), [edit.node], [
+            el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { review.close(); } }),
+            el('button', { type: 'button', class: 'btn primary', text: t('footApply'), onclick: function () {
+              done({ footer: invoiceFooterParts(edit.parts()) }); review.close();
+            } })
+          ], 'wide');
+          return;
+        }
         if (!r.items.length && !r.buyer.name && !r.seller.name) { toast(r.warnings.indexOf('scanned') >= 0 && r.kind === 'pdf' && !r.ocr ? t('pdfScanned') : t('docUnreadable'), 'error'); return; }
         return Promise.all([q('SELECT * FROM customers').catch(function () { return []; }), q('SELECT id, name, code, unit, sale_price, cost_currency, vat_rate, depot FROM products').catch(function () { return []; })])
           .then(function (x) { importPreview(r, x[0], x[1], done, opts || {}); });
@@ -3788,6 +3889,17 @@
         modeSel && !opts.productsOnly ? el('div', { class: 'fat-imp-o2' }, [el('span', { class: 'muted small', text: t('impItemsMode') + ':' }), modeSel]) : null,
         O.attach || (r._file && !opts.productsOnly) ? chk2('attach', t('impAttach')) : null
       ]);
+
+      var extractedFooter = !opts.productsOnly ? invoiceFooterParts(r.footer) : [];
+      var attachFooter = extractedFooter.length > 0;
+      var footerPreview = attachFooter ? footerFields(extractedFooter) : null;
+      var footerReview = footerPreview ? el('section', { class: 'fat-imp-footer' }, [
+        el('h3', { class: 'section-title', text: t('footTitle') }),
+        el('label', { class: 'check' }, [el('input', { type: 'checkbox', checked: true, onchange: function (e) {
+          attachFooter = e.target.checked; footerPreview.node.hidden = !attachFooter;
+        } }), el('span', { text: t('footCheck') })]),
+        footerPreview.node
+      ]) : null;
       var body = [
         el('div', { class: 'fat-imp-src' }, [el('span', { class: 'fat-pv-tag', text: src }), cur ? el('span', { class: 'muted small', text: t('currency') + ': ' + cur }) : el('span', { class: 'notice error small', text: t('impCurUnknown', { c: r.currency || '?' }) })]),
         docInfo ? el('div', { class: 'muted small fat-imp-doc', dir: 'auto', text: '📄 ' + docInfo }) : null,
@@ -3798,7 +3910,7 @@
         mRows.length && !opts.productsOnly ? el('div', { class: 'fat-imp-ms' }, mRows) : null,
         mRows.length && !opts.productsOnly ? el('div', { class: 'field-hint', text: t('impMetaHint') }) : null,
         el('h3', { class: 'section-title', text: t('items') + ' (' + rows.length + ')' }), curRow, el('div', { class: 'field-hint', text: t('impCurHint') }), bulk, itTable, el('div', { class: 'field-hint', text: t('impOffHint') }),
-        totalsBox,
+        totalsBox, footerReview,
         el('h3', { class: 'section-title', text: t('impOpts') }), optBox
       ];
       drawC();
@@ -3855,6 +3967,7 @@
               return x;
             });
             var data = { _fromPdf: true, meta: meta, items: items, _append: append, _priorMoney: prior };
+            if (attachFooter) data.footer = invoiceFooterParts(footerPreview.parts());
             var totals = r.totals || {};
             if (!append) {
               var taxBase = totals.subtotal != null ? num(totals.subtotal) - num(totals.discount) : num(totals.total) - num(totals.vat);

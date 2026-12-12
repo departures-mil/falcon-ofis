@@ -62,7 +62,7 @@ CODE = r"""
   // Ad karşılaştırması: büyük / küçük harf, noktalama ve boşluk farkı önemsiz (Türkçe harfler korunur)
   const normKey = (s) => String(s || '').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const taxKey = (s) => String(s || '').replace(/\s+/g, '');
-  function extraJson(x) {
+  function extraJson(x, fullTextKey) {
     if (x === undefined) return undefined;
     if (x === null || x === '') return null;
     if (typeof x === 'string') { try { x = JSON.parse(x); } catch { return null; } }
@@ -70,7 +70,7 @@ CODE = r"""
     const o = {};
     for (const [k, v] of Object.entries(x)) {
       const s = optText(v === null || v === undefined ? '' : String(v));
-      if (s) o[String(k).slice(0, 60)] = s.slice(0, 2000);
+      if (s) o[String(k).slice(0, 60)] = k === fullTextKey ? s : s.slice(0, 2000);
     }
     return Object.keys(o).length ? JSON.stringify(o) : null;
   }
@@ -183,7 +183,7 @@ CODE = r"""
   }
   function metaJson(m) {
     if (m === undefined) return undefined;
-    return extraJson(m);
+    return extraJson(m, 'invoice_footer');
   }
   // Ürün kartı (Fatura → Ürünler): ad, stok kodu, birim, fiyat + para birimi, KDV, depo, açıklama, özel alanlar
   function saveProductCard(p = {}) {
