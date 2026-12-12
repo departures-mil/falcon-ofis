@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.14': {
+      tr: "Yeni fatura ve fatura düzenlemede hazır yüzdelerle, özel oranla veya sabit tutarla indirim uygulanabilir. Tüm kalemler tek tıkla TL → USD → SYP veya SYP → USD → TL olarak çevrilebilir.",
+      en: "New and edited invoices support preset, custom percentage, and fixed-amount discounts. Convert all items in one click through TRY → USD → SYP or SYP → USD → TRY.",
+      ar: "تدعم الفواتير الجديدة والمعدلة خصومات بنسب جاهزة أو مخصصة أو بمبلغ ثابت. حوّل جميع البنود بضغطة واحدة من الليرة التركية عبر الدولار إلى الليرة السورية أو بالعكس."
+    },
     '1.90.13': {
       tr: "Yeni fatura ve fatura düzenlemede Müşteri adı alanı Kişiler listesini de arar. Okla listeyi açabilir veya adı yazmaya başlayabilirsiniz. Seçilen kişinin kayıtlı telefonu faturaya gelir.",
       en: "In new and edited invoices, the customer name field also searches Contacts. Open the list with the arrow or start typing. Selecting a contact fills in their saved phone number.",

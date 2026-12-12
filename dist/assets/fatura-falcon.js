@@ -30,6 +30,7 @@
       cName: 'Müşteri adı', cPhone: 'Telefon', cEmail: 'E-posta', cAddress: 'Adres', cTax: 'Vergi / kimlik no',
       currency: 'Para birimi', template: 'Şablon', lang: 'Fatura dili',
       items: 'Ürün / hizmet kalemleri', itemName: 'Ürün / hizmet', signField: 'İmza', signOn: 'İmza ekle', signOff: 'İmzasız', signFieldHint: 'Yalnız bu fatura için. İmzasızda imza alanı boş kalır (elle imzalanabilir).', itemNameHint: 'Shift+Enter: alt satır · Enter: miktara geç', itemPick: 'Kayıtlı ürünler', qty: 'Miktar', unit: 'Birim', price: 'Birim fiyat', line: 'Tutar',
+      discTitle: "İndirim ekle", discRate: "İndirim oranı (%)", discFixed: "Sabit indirim ({c})", discClear: "İndirimi kaldır", discNone: "Henüz indirim yok", discApplied: "Uygulanan indirim {a}", discBadRate: "0 ile 100 arasında bir oran girin.", discBadFixed: "Sıfır veya daha büyük bir tutar girin.", discHint: "Yüzde ve sabit tutardan biri uygulanır. İndirim KDV hesaplanmadan önce ara toplamdan düşülür.", fxChain: "İki aşamalı toplu dönüşüm", fxChainHint: "Dönüşüme başlamak için faturanın para birimi ilk adımla aynı olmalı.", fxChainDone: "Tüm kalemler çevrildi · {route}",
       addItem: '+ Kalem ekle', removeItem: 'Kalemi sil', discount: 'İndirim', taxRate: 'Vergi oranı (%)', note: 'Not',
       subtotal: 'Ara toplam', tax: 'Vergi', grand: 'Genel toplam',
       cashTitle: 'Gelir kaydı', cashYes: 'Kasaya giriş yap', cashNo: 'Kasaya giriş yapma (tahsil edilmedi)',
@@ -64,6 +65,7 @@
       cName: 'Customer name', cPhone: 'Phone', cEmail: 'E-mail', cAddress: 'Address', cTax: 'Tax / ID no',
       currency: 'Currency', template: 'Template', lang: 'Invoice language',
       items: 'Products / services', itemName: 'Product / service', signField: 'Signature', signOn: 'Add signature', signOff: 'No signature', signFieldHint: 'For this invoice only. Without a signature the signature box is left blank (can be signed by hand).', itemNameHint: 'Shift+Enter: new line · Enter: go to quantity', itemPick: 'Saved products', qty: 'Qty', unit: 'Unit', price: 'Unit price', line: 'Amount',
+      discTitle: "Add discount", discRate: "Discount rate (%)", discFixed: "Fixed discount ({c})", discClear: "Remove discount", discNone: "No discount yet", discApplied: "Discount applied {a}", discBadRate: "Enter a rate between 0 and 100.", discBadFixed: "Enter an amount of zero or more.", discHint: "Use either a percentage or a fixed amount. The discount is deducted from the subtotal before VAT.", fxChain: "Two-step conversion for all items", fxChainHint: "The invoice currency must match the first currency in the route.", fxChainDone: "All items converted · {route}",
       addItem: '+ Add line', removeItem: 'Remove line', discount: 'Discount', taxRate: 'Tax rate (%)', note: 'Note',
       subtotal: 'Subtotal', tax: 'Tax', grand: 'Grand total',
       cashTitle: 'Income record', cashYes: 'Post to cash box', cashNo: 'Do not post to cash (not collected)',
@@ -98,6 +100,7 @@
       cName: 'اسم العميل', cPhone: 'الهاتف', cEmail: 'البريد الإلكتروني', cAddress: 'العنوان', cTax: 'الرقم الضريبي / الهوية',
       currency: 'العملة', template: 'القالب', lang: 'لغة الفاتورة',
       items: 'المنتجات / الخدمات', itemName: 'المنتج / الخدمة', signField: 'التوقيع', signOn: 'إضافة التوقيع', signOff: 'بدون توقيع', signFieldHint: 'لهذه الفاتورة فقط. عند عدم إضافة التوقيع يبقى حقل التوقيع فارغاً (يمكن التوقيع يدوياً).', itemNameHint: 'Shift+Enter: سطر جديد · Enter: الانتقال إلى الكمية', itemPick: 'المنتجات المحفوظة', qty: 'الكمية', unit: 'الوحدة', price: 'سعر الوحدة', line: 'المبلغ',
+      discTitle: "إضافة خصم", discRate: "نسبة الخصم (%)", discFixed: "خصم ثابت ({c})", discClear: "إزالة الخصم", discNone: "لم يُضَف خصم بعد", discApplied: "الخصم المطبق {a}", discBadRate: "أدخل نسبة بين 0 و100.", discBadFixed: "أدخل مبلغًا يساوي الصفر أو أكثر.", discHint: "اختر نسبة أو مبلغًا ثابتًا. يُخصم المبلغ من المجموع الفرعي قبل حساب الضريبة.", fxChain: "تحويل جميع البنود على مرحلتين", fxChainHint: "يجب أن تطابق عملة الفاتورة أول عملة في المسار.", fxChainDone: "تم تحويل جميع البنود · {route}",
       addItem: '+ إضافة بند', removeItem: 'حذف البند', discount: 'الخصم', taxRate: 'نسبة الضريبة (%)', note: 'ملاحظة',
       subtotal: 'المجموع الفرعي', tax: 'الضريبة', grand: 'الإجمالي',
       cashTitle: 'تسجيل الإيراد', cashYes: 'تسجيل في الصندوق', cashNo: 'عدم التسجيل في الصندوق (لم تُحصَّل)',
@@ -600,8 +603,11 @@
   }
   function nowTime() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
   // Satır bazında KDV (e-Fatura gibi): her satırın vergisi ayrı yuvarlanır, indirim satırlara oranla dağılır (services.js ile aynı)
+  function invoiceSubtotal(items, cur) {
+    return rnd(items.reduce(function (sum, it) { return sum + num(it.qty) * num(it.price); }, 0), cur);
+  }
   function calcTotals(items, discount, taxRate, cur, perLine) {
-    var sub = rnd(items.reduce(function (a, it) { return a + num(it.qty) * num(it.price); }, 0), cur);
+    var sub = invoiceSubtotal(items, cur);
     var disc = Math.min(sub, rnd(num(discount), cur)), k = sub > 0 ? (sub - disc) / sub : 0, byRate = {}, tax = 0;
     if (perLine) {
       items.forEach(function (it) { var v = num(it.vat), lt = rnd(num(it.qty) * num(it.price) * k * v / 100, cur); tax += lt; var key = String(v); byRate[key] = byRate[key] || { rate: v, base: 0, tax: 0 }; byRate[key].base += rnd(num(it.qty) * num(it.price) * k, cur); byRate[key].tax += lt; });
@@ -685,7 +691,7 @@
     } finally { clearTimeout(timer); }
   }
   // Fiyatın ilk halini ve varsa ara adımı sakla. Geri dönüşte yeniden kur uygulanmaz.
-  function invoiceFxValue(value, origin, from, to, rates, digits) {
+  function invoiceFxValue(value, origin, from, to, rates, digits, allowZero) {
     if (value === '' || value == null) return { value: value, origin: null };
     origin = origin || { p: num(value), c: from };
     if (origin.c === to) return { value: origin.p, origin: null };
@@ -700,7 +706,7 @@
       point.k = rates[target] / rates[point.c];
       var factor = Math.pow(10, digits);
       var result = Math.round(point.p * point.k * factor) / factor;
-      if (!Number.isFinite(result) || (point.p > 0 && result === 0)) throw new Error('rate');
+      if (!Number.isFinite(result) || (!allowZero && point.p > 0 && result === 0)) throw new Error('rate');
       return result;
     }
     var start = saved;
@@ -724,9 +730,10 @@
     } else copy.price = amount.value;
     return copy;
   }
-  function invoiceFxDraft(draft, from, to, rates) {
-    var discount = invoiceFxValue(draft.discount, draft.discFx, from, to, rates, DEC[to]);
-    var payment = invoiceFxValue(draft.pay_amount, draft.payFx, from, to, rates, DEC[to]);
+  function invoiceFxDraft(draft, from, to, rates, moneyDigits) {
+    var digits = moneyDigits == null ? DEC[to] : moneyDigits;
+    var discount = invoiceFxValue(draft.discount, draft.discFx, from, to, rates, digits, true);
+    var payment = invoiceFxValue(draft.pay_amount, draft.payFx, from, to, rates, digits, true);
     return {
       items: draft.items.map(function (it) { return invoiceFxItem(it, from, to, rates); }),
       discount: discount.value, discFx: discount.origin,
@@ -2413,12 +2420,14 @@
           currency: inv ? inv.currency_code : (CUR.indexOf(dft.currency) >= 0 ? dft.currency : 'USD'),
           template: inv ? inv.template || 'falcon' : withVat(withStatus(dft.template || 'falcon', dft.status_stamp !== false), dft.vat_on !== false), lang: inv ? inv.lang || lang() : (dft.lang || lang()),
           items: inv ? jparse(inv.items, []) : [newItem()],
-          discount: inv ? inv.discount || '' : '', tax_rate: inv ? inv.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
+          discount: inv ? inv.discount ?? '' : '', discountPct: 0, tax_rate: inv ? inv.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
           note: inv ? inv.note || '' : '', cash: false, account_id: '', pay_amount: '',
           discFx: jparse(M0.fx_discount, null), meta: {}, cx: {}
         };
         // başlık bilgileri ve müşterinin ek alanları (meta: 'c.<alan>')
-        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
+        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
+        var savedDiscountPct = num(M0.discount_percent);
+        if (savedDiscountPct > 0 && savedDiscountPct <= 100) st.discountPct = savedDiscountPct;
         if (isNew) {
           if (layHas(cfg, 'meta', 'ettn')) st.meta.ettn = uuid();
           if (layHas(cfg, 'meta', 'issue_time') && (LAST.meta || {}).issue_time !== '') st.meta.issue_time = nowTime();
@@ -2440,6 +2449,7 @@
           if (pre.meta) Object.keys(pre.meta).forEach(function (k) { if (pre.meta[k]) st.meta[k] = pre.meta[k]; });
           if (pre.cx) Object.keys(pre.cx).forEach(function (k) { if (pre.cx[k]) st.cx[k] = pre.cx[k]; });
         }
+        if (st.discountPct) { st.discount = ''; st.discFx = null; }
         if (!Array.isArray(st.items) || !st.items.length) st.items = [newItem()];
         // satır KDV'si: eski (fatura geneli oranlı) faturada KDV sütunu açıksa kalemlere eski oran yazılır
         if (perLine) st.items.forEach(function (it) { if (it.vat == null || it.vat === '') it.vat = st._fromPdf ? num(st.tax_rate) : inv && !inv.meta && num(inv.tax_rate) ? num(inv.tax_rate) : dVat; });
@@ -2691,7 +2701,7 @@
         };
         function applyInvoiceFx(converted, to) {
           Object.assign(st, converted, { currency: to });
-          if (discIn) discIn.value = st.discount == null ? '' : String(st.discount);
+          if (discountAmountIn && discountAmountIn.validity.valid) discountAmountIn.value = st.discount == null ? '' : String(st.discount);
           if (payIn && payTouched) payIn.value = st.pay_amount == null ? '' : String(st.pay_amount);
           drawItems();
         }
@@ -2793,6 +2803,26 @@
             st.currency = to; drawItems(); drawFx(); drawCash();
           } else useMarket(st.currency, to);
         }
+        function switchCurrencyChain(from, to) {
+          if (st.currency !== from || lockedCurrency || FX.busy) return;
+          var route = [from, 'USD', to].join(' → ');
+          function convert(rates) {
+            var intermediate = invoiceFxDraft(st, from, 'USD', rates, 6);
+            return invoiceFxDraft(intermediate, 'USD', to, rates);
+          }
+          function apply(draft) {
+            applyInvoiceFx(draft, to); drawCash();
+            toast(t('fxChainDone', { route: route }));
+          }
+          // İlk fiyat ve ara fiyat kayıtlıysa aynı kurla geriye dönülebilir.
+          var restored;
+          try { restored = convert({}); }
+          catch (err) {
+            if (err.message !== 'rate') throw err;
+            return withMarket(function (rates) { apply(convert(rates)); });
+          }
+          apply(restored); drawFx();
+        }
         var fxFrom = st.currency === 'TRY' ? 'USD' : 'TRY';
         var appliedInfo;
         function showApplied() {
@@ -2848,22 +2878,35 @@
           if (fxFrom === st.currency) fxFrom = srcSel.value;
           fxBox.appendChild(el('div', { class: 'fat-fx-cv' }, [el('span', { text: t('fxFromLbl') }), srcSel,
             el('button', { type: 'button', class: 'btn small primary', text: '⇄ ' + t('fxConvertTo', { c: st.currency }), disabled: FX.busy || null, onclick: function () { useMarket(srcSel.value, st.currency); } })]));
+          var chain = el('div', { class: 'fat-fx-cv', role: 'group', 'aria-label': t('fxChain') }, [el('span', { text: t('fxChain') })]);
+          [['TRY', 'SYP'], ['SYP', 'TRY']].forEach(function (route) {
+            var from = route[0], to = route[1], available = st.currency === from && !lockedCurrency;
+            chain.appendChild(el('button', { type: 'button', class: 'btn small fat-fx-chain' + (available ? ' primary' : ''), dir: 'ltr',
+              'data-from': from, disabled: FX.busy || !available, text: from + ' → USD → ' + to, onclick: function () { switchCurrencyChain(from, to); } }));
+          });
+          fxBox.appendChild(chain);
+          if (st.currency === 'USD' && !lockedCurrency) fxBox.appendChild(el('div', { class: 'field-hint', text: t('fxChainHint') }));
           var srcTxt = FX.manual ? t('fxManual') : !FX.at ? t('fxNone') :
             (FX.online ? t('fxOnline') + ' · ' + FX.source : t('fxStored')) + ' · ' + dmy(FX.at) +
             (FX.at.length > 10 ? ' ' + (FX.online ? new Date(FX.at).toTimeString().slice(0, 5) : FX.at.slice(11, 16)) : '');
           fxBox.appendChild(el('div', { class: 'field-hint' }, [el('b', { text: srcTxt }), el('span', { text: ' — ' + t('fxHint') })]));
         }
-        var discIn = null;
         loadFx().then(function () { if (!FX.online && !FX.manual && !FX.busy) drawFx(); });
         drawFx();
 
         // ---- kalemler ----
         var tbody = el('tbody');
         var totBox = el('div', { class: 'fat-tot' });
+        function billableItems() { return st.items.filter(function (it) { return String(it.name || '').trim(); }); }
+        function discountFor(items) {
+          return st.discountPct ? rnd(invoiceSubtotal(items, st.currency) * st.discountPct / 100, st.currency) : num(st.discount);
+        }
+        function editorTotals(items) { return calcTotals(items, discountFor(items), vatOn ? st.tax_rate : 0, st.currency, perLine); }
         function recalc() {
           showApplied();
-          if (kvSum) drawKvSum();
-          var c = st.currency, tt = calcTotals(st.items, st.discount, vatOn ? st.tax_rate : 0, c, perLine);
+          var c = st.currency, tt = editorTotals(billableItems());
+          if (kvSum) drawKvSum(tt);
+          drawDiscount(tt);
           var k = tt.subtotal > 0 ? (tt.subtotal - tt.discount) / tt.subtotal : 0;
           st.items.forEach(function (it, i) {
             var l = rnd(num(it.qty) * num(it.price), c);
@@ -2990,10 +3033,68 @@
           drawMkSum();
         }
         drawMk();
+        var discountBox = el('section', { class: 'fat-mk fat-discount', 'aria-label': t('discTitle') });
+        var discountAmountLabel = el('span');
+        var discountSummary = el('span', { class: 'fat-mk-s', 'aria-live': 'polite' });
+        var discountError = el('div', { class: 'field-hint', role: 'status', hidden: true });
+        function readDiscount(inpt, percentage) {
+          var raw = inpt.value.trim(), value = Number(raw.replace(',', '.'));
+          var valid = !raw || (/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(raw) && Number.isFinite(value) && (!percentage || value <= 100));
+          if (!valid) {
+            var message = t(percentage ? 'discBadRate' : 'discBadFixed');
+            inpt.setCustomValidity(message); inpt.setAttribute('aria-invalid', 'true');
+            discountError.textContent = message; discountError.hidden = false;
+            return;
+          }
+          setDiscount(value, percentage, inpt);
+        }
+        function setDiscount(value, percentage, edited) {
+          st.discountPct = percentage ? value : 0;
+          st.discount = !percentage && value > 0 ? value : '';
+          st.discFx = null;
+          if (edited !== discountRateIn) discountRateIn.value = st.discountPct ? String(st.discountPct) : '';
+          if (edited !== discountAmountIn) discountAmountIn.value = st.discount === '' ? '' : String(st.discount);
+          [discountRateIn, discountAmountIn].forEach(function (inpt) { inpt.setCustomValidity(''); inpt.removeAttribute('aria-invalid'); });
+          discountError.hidden = true;
+          recalc();
+        }
+        var discountRateIn = el('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', placeholder: '0',
+          value: st.discountPct || '', oninput: function () { readDiscount(discountRateIn, true); } });
+        var discountAmountIn = el('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', placeholder: '0',
+          value: st.discount || '', oninput: function () { readDiscount(discountAmountIn, false); } });
+        var discountPresets = [5, 10, 15, 20, 25, 30].map(function (rate) {
+          return el('button', { type: 'button', class: 'fat-mk-c', text: '%' + rate, 'data-rate': rate,
+            onclick: function () { setDiscount(rate, true); } });
+        });
+        var removeDiscount = el('button', { type: 'button', class: 'btn small', text: '⊘ ' + t('discClear'),
+          onclick: function () { setDiscount(0, false); } });
+        discountBox.append(
+          el('span', { class: 'field-label', text: t('discTitle') }),
+          el('div', { class: 'fat-mk-r' }, [el('label', { class: 'fat-mk-r', style: 'margin:0' }, [el('span', { text: t('discRate') }), discountRateIn])].concat(discountPresets)),
+          el('div', { class: 'fat-mk-r' }, [el('label', { class: 'fat-mk-r', style: 'margin:0' }, [discountAmountLabel, discountAmountIn]), removeDiscount, discountSummary]),
+          discountError, el('div', { class: 'field-hint', text: t('discHint') })
+        );
+        function drawDiscount(tt) {
+          discountAmountLabel.textContent = t('discFixed', { c: st.currency });
+          discountPresets.forEach(function (button) {
+            var active = st.discountPct === Number(button.dataset.rate);
+            button.classList.toggle('on', active); button.setAttribute('aria-pressed', String(active));
+          });
+          var rate = st.discountPct ? '%' + pctTxt(st.discountPct) + ' · ' : '';
+          discountSummary.textContent = tt.discount ? t('discApplied', { a: rate + money(tt.discount, st.currency) }) : t('discNone');
+          discountSummary.className = 'fat-mk-s' + (tt.discount ? '' : ' z');
+        }
+        function validDiscount() {
+          var invalid = [discountRateIn, discountAmountIn].find(function (inpt) { return !inpt.validity.valid; });
+          if (!invalid) return true;
+          invalid.focus();
+          return false;
+        }
         // v1.72: «KDV ekle» (Kâr ekle gibi): oran + hazır oranlar → tüm kalemler (kalem bazında KDV açıksa her kaleme, değilse faturanın KDV oranına); kaldır = KDV'siz
         var kvBox = el('div', { class: 'fat-mk fat-kv' }), kvSum = el('span', { class: 'fat-mk-s' });
-        function drawKvSum() {
-          var c = st.currency, tt = calcTotals(st.items, st.discount, vatOn ? st.tax_rate : 0, c, perLine);
+        function drawKvSum(tt) {
+          var c = st.currency;
+          tt = tt || editorTotals(billableItems());
           var rates = {}; if (vatOn) { if (perLine) st.items.forEach(function (it) { if (String(it.name || '').trim()) rates[num(it.vat)] = 1; }); else rates[num(st.tax_rate)] = 1; }
           var rs = Object.keys(rates);
           var on = vatOn && tt.tax > 0;
@@ -3052,13 +3153,13 @@
               if (!list.length) { sug.hidden = true; return; }
               list.forEach(function (p) {
                 sug.appendChild(el('div', { class: 'o', text: prodLabel(p), onmousedown: function (e) {
-                  e.preventDefault(); it.name = p.name; nm.value = p.name; sug.hidden = true; fit(); applyProduct(it, p, refs, true);
+                  e.preventDefault(); it.name = p.name; nm.value = p.name; sug.hidden = true; fit(); applyProduct(it, p, refs, true); recalc();
                 } }));
               });
               sug.hidden = false;
             };
             var nm = el('textarea', { class: 'nm', rows: '1', value: it.name || '', autocomplete: 'off', placeholder: t('itemName'), title: t('itemNameHint'),
-              oninput: function (e) { it.name = e.target.value; fit(); matchProduct(); showSug(false); },
+              oninput: function (e) { it.name = e.target.value; fit(); matchProduct(); showSug(false); recalc(); },
               onkeydown: function (e) {
                 if (e.key === 'Escape' && !sug.hidden) { e.stopPropagation(); sug.hidden = true; return; }
                 if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.isComposing) { e.preventDefault(); sug.hidden = true; refs.qty.focus(); try { refs.qty.select(); } catch (x) {} }
@@ -3073,7 +3174,7 @@
               var x = el('input', { class: cls, dir: ltr ? 'ltr' : null, value: it[key] || '', oninput: function (e) {
                 it[key] = e.target.value;
                 // stok kodu yazılınca kayıtlı ürün bulunursa bilgileri gelir
-                if (key === 'code') { var v = String(e.target.value).trim(); var p = v && products.filter(function (x2) { return x2.code === v; })[0]; if (p) { if (!String(it.name || '').trim()) { it.name = p.name; nm.value = p.name; fit(); } applyProduct(it, p, refs, false); } }
+                if (key === 'code') { var v = String(e.target.value).trim(); var p = v && products.filter(function (x2) { return x2.code === v; })[0]; if (p) { if (!String(it.name || '').trim()) { it.name = p.name; nm.value = p.name; fit(); } applyProduct(it, p, refs, false); recalc(); } }
               } });
               refs[key] = x; return x;
             };
@@ -3159,11 +3260,12 @@
             var prior = data._priorMoney; delete data._priorMoney;
             if (data._append) data.items = prior.items.filter(function (x) { return String(x.name || '').trim(); }).concat(data.items || []);
             data.pay_amount = prior.pay_amount; data.payFx = prior.payFx;
-            if (data.discount == null) { data.discount = prior.discount; data.discFx = prior.discFx; }
+            if (data.discount == null) { data.discount = prior.discount; data.discFx = prior.discFx; if (!data._append) data.discountPct = 0; }
+            else data.discountPct = 0;
             data._files = (st._files || []).concat(data._files || []);
             data.meta.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
             openEditor(inv, Object.assign({}, st, data, { meta: Object.assign({}, st.meta, data.meta || {}), cx: Object.assign({}, st.cx, data.cx || {}) }));
-          }, { hasItems: hasItems, hasCust: !!String(st.customer || '').trim(), draft: st, lockedCurrency: lockedCurrency });
+          }, { hasItems: hasItems, hasCust: !!String(st.customer || '').trim(), draft: Object.assign({}, st, { discount: discountFor(billableItems()) }), lockedCurrency: lockedCurrency });
         } });
         var form = el('div', { class: 'form' }, [
           el('div', { class: 'span-2 fat-sec' }, [el('h3', { class: 'section-title', text: t('secCustomer') }), custLbl, el('span', { class: 'sp' }), pdfBtn]),
@@ -3177,15 +3279,14 @@
           field(t('vatField'), vtBox, { span: 2, group: true, hint: t('vatFieldHint') }),
           (cfg.layout || {}).qr !== false || (cfg.layout || {}).barcode !== false ? field(t('codeField'), cdBox, { span: 2, group: true, hint: t('codeFieldHint') }) : null,
           el('div', { class: 'field span-2' }, [el('span', { class: 'field-label', text: t('items') }), el('div', { class: 'fat-items-wrap' }, [itemsTable]),
-            el('div', null, [el('button', { type: 'button', class: 'btn small', text: t('addItem'), onclick: function () { st.items.push(newItem()); drawItems(); var ins = tbody.querySelectorAll('tr:last-child textarea'); if (ins[0]) ins[0].focus(); } })]), mkBox, kvBox]),
-          field(t('discount'), (discIn = inpS('discount', { type: 'number', step: 'any', min: '0', dir: 'ltr', after: function () { st.discFx = null; recalc(); } }))),
+            el('div', null, [el('button', { type: 'button', class: 'btn small', text: t('addItem'), onclick: function () { st.items.push(newItem()); drawItems(); var ins = tbody.querySelectorAll('tr:last-child textarea'); if (ins[0]) ins[0].focus(); } })]), mkBox, discountBox, kvBox]),
           (taxField = field(t('taxRate'), inpS('tax_rate', { type: 'number', step: 'any', min: '0', max: '100', dir: 'ltr', after: recalc }))),
           el('div', { class: 'span-2' }, [totBox]),
           field(t('note'), inpS('note', { tag: 'textarea', rows: 2 }), { span: 2 }),
           cashBox
         ]).concat(dls));
         var itemsOut = function () {
-          return st.items.filter(function (it) { return String(it.name || '').trim(); }).map(function (it) {
+          return billableItems().map(function (it) {
             var o = { name: it.name, qty: num(it.qty), unit: it.unit || '', price: num(it.price), product_id: it.product_id || null };
             if (it.code) o.code = it.code; if (it.depot) o.depot = it.depot;
             if (perLine) o.vat = num(it.vat);
@@ -3199,6 +3300,7 @@
           var o = {};
           Object.keys(st.meta).forEach(function (k) { if (k !== 'fx_rate' && k !== 'fx_options' && String(st.meta[k] || '').trim()) o[k] = String(st.meta[k]).trim(); });
           if (st.discFx) o.fx_discount = JSON.stringify(st.discFx);
+          if (st.discountPct) o.discount_percent = String(st.discountPct);
           if (FX.manual || FX.live || FX.man.TRY || FX.man.SYP) o.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
           if (fxUsed().length) { var fxs = fxText() || st.meta.fx_rate; if (fxs) o.fx_rate = fxs; }
           Object.keys(st.cx).forEach(function (k) { if (String(st.cx[k] || '').trim()) o['c.' + k] = String(st.cx[k]).trim(); });
@@ -3211,7 +3313,7 @@
           return o;
         };
         var submit = function (withPdf, btn) {
-          if (FX.busy) return;
+          if (FX.busy || !validDiscount()) return;
           if (!String(st.customer).trim()) { toast(t('errCustomer'), 'error'); custIn.focus(); return; }
           var items = itemsOut();
           if (!items.length) { toast(t('errItems'), 'error'); return; }
@@ -3219,7 +3321,7 @@
           var payload = {
             id: inv ? inv.id : undefined, number: st.number, date: st.date, due_date: st.due_date, customer: { name: String(st.customer).trim(), id: st.person_id || undefined }, customer_id: st.customer_id || null,
             customer_phone: st.phone, customer_email: st.email, customer_address: st.address, customer_tax: st.tax_no, customer_extra: custExtra(), currency: st.currency, items: items,
-            discount: num(st.discount), tax_rate: perLine || !vatOn ? 0 : num(st.tax_rate), note: st.note, template: st.template, lang: st.lang, meta: metaOut(),
+            discount: discountFor(items), tax_rate: perLine || !vatOn ? 0 : num(st.tax_rate), note: st.note, template: st.template, lang: st.lang, meta: metaOut(),
             record_cash: isNew && st.cash, account_id: st.account_id ? Number(st.account_id) : null, pay_amount: payTouched ? num(st.pay_amount) : ''
           };
           run('saveInvoice', payload, t('saved')).then(function (res) {
@@ -3248,7 +3350,7 @@
         };
         var draftInv = function (no) {
           var c = st.currency, items = itemsOut();
-          var tt = calcTotals(items, st.discount, vatOn ? st.tax_rate : 0, c, perLine);
+          var tt = editorTotals(items);
           var paid = inv ? inv.paid || 0 : (st.cash ? Math.min(tt.total, payTouched ? rnd(num(st.pay_amount), c) : tt.total) : 0);
           var status = inv && inv.status === 'cancelled' ? 'cancelled' : paid >= tt.total && tt.total > 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
           return { number: no, date: st.date, due_date: st.due_date, customer_name: String(st.customer).trim() || '—', customer_phone: st.phone, customer_email: st.email,
@@ -3256,6 +3358,7 @@
             tax: tt.tax, total: tt.total, paid: paid, status: status, template: st.template, lang: st.lang, note: st.note, meta: JSON.stringify(metaOut()) };
         };
         var showPreview = function () {
+          if (!validDiscount()) return;
           nextNo().then(function (no) {
             openPreview(draftInv(no), {
               tag: '✎ ' + t('previewDraft'),
