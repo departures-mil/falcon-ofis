@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.7': {
+      tr: "Faturalarda USD, TRY ve SYP tutarları güncel Suriye piyasa kuruyla çevrilir. Belge okumada ayrık genel toplam alanı doğrulanır.",
+      en: "Invoices convert between USD, TRY and SYP at the current Syrian market rate. Document reading verifies grand totals printed on a separate line.",
+      ar: "تتحول مبالغ الفواتير بين الدولار والليرتين التركية والسورية وفق سعر السوق السوري الحالي. تتحقق قراءة المستندات من الإجمالي المطبوع في سطر منفصل."
+    },
     '1.90.6': {
       tr: "Belgeden okunan uzun ürün adları alt satıra geçer ve düzenleme kutusu metnin tamamına göre büyür.",
       en: "Long product names read from documents wrap and their editable fields grow to show the full text.",
