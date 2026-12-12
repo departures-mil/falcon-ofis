@@ -461,7 +461,10 @@
       return root.FCYZ.ready('ocr').then(function (ok) {
         if (!ok) return tw();
         var big = toCanvas(cv, 4000, 2000);
-        return root.FCYZ.ocr(big, { langs: ['tr', 'en', 'ar'] }).then(function (r) {
+        var host = root.FC && root.FC.host && root.FC.host.kind;
+        var offline = root.FC && root.FC.aiModels && root.FC.aiModels.document.offline;
+        var options = offline ? offline.options(host) : { langs: ['tr', 'en', 'ar'] };
+        return root.FCYZ.ocr(big, options).then(function (r) {
           var its = invoiceOcrWords(r && r.items || [], big.width, big.height);
           if (its.length < 5) return tw();
           return { width: big.width, height: big.height, items: its, via: 'yerel-zeka' };

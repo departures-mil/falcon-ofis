@@ -1058,11 +1058,11 @@
     }
     return pdfjsP;
   }
-  function extract(buf) {
+  function extract(buf, maxPages) {
     return pdfjs().then(function (lib) {
       return lib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false, useSystemFonts: true }).promise;
     }).then(function (doc) {
-      var n = Math.min(doc.numPages, 20), out = [];
+      var n = Math.min(doc.numPages, maxPages ?? 20), out = [];
       var one = function (i) {
         return doc.getPage(i).then(function (pg) {
           var vp = pg.getViewport({ scale: 1 });
@@ -1094,7 +1094,8 @@
       .then(function (r) { clearTimeout(tm); return r; }, function (e) { clearTimeout(tm); throw e; });
   }
   var API = 'https://generativelanguage.googleapis.com/v1beta/';
-  var DEFAULT_DOCUMENT_MODEL = 'gemini-4-hydrogen';
+  var profile = root.FC && root.FC.aiModels && root.FC.aiModels.document;
+  var DEFAULT_DOCUMENT_MODEL = profile ? profile.online.preferred : 'gemini-4-hydrogen';
   var FALLBACK = [DEFAULT_DOCUMENT_MODEL, 'gemini-flash-latest', 'gemini-pro-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // Hesaptaki en güçlü modeller: pro > flash > lite, büyük sürüm önce, kararlı sürüm deneme sürümünden önce
   function rankModels(list) {
@@ -1116,7 +1117,8 @@
       if (r.status === 401 || r.status === 403) { var e = new Error('ai-key'); e.key = true; throw e; }
       var ls = r.data && r.data.models ? r.data.models.filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; }).map(function (m) { return String(m.name).replace(/^models\//, ''); }) : [];
       var best = rankModels(ls);
-      var list = Array.from(new Set([DEFAULT_DOCUMENT_MODEL].concat(best.slice(0, 5), FALLBACK))).slice(0, 7);
+      var preferred = profile ? profile.online.candidates(ls) : [DEFAULT_DOCUMENT_MODEL];
+      var list = Array.from(new Set(preferred.concat(best.slice(0, 5), FALLBACK))).slice(0, 7);
       modelsCache = { key: key, list: list };
       return list;
     }, function (e) { if (e.net) throw e; return FALLBACK; });
@@ -1541,7 +1543,7 @@
           return r;
         }).catch(function () { return null; });
       } else {
-        var pagesP = extract(buf).catch(function () { return null; });
+        var pagesP = extract(buf, Infinity).catch(function () { return null; });
         textP = pagesP.then(function (pages) {
           if (!pages || pages.reduce(function (n, p) { return n + p.items.length; }, 0) < 8) return null;
           return parseBest(pages);

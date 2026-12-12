@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.9': {
+      tr: "Windows ve Android belge okuma modelleri ortak profilden seçilir. Uzun PDF’lerde sayfa sınırı kaldırıldı.",
+      en: "Windows and Android use the shared document model profile, and long PDFs are read without a page cap.",
+      ar: "يستخدم ويندوز وأندرويد ملف اختيار نماذج المستندات المشترك، وتُقرأ ملفات PDF الطويلة دون حدّ للصفحات."
+    },
     '1.90.8': {
       tr: "Belge okumada eğik taramalar hizalanır, taranmış PDF’nin tüm sayfaları işlenir ve çevrimiçi okumada Gemini 4 Hydrogen önceliklidir.",
       en: "Document reading aligns skewed scans, processes all pages of scanned PDFs, and prioritizes Gemini 4 Hydrogen for online reading.",
