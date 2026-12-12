@@ -1,47 +1,47 @@
 {
- "version": "1.90.10",
- "notes": "Sham Cash para giriş ve çıkışlarında PDF metni doğrudan okunur, taramalarda yerel OCR ve Gemini 4 Hydrogen kullanılır. Faturanın tamamı veya tek kalemi için hızlı kur dönüşümü eklendi. Windows’ta Intel grafik sürücüsü kaynaklı kapanmayı önleyen CPU modu etkin.",
- "size": 16646513,
- "sha256": "c17a1bf89267d75047a8c8fe838ddc1c33ddec1c5f7ec7446c0172fe9dbacb85",
- "sig": "MEUCIAxlIww8sSHHAIzHdzRjTt+BuQPnRSrmCxZo4RdvZiz7AiEA06EsLXf9NGnH1JvVH78iTyRuR2VtODqe/QLxOV6Okmo=",
- "file": "telefon-1.90.10.fopk",
+ "version": "1.90.11",
+ "notes": "Sham Cash taramalarında yerel OCR sonucu tamamlandığında hemen gösterilir ve yedek okuyucunun bekleme süresi sınırlandırılır. Geçici Windows test kopyaları başlangıç kaydı oluşturmaz.",
+ "size": 16646780,
+ "sha256": "b660fd7d779c4683c827c4648e6463522fc1cf2399e0d3472922b2409594d243",
+ "sig": "MEYCIQD1ktdvxfLWTma4OmAt0Hm8MrtP0En7TOrwEYx6GKg+RAIhAKXQJznfnGnlOcdJ+jDP0NQz1ErHZ8GvNQN+EGuDTt+o",
+ "file": "telefon-1.90.11.fopk",
  "minShell": 8,
- "publishedAt": "2026-12-12T15:35:03.982Z",
+ "publishedAt": "2026-12-12T16:00:54.107Z",
  "raw": {
-  "size": 27158895,
-  "sha256": "0b744b151703509fcab08ecee83303e03f6e0a8f6d8346e023390d961d7cb61b",
-  "sig": "MEUCIFQiStCQgitTc/iIYyRug98DbkADWVsGxq/UNsMnwd6BAiEAwxDW1R1Y4d6vk4ytm1/NhBhed4EeJ9kSJGI1xb5ZoJY="
+  "size": 27159744,
+  "sha256": "06a78f9428ba690cffb86ad14e7da38c1bd3aa78b589a9e9d05f2f0a9443820f",
+  "sig": "MEUCIEB6GXYFOZVWbqQBPC+J/69kMqWS+Cr7G5SdQnZEDHXmAiEA2isrEIgI5bqdQbKl/2bZ4UlHpLd7XdlPi0ET338Rab0="
  },
  "patches": {
+  "1.90.10": {
+   "file": "telefon-yama-1.90.10-1.90.11.fopk",
+   "size": 150484,
+   "sha256": "5b61296f5382bc58315fc997008feb7461ebd78b32b032df6e8c873ff0fe0936",
+   "changed": 3
+  },
   "1.90.9": {
-   "file": "telefon-yama-1.90.9-1.90.10.fopk",
-   "size": 282859,
-   "sha256": "b1410bb6694f89077dc9901e827cf7e7596b9eec7fa061636488e47948392d5c",
+   "file": "telefon-yama-1.90.9-1.90.11.fopk",
+   "size": 283086,
+   "sha256": "df13eeb3b8b5a3cdc6d96ca0e82831d2ba952f10ff6757c395cad693fdf977c3",
    "changed": 5
   },
   "1.90.8": {
-   "file": "telefon-yama-1.90.8-1.90.10.fopk",
-   "size": 336275,
-   "sha256": "2b47b231d3272613bddca7a53af572b22c9343c52a7f1553b72eb990498906e7",
+   "file": "telefon-yama-1.90.8-1.90.11.fopk",
+   "size": 336503,
+   "sha256": "8cf02065ad87ed27908eb6e97600ab8de181c9e73d6451ea30689a29b0c2ba40",
    "changed": 9
   },
   "1.90.7": {
-   "file": "telefon-yama-1.90.7-1.90.10.fopk",
-   "size": 336275,
-   "sha256": "c2deef3c42ed5759bb700ad40788bca10d8c0a120aa8e84e1f4de649523ec205",
+   "file": "telefon-yama-1.90.7-1.90.11.fopk",
+   "size": 336503,
+   "sha256": "27ca39524af2565efdd7390a642d5e1568e175c94aa26f7289c593833f5d335f",
    "changed": 9
   },
   "1.90.6": {
-   "file": "telefon-yama-1.90.6-1.90.10.fopk",
-   "size": 336275,
-   "sha256": "7aee4ee644b6f6e7a1be7a14fcca586d375e59ba3b2ba869dc92939b6af34f61",
+   "file": "telefon-yama-1.90.6-1.90.11.fopk",
+   "size": 336503,
+   "sha256": "70720243849bf2a59d699643f2013b336c1a97b68d0bce9404c6967b53b8217f",
    "changed": 9
-  },
-  "1.90.5": {
-   "file": "telefon-yama-1.90.5-1.90.10.fopk",
-   "size": 337504,
-   "sha256": "f6f0537f997e30a50d098c504621684eba22254ccf67dd062e39d3e706f8d1be",
-   "changed": 10
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    607,
-   "27c333a1bf4d1cd1cf5997ab5653ddc955655a122f34e4f2306aa86173a09db7"
+   "f5e444685458f1f861ea6c20a557d429e05ce99ddd03124ccb1357704d7def44"
   ],
   [
    "assets/ai-models.js",
@@ -108,7 +108,7 @@
   [
    "assets/index-j5p7v7a8.js",
    385399,
-   "582545e13a0a474185171c49a668da38fec9b4604a945123ecb62a7b07806a65"
+   "dba4d36a1bc8e6806c163182a7ffa81ead56f98ad9837a126f925cf4b78aa785"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -657,8 +657,8 @@
   ],
   [
    "assets/shamcash-falcon.js",
-   140926,
-   "71a7a1066a2187b0d7e33544d4ba2595c7dd46a811091876a5248e69d1b1c53f"
+   141775,
+   "1115c497a27b185bf114b970a9a9def5458932f650a921ca177b058acd5755d5"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -766,10 +766,9 @@
    "bdfe3fe7b2d282eb4681f3dd4d399db768cc5f7d32b22f0dd9aede1a1c7b689c"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.10.apk",
- "apkVersion": "1.90.10",
+ "apkFile": "Falcon-Ofis-v1.90.11.apk",
+ "apkVersion": "1.90.11",
  "apkSize": 17714128,
- "apkSha256": "2208139f565b15072ad9e30827be24c3a7d2171f86e151d6522f2db8b6400301",
- "apkSig": "MEQCIHUOWIN+y5C3zzSSdQQM0QhHuu1jaDzgK512NGuBMMVuAiBspIGgwJETFLYaImM0t1rZlqR6OXsNVPSz3ypFr07l6Q==",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@e630d3a6de8a34a9e7be98357ac29fec48742fe4/guncelleme/"
+ "apkSha256": "3cad40145103168876796bb6c9dd3a09e7bd6d495b027013cc2045f69e8d7178",
+ "apkSig": "MEUCIGL9UFir/iz+ZoPAVAAoFNfNBbq25/uY2fOOrKjyVK2GAiEA8ssaxqAX+0fto9+4npmPL+BqgZ6SKzToTRWFotlc9kU="
 }
