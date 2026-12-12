@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.16': {
+      tr: "Yeni ve kayıtlı faturalara düzenlenebilir alt bilgi eklenebilir. PDF ve fotoğraflardaki notlar ile koşullar ayrı aktarılır. Ekran görüntülerinde yazıları daha iyi koruyan yerel OCR kullanılır.",
+      en: "Add editable footer sections to new and saved invoices. Import notes and terms independently from PDFs and photos. Local OCR better preserves text in screenshots.",
+      ar: "أضف أقسامًا قابلة للتحرير أسفل الفواتير الجديدة والمحفوظة. انقل الملاحظات والشروط بصورة مستقلة من ملفات PDF والصور. يحسّن التعرف المحلي قراءة النص في لقطات الشاشة."
+    },
     '1.90.15': {
       tr: "Yeni ve kayıtlı faturalara düzenlenebilir alt bilgi bölümleri eklenebilir. PDF ve fotoğraflardan okunan notlar ile koşullar önizlenip faturaya ayrı olarak aktarılabilir.",
       en: "Add editable footer sections to new and existing invoices. Review notes and terms extracted from PDFs or photos and import them separately.",
