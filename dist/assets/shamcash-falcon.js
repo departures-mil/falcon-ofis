@@ -439,12 +439,14 @@
   // Sham Cash tutar biçimi: 1,234 · 1,234.5 · 1,234.56 · 300 · 0.50
   var AMT_FMT = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/;
   function amtPart(t) { var m = /([\d][\d.,]*)/.exec(String(t || '').replace(/\s+(?=[\d.,])/g, '').replace(/([\d.,])\s+(?=\d)/g, '$1')); return m ? m[1].replace(/[.,]+$/, '') : ''; }
-  function viaOcr(cv) {
+  function viaOcr(cv, onPage) {
     return ocrWorkers().then(function (W) {
       var H = cv.height, Wd = cv.width;
       return W.eng.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '', user_defined_dpi: '300' }).then(function () {
         return W.eng.recognize(cv, {}, { blocks: true });
       }).then(function (r) {
+        var page = onPage ? onPage(r.data.text) : null;
+        if (page && r.data.confidence >= 92 && hasReceiptCore(page)) return page;
         var lines = [];
         (r.data.blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { lines.push(l); }); }); });
         var pos = {};
@@ -719,7 +721,7 @@
       if (!text || ro.offFirst === false) return null;
       var pt = parseText(text);
       pt._text = true;
-      return offTrusted(pt) && kindDir(pt.kind) ? pt : null;
+      return hasReceiptCore(pt) && offTrusted(pt) ? pt : null;
     };
     var cvP = toCanvas(u8, mime, exactText).catch(function () { return null; });
     if (mime !== 'application/pdf') return readCompared(u8, mime, name, cvP, onStep, ro);
@@ -749,16 +751,9 @@
       step('offline');
       if (!cv) return null;
       var pt = cv.text ? parseText(cv.text) : null;
-      if (pt && (pt.ref || pt.amount)) {
-        pt._text = true;
-        if (pt.ref && pt.amount && pt.currency && kindDir(pt.kind) && validDate(pt.date)) return pt;
-      }
-      var viaText = function () { return textOcr(cv.canvas); };
-      var tess = function () { return ocrAvailable() ? viaOcr(cv.canvas).then(function (d) { return d && (d.ref || d.amount) ? d : viaText(); }, viaText) : viaText(); };
-      // v1.70: yerel zekâ (PaddleOCR PP-OCRv5) kuruluysa tüm sayfa onunla da okunur; Tesseract'ın bölge okumasıyla alan alan birleşir
+      if (hasReceiptCore(pt)) { pt._text = true; return pt; }
       if (pt) delete pt._text;
-      return Promise.all([viaYz(cv.canvas), Promise.resolve(tess()).catch(function () { return null; })]).then(function (r) {
-        var ocr = mergeOff(r[0], r[1]);
+      return localScan(cv.canvas).then(function (ocr) {
         if (!pt || !(pt.ref || pt.amount)) return ocr;
         // Eksik metin ve OCR birleşince yalnız etiketinden okunan değer PDF'ye ait sayılır.
         if (!ocr) return pt;
@@ -843,6 +838,36 @@
     }).then(function (res) { return cvP.then(function (cv) { res.preview = cv ? cv.canvas : null; return res; }); });
   }
   var OFF_GRACE = 4000, waiting = null;
+  function hasReceiptCore(d) {
+    return !!d && !!kindDir(d.kind) && /^[A-Z0-9-]*\d{5,}[A-Z0-9-]*$/i.test(d.ref || '') &&
+      amountNum(d.amount) > 0 && /^(USD|TRY|SYP|EUR)$/.test(d.currency || '') && validDate(d.date);
+  }
+  function limitedOcr(task, ms) {
+    var timer;
+    return Promise.race([
+      Promise.resolve().then(task).catch(function () { return null; }),
+      new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, ms); })
+    ]).finally(function () { clearTimeout(timer); });
+  }
+  function localScan(canvas) {
+    return limitedOcr(function () { return viaYz(canvas); }, 18000).then(function (model) {
+      if (hasReceiptCore(model)) return model;
+      var page = null;
+      var region = ocrAvailable() ? limitedOcr(function () { return viaOcr(canvas, function (text) {
+        var d = parseText(text);
+        if (!d.ref && !d.amount) return null;
+        page = d;
+        return d;
+      }); }, 23000) : Promise.resolve(null);
+      return region.then(function (precise) {
+        var best = mergeOff(model, precise || page);
+        if (hasReceiptCore(best)) return best;
+        return limitedOcr(function () { return textOcr(canvas); }, 7000).then(function (text) {
+          return mergeOff(best, text);
+        });
+      });
+    });
+  }
   // ---------- v1.89: çevrimdışı okuma kalitesi (çevrimiçiyle sürekli kıyaslama) ----------
   // Her dekontta iki okuma da bittiğinde ana alanlar karşılaştırılır; son 30 kıyaslama `localStorage.sc_offq` (bu cihaz).
   // Çevrimdışı okuma «güvenilir» = kendi denetiminden geçti (tutar > 0 ve Sham Cash biçiminde, işlem no, geçerli tarih, para birimi;

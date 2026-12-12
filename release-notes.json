@@ -1,5 +1,5 @@
 {
-  "tr": "Sham Cash para giriş ve çıkışlarında PDF metni doğrudan okunur, taramalarda yerel OCR ve Gemini 4 Hydrogen kullanılır. Faturanın tamamı veya tek kalemi için hızlı kur dönüşümü eklendi. Windows’ta Intel grafik sürücüsü kaynaklı kapanmayı önleyen CPU modu etkin.",
-  "en": "Sham Cash transfers read PDF text directly and use local OCR and Gemini 4 Hydrogen for scans. Invoices gain quick currency conversion for all items or an individual line. Windows uses CPU mode to avoid the Intel graphics driver crash.",
-  "ar": "تُقرأ ملفات شام كاش النصية مباشرة وتُستخدم القراءة المحلية وGemini 4 Hydrogen للصور. أضيف تحويل سريع لعملة الفاتورة بالكامل أو لبند واحد. يستخدم ويندوز المعالج لتجنب تعطل برنامج تشغيل الرسوميات من Intel."
+  "tr": "Sham Cash taramalarında yerel OCR sonucu tamamlandığında hemen gösterilir ve yedek okuyucunun bekleme süresi sınırlandırılır. Geçici Windows test kopyaları başlangıç kaydı oluşturmaz.",
+  "en": "Sham Cash scans return complete local OCR results promptly and limit fallback wait time. Temporary Windows test copies do not register for startup.",
+  "ar": "تظهر نتائج القراءة المحلية المكتملة لإيصالات شام كاش فورًا، ويُحدَّد وقت انتظار القارئ الاحتياطي. ولا تسجل نسخ اختبار ويندوز المؤقتة نفسها في بدء التشغيل."
 }

@@ -113,6 +113,7 @@ let lanStore = null;
 // v1.45: program kapatılınca sistem tepsisinde (saatin yanında) çalışmaya devam eder; cüzdanlar arka planda izlenir
 let tray = null;
 let quitting = false;
+const smokeMode = process.env.FALCON_SMOKE === '1';
 const startHidden = process.argv.includes('--hidden');
 
 const dataDir = () => path.join(app.getPath('userData'), 'data');
@@ -421,6 +422,7 @@ function smokeTest(win) {
 }
 
 function revealWindow() {
+  if (smokeMode) return;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const fullscreen = sessionWindowMode === 'fullscreen';
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -459,7 +461,8 @@ function setBgSettings(patch) {
 }
 // Windows'a giriş yapılınca program kendiliğinden (gizli, sistem tepsisinde) açılır
 function applyAutostart() {
-  if (!app.isPackaged || process.platform !== 'win32') return;
+  // Açılış testleri geçici kopyadan çalışır. Windows başlangıç kayıtlarına sahip olmamalıdır.
+  if (!app.isPackaged || process.platform !== 'win32' || process.env.FALCON_SMOKE === '1') return;
   try {
     const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
     app.setLoginItemSettings({ openAtLogin: true, path: exe, args: ['--hidden'], name: 'Falcon Ofis' });
@@ -1293,6 +1296,7 @@ try {
 // Beklenmedik hata: program kendini gizli olarak yeniden başlatır (art arda çökmede bekçiye bırakır)
 process.on('uncaughtException', (err) => {
   console.error('beklenmedik hata', err);
+  if (smokeMode) return app.exit(1);
   rememberCrash(err); // v1.58: sonraki açılışta çökme raporu olarak gönderilir (FC.crash, günde en çok 5, kişisel veri maskelenir)
   try {
     const last = Number(bgSettings().crashAt) || 0;
@@ -1322,7 +1326,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     try {
-      setupWindowsNotifications();
+      if (!smokeMode) setupWindowsNotifications();
     } catch (err) {
       console.error('bildirim kısayolu', err);
     }
@@ -1363,6 +1367,7 @@ if (!gotLock) {
     // v1.80: telefon güncellemesi Wi‑Fi'den (bilgisayar yeni telefon paketini arka planda indirip saklar)
     try { require('./telefon-onbellek').setup(path.join(app.getPath('userData'), 'telefon-guncelleme')); } catch (e) { /* */ }
     createWindow();
+    if (smokeMode) return;
     createTray();
     applyAutostart();
     startBackgroundJobs();
