@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.6': {
+      tr: "Belgeden okunan uzun ürün adları alt satıra geçer ve düzenleme kutusu metnin tamamına göre büyür.",
+      en: "Long product names read from documents wrap and their editable fields grow to show the full text.",
+      ar: "تلتف أسماء المنتجات الطويلة المقروءة من المستندات وتتسع حقولها القابلة للتحرير لعرض النص بالكامل."
+    },
     '1.90.5': {
       tr: "Malzemelerde her renk tonu üstte kendi renkli yuvarlağı ve adediyle ayrı filtrelenir.",
       en: "Materials show a separate filter with its own color swatch and count for each shade.",

@@ -1387,7 +1387,7 @@
       '.fat-mk-b.on{background:#22a06b2a;border-color:#22a06b;color:#22a06b}.fat-mk-p{position:fixed;z-index:100000;background:var(--surface,#0f1a2b);border:1px solid var(--border,#ffffff2a);border-radius:10px;padding:8px;box-shadow:0 8px 24px #0006;display:flex;flex-direction:column;gap:6px;min-width:210px}' +
       '.fat-mk-p .fat-mk-r{margin:0}.fat-mk-p input{width:80px}.fat-mk-p .b{font-size:12px;opacity:.75}.fat-tot .mk span,.fat-tot .mk b{color:#22a06b;font-weight:600}' +
       '.fat-imp-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.fat-imp-bulk .sp{flex:1}.fat-imp-t tr.off td{opacity:.45}.fat-imp-t tr.off td:first-child{opacity:1}' +
-      '.fat-imp-t .nm2{min-width:240px}.fat-imp-t .cd{width:140px}.fat-imp-t .q{width:70px}.fat-imp-t .u{width:64px}.fat-imp-t .p{width:100px}.fat-imp-t .v{width:56px}.fat-imp-sel{max-width:260px}' +
+      '.fat-imp-t .fat-imp-name{min-width:min(240px,65vw)}.fat-imp-t textarea.nm2{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:36px;font:inherit;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;resize:none;overflow:hidden}.fat-imp-t .cd{width:140px}.fat-imp-t .q{width:70px}.fat-imp-t .u{width:64px}.fat-imp-t .p{width:100px}.fat-imp-t .v{width:56px}.fat-imp-sel{max-width:260px}' +
       '.fat-click{cursor:pointer}.fat-hist{margin-top:14px}.fat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fat-chks{display:flex;gap:18px;flex-wrap:wrap}' +
       '.fat-lay .r{grid-template-columns:28px minmax(160px,1fr) 44px 96px}.fat-lay .r .bt{justify-content:flex-end}' +
       '@media (max-width:720px){.fat-items .u{display:none}.fat-items th.uh{display:none}.fat-items .p,.fat-items .l{width:92px}.fat-tbl .hide-m{display:none}.fat-acts{flex-wrap:wrap}.fat-acts .btn{padding:4px 8px}}' +
@@ -3277,10 +3277,15 @@
         })));
         var ni = function (k, cls) { return el('input', { class: cls, type: 'number', step: 'any', dir: 'ltr', value: it[k] == null ? '' : String(it[k]), oninput: function (e) { it[k] = e.target.value === '' ? null : num(e.target.value); } }); };
         var ti = function (k, cls) { return el('input', { class: cls, value: it[k] || '', oninput: function (e) { it[k] = e.target.value; } }); };
+        var nameLabel = fLabel('cols', { k: 'name' }, lang());
+        var nameInput = el('textarea', {
+          class: 'nm2', rows: 1, dir: 'auto', 'aria-label': nameLabel, 'data-otoboy': 'full',
+          value: it.name || '', oninput: function (e) { it.name = e.target.value; }
+        });
         // v1.71: liste fiyatı / iskonto ve Model · P/N · S/N bilgisi (yalnız gösterilir)
         var subTxt = [it.status ? t('impStatus') + ': ' + it.status : '', it.list_price != null ? t('impList') + ' ' + fmt(it.list_price, cur || 'TRY') : '', it.disc_rate ? t('impDisc') + ' %' + it.disc_rate : '', it.amount != null ? '= ' + fmt(it.amount, cur || 'TRY') : '',
           it.model ? t('impModel') + ': ' + it.model : '', it.part_no ? t('impPn') + ': ' + it.part_no : '', it.serial ? t('impSn') + ': ' + it.serial : ''].filter(Boolean).join(' · ');
-        return (o.tr = el('tr', { class: diffRows[i] ? 'fat-imp-diff' : null }, [el('td', null, [cb]), el('td', null, [ti('code', 'cd')]), el('td', null, [ti('name', 'nm2'), subTxt ? el('div', { class: 'muted small fat-imp-sub', dir: 'auto', text: subTxt }) : null]), el('td', null, [ni('qty', 'q')]), el('td', null, [ti('unit', 'u')]),
+        return (o.tr = el('tr', { class: diffRows[i] ? 'fat-imp-diff' : null }, [el('td', null, [cb]), el('td', null, [ti('code', 'cd')]), el('td', { class: 'fat-imp-name' }, [nameInput, subTxt ? el('div', { class: 'muted small fat-imp-sub', dir: 'auto', text: subTxt }) : null]), el('td', null, [ni('qty', 'q')]), el('td', null, [ti('unit', 'u')]),
           el('td', null, [ni('price', 'p')]), el('td', null, [ni('vat', 'v')]), el('td', null, [sel])]));
       }));
       // v1.61: toplu aktif / pasif (pasif kalem faturaya ve ürün kayıtlarına girmez; silinmez)

@@ -29,7 +29,7 @@
     var keep = ta.parentNode && ta.parentNode.scrollTop; // pencerenin kaydırma yeri korunur
     ta.style.height = 'auto';
     var need = ta.scrollHeight + (box ? bord : 0);
-    var cap = Math.max(120, Math.round((window.innerHeight || 800) * CAP));
+    var cap = ta.getAttribute('data-otoboy') === 'full' ? Infinity : Math.max(120, Math.round((window.innerHeight || 800) * CAP));
     var h = Math.max(need, st.min, Math.min(st.base, need + 2));
     if (h > cap) { ta.style.height = cap + 'px'; ta.style.overflowY = 'auto'; }
     else { ta.style.height = h + 'px'; ta.style.overflowY = 'hidden'; }
