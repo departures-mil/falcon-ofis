@@ -878,7 +878,7 @@
       var t = textOf(all[i].items), lt = low(t).replace(/ı/g, 'i').replace(/İ/g, 'i'), x;
       if ((x = after(lt, /ara\s*toplam|sub\s*-?\s*total|total\s*net\s*amount|mal\s*\/?\s*hizmet\s*toplam\s*tutar[ıi]?/)) && x.money) { if (T.subtotal == null || /total\s*net\s*amount/.test(lt)) T.subtotal = x.v; }
       if ((x = after(lt, /total\s*list\s*price/)) && x.money) extra.list_total = x.v;
-      if ((x = after(lt, /toplam\s*iskonto|(^|\s)(discount|iskonto|indirim)\b/)) && x.money) extra.discount = x.v;
+      if ((x = after(lt, /toplam\s*iskonto|^(?:discount|iskonto|indirim)\b/)) && x.money) T.discount = x.v;
       var vr = /(kdv|vat|tax)\s*\(?\s*%\s*(\d+(?:[.,]\d+)?)|(kdv|vat)\s*\(?\s*(\d+(?:[.,]\d+)?)\s*%/.exec(lt);
       if (vr) extra.vat_rate = num(vr[2] || vr[4]);
       if ((x = after(lt, /hesaplanan\s*kdv|(^|\s)(kdv|vat)\b(?!\s*no)/)) && x.money) T.vat = x.v;
@@ -1025,7 +1025,6 @@
     if (!buyer) { var rest = sc.filter(function (x) { return x !== seller; }); if (rest.length) buyer = rest[0]; }
     var cur = curOf(items.map(function (i) { return i.cur; }).join(' ')) || curOf(fullText.slice(-1500)) || '';
     if (tt.extra.vat_rate != null) items.forEach(function (it) { if (it.vat == null) it.vat = tt.extra.vat_rate; });
-    if (tt.extra.discount != null && tt.totals.subtotal == null) tt.totals.discount = tt.extra.discount;
     return { source: 'offline', parser: 'generic', seller: seller ? gParty(seller.b.lines) : {}, buyer: buyer ? gParty(buyer.b.lines) : {}, meta: meta, items: items, totals: tt.totals, currency: cur, warnings: warnings };
   }
   // Konumlu okumanın en iyisi: e-Fatura düzeni ile genel düzen; tutarlı (kalem toplamı = ara toplam) ve daha çok kalemli olan
@@ -1095,10 +1094,14 @@
       .then(function (r) { clearTimeout(tm); return r; }, function (e) { clearTimeout(tm); throw e; });
   }
   var API = 'https://generativelanguage.googleapis.com/v1beta/';
-  var FALLBACK = ['gemini-pro-latest', 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+  var DEFAULT_DOCUMENT_MODEL = 'gemini-4-hydrogen';
+  var FALLBACK = [DEFAULT_DOCUMENT_MODEL, 'gemini-flash-latest', 'gemini-pro-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // Hesaptaki en güçlü modeller: pro > flash > lite, büyük sürüm önce, kararlı sürüm deneme sürümünden önce
   function rankModels(list) {
     var sc = function (n) {
+      if (n === DEFAULT_DOCUMENT_MODEL) return 10000;
+      if (n === 'gemini-4-neon') return 9000;
+      if (n === 'gemini-4-carbon') return 8000;
       var m = /^gemini-(\d+(?:\.\d+)?)-(pro|flash)(-lite)?(?:-(.*))?$/.exec(n);
       if (!m || /image|tts|audio|live|embed|vision|thinking-exp|computer|robotics|nano/.test(n)) return null;
       var v = Number(m[1]), tier = m[2] === 'pro' ? 3 : m[3] ? 1 : 2, pre = m[4] ? (/latest/.test(m[4]) ? 0 : /preview/.test(m[4]) ? 1 : 2) : 0;
@@ -1108,13 +1111,14 @@
   }
   var modelsCache = null;
   function models(key) {
-    if (modelsCache) return Promise.resolve(modelsCache);
+    if (modelsCache && modelsCache.key === key) return Promise.resolve(modelsCache.list);
     return http(API + 'models?pageSize=200', null, key).then(function (r) {
       if (r.status === 401 || r.status === 403) { var e = new Error('ai-key'); e.key = true; throw e; }
       var ls = r.data && r.data.models ? r.data.models.filter(function (m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0; }).map(function (m) { return String(m.name).replace(/^models\//, ''); }) : [];
       var best = rankModels(ls);
-      modelsCache = best.length ? best.slice(0, 5).concat(FALLBACK.filter(function (x) { return best.indexOf(x) < 0; }).slice(0, 2)) : FALLBACK;
-      return modelsCache;
+      var list = Array.from(new Set([DEFAULT_DOCUMENT_MODEL].concat(best.slice(0, 5), FALLBACK))).slice(0, 7);
+      modelsCache = { key: key, list: list };
+      return list;
     }, function (e) { if (e.net) throw e; return FALLBACK; });
   }
   var PROMPT = [
@@ -1473,7 +1477,11 @@
       var pages = [], i = 0, via = '';
       var next = function () {
         if (i >= canvases.length) return pages;
-        return X.docOcr(canvases[i++], o).then(function (pg) { via = pg.via; pages.push({ width: pg.width, height: pg.height, items: pg.items }); return next(); });
+        var part = canvases[i++];
+        step(o.tess ? 'ocr2' : 'ocr', '', { page: i, pages: canvases.length });
+        return Promise.resolve().then(function () { return typeof part === 'function' ? part() : part; }).then(function (canvas) {
+          return X.docOcr(canvas, o);
+        }).then(function (pg) { via = pg.via; pages.push({ width: pg.width, height: pg.height, items: pg.items }); return next(); });
       };
       return Promise.resolve(next()).then(function () { var r = parseBest(pages); if (r) { r.ocr = via; } return r; });
     };
@@ -1498,7 +1506,7 @@
     // lacivert başlıklı ekran görüntüleri); 4) aynısı daha büyük ölçekle — en tutarlı sonuç seçilir
     var good = function () { return best && selfCheck(best) === true && full(best); };
     return run({ mode: first }).then(keep).then(function (a) {
-      if (a && good()) return a;
+      if (a && (good() || canvases.length > 4)) return a;
       step('ocr2');
       return run({ mode: second, tess: true }).then(keep, function () {}).then(function () {
         var bands = false; try { bands = !!(X.hasBands && X.hasBands(canvases[0])); } catch (e) {}
@@ -1516,12 +1524,12 @@
   // v1.71: JPEG / PNG / WEBP (ekran fotoğrafı, taranmış belge) ve metni olmayan PDF'ler OCR ile; teklif mektubu / yabancı fatura düzeni (parseGeneric)
   function read(file, opts) {
     opts = opts || {};
-    var step = function (s, m) { if (opts.onStep) try { opts.onStep(s, m); } catch (e) {} };
+    var step = function (s, m, pg) { if (opts.onStep) try { opts.onStep(s, m, pg); } catch (e) {} };
     return toBuf(file).then(function (buf) {
       var kind = kindOf(buf) || (/\.pdf$/i.test(file && file.name || '') ? 'pdf' : 'jpeg');
       var isImg = kind !== 'pdf';
       var aiBufP = Promise.resolve({ buf: buf, mime: 'application/pdf' });
-      var offP;
+      var offP, textP = Promise.resolve(null);
       if (isImg) {
         var cvP = imageCanvas(buf, kind);
         aiBufP = buf.byteLength < 6 * 1024 * 1024 ? Promise.resolve({ buf: buf, mime: 'image/' + kind }) : cvP.then(function (cv) {
@@ -1534,18 +1542,22 @@
         }).catch(function () { return null; });
       } else {
         var pagesP = extract(buf).catch(function () { return null; });
-        offP = pagesP.then(function (pages) {
+        textP = pagesP.then(function (pages) {
+          if (!pages || pages.reduce(function (n, p) { return n + p.items.length; }, 0) < 8) return null;
+          return parseBest(pages);
+        }).catch(function () { return null; });
+        offP = Promise.all([pagesP, textP]).then(function (results) {
+          var pages = results[0], parsed = results[1];
           if (!pages) return null;
           var txt = pages.reduce(function (n, p) { return n + p.items.length; }, 0);
           if (txt < 8) {
-            // taranmış PDF: sayfalar resme çevrilip OCR (en çok 4 sayfa)
-            var n = Math.min(pages.length || 1, 4), cvs = [], k = 0;
-            var rp = function () { if (k >= n) return Promise.resolve(cvs); return renderPage(buf, ++k, 4.2).then(function (cv) { cvs.push(cv); return rp(); }); };
-            return rp().then(function (c) { return ocrRead(c, step); }).then(function (r) { if (r) { r.scanned = true; if (!r.items.length && !r.buyer.name) r.warnings.push('scanned'); } return r; }, function () {
+            // Taranmış PDF sayfalarını tek tek işle; birden fazla büyük görüntüyü bellekte tutma.
+            var canvases = pages.map(function (_, i) { return function () { return renderPage(buf, i + 1, 4.2); }; });
+            return ocrRead(canvases, step).then(function (r) { if (r) { r.scanned = true; if (!r.items.length && !r.buyer.name) r.warnings.push('scanned'); } return r; }, function () {
               var e = normalize({ warnings: ['scanned'] }); return e;
             });
           }
-          var r = parseBest(pages);
+          var r = parsed;
           if (r && !r.items.length && !r.buyer.name) r.warnings.push('unreadable');
           var textConsistent = r && r.items.length && selfCheck(r) !== false && !r.warnings.some(function (w) { return w.startsWith('check:'); });
           if (pages.length > 4 || textConsistent || !(D() && D().docOcr)) return r;
@@ -1567,16 +1579,25 @@
         });
       };
       if (opts.ai === false) return offline(null);
-      step('ai');
-      var aiP = aiBufP.then(function (x) { return viaAi(x.buf, { mime: x.mime, onModel: function (m) { step('ai', m); } }); });
-      if (opts.ctl) aiP = Promise.race([aiP, new Promise(function (_ok, no) { opts.ctl.skipAi = function () { var e = new Error('cancel'); e.cancel = true; no(e); }; })]);
-      return aiP.then(function (o) {
-        var r = normalize(o);
-        if (o && o.doc_type && !r.meta.doc_kind) r.meta.doc_kind = String(o.doc_type);
-        if (!r.items.length && !r.buyer.name) { var e = new Error('ai-empty'); e.empty = true; return offline(e); }
-        step('verify');
-        return offP.then(function (off) { return fin(verify(r, off)); });
-      }, offline);
+      function cloudRead() {
+        step('ai');
+        var aiP = aiBufP.then(function (x) { return viaAi(x.buf, { mime: x.mime, onModel: function (m) { step('ai', m); } }); });
+        if (opts.ctl) aiP = Promise.race([aiP, new Promise(function (_ok, no) { opts.ctl.skipAi = function () { var e = new Error('cancel'); e.cancel = true; no(e); }; })]);
+        return aiP.then(function (o) {
+          var r = normalize(o);
+          if (o && o.doc_type && !r.meta.doc_kind) r.meta.doc_kind = String(o.doc_type);
+          if (!r.items.length && !r.buyer.name) { var e = new Error('ai-empty'); e.empty = true; return offline(e); }
+          step('verify');
+          return offP.then(function (off) { return fin(verify(r, off)); });
+        }, offline);
+      }
+      return textP.then(function (text) {
+        var verified = text && selfCheck(text) === true && text.items.every(function (it) {
+          return it.name && it.qty != null && it.price != null && it.amount != null && near(it.qty * it.price, it.amount);
+        }) && !text.warnings.some(function (w) { return w.startsWith('check:'); });
+        if (verified && !opts.forceAi) { step('offline'); text.localVerified = true; return fin(text); }
+        return cloudRead();
+      });
     });
   }
 
@@ -1588,7 +1609,7 @@
     files = Array.prototype.slice.call(files || []);
     if (files.length === 1) return read(files[0], opts);
     var res = [], i = 0;
-    var step = function (s, m) { if (opts.onStep) try { opts.onStep(s, m, { i: i, n: files.length }); } catch (e) {} };
+    var step = function (s, m, pg) { if (opts.onStep) try { opts.onStep(s, m, Object.assign({ i: i, n: files.length }, pg)); } catch (e) {} };
     var next = function () {
       if (i >= files.length) return Promise.resolve();
       var f = files[i];
@@ -1616,6 +1637,7 @@
       out.currency = out.mixedCurrencies ? '' : (currencies.values().next().value || '');
       out.source = ok.every(function (r) { return r.source === 'ai'; }) ? 'ai' : ok.some(function (r) { return r.source === 'ai'; }) ? 'mixed' : 'offline';
       out.model = first(function (r) { return r.model; }) || '';
+      out.localVerified = ok.length === files.length && ok.every(function (r) { return r.localVerified; });
       out.parser = first(function (r) { return r.parser; }) || '';
       out.warnings = [].concat.apply([], ok.map(function (r) { return r.warnings || []; })).filter(function (w, k, a) { return a.indexOf(w) === k; });
       out.aiError = first(function (r) { return r.aiError; }) || null;

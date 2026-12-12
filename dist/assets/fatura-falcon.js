@@ -3175,9 +3175,9 @@
       var stop = function () { clearInterval(tick); bm.close(); };
       var ocrMsg = '';
       var many = Array.isArray(file) && file.length > 1, P = window.FalconFaturaPdf;
-      (many && P.readMany ? P.readMany : function (f, o) { return P.read(Array.isArray(f) ? f[0] : f, o); })(file, { ctl: ctl, onStep: function (step, model, pg) {
+      (many && P.readMany ? P.readMany : function (f, o) { return P.read(Array.isArray(f) ? f[0] : f, o); })(file, { ctl: ctl, forceAi: !!(opts && opts.forceAi), onStep: function (step, model, pg) {
         if (pg && pg.n > 1) clock.title = ''; var pgT = pg && pg.n > 1 ? t('docPage', { i: pg.i + 1, n: pg.n }) + ' · ' : '';
-        if (step === 'ocr' || step === 'ocr2') { ocrMsg = pgT + t(step === 'ocr' ? 'docOcr' : 'docOcr2'); if (!aiOn) msg.lastChild.textContent = ocrMsg; else sub.textContent = '✦ ' + (model || '') + ' · ' + ocrMsg; return; }
+        if (step === 'ocr' || step === 'ocr2') { ocrMsg = pgT + t(step === 'ocr' ? 'docOcr' : 'docOcr2') + (pg && pg.pages > 1 ? ' · ' + pg.page + ' / ' + pg.pages : ''); if (!aiOn) msg.lastChild.textContent = ocrMsg; else sub.textContent = '✦ ' + (model || '') + ' · ' + ocrMsg; return; }
         aiOn = step === 'ai';
         msg.lastChild.textContent = pgT + (step === 'ai' ? t('pdfAi') : step === 'verify' ? t('pdfVerify') : ocrMsg || t('pdfOffline'));
         sub.textContent = step === 'ai' && model ? '✦ ' + model : (Array.isArray(file) ? (file[pg ? pg.i : 0] || {}).name : file.name) || '';
@@ -3381,8 +3381,8 @@
           m.close(); importPreview(o, customers, products, done, opts);
         } });
       }
-      var reB = r.source !== 'ai' && !r.verifiedBy && r._file && r.aiError && r.aiError !== 'skip' && r.aiError !== 'key'
-        ? el('button', { type: 'button', class: 'btn', text: '✦ ' + t('rereadAi'), onclick: function () { m.close(); readPdf(r._files && r._files.length > 1 ? r._files : r._file, done, opts); } }) : null;
+      var reB = r.source !== 'ai' && !r.verifiedBy && r._file && (r.localVerified || (r.aiError && r.aiError !== 'skip' && r.aiError !== 'key'))
+        ? el('button', { type: 'button', class: 'btn', text: '✦ ' + t('rereadAi'), onclick: function () { m.close(); readPdf(r._files && r._files.length > 1 ? r._files : r._file, done, Object.assign({}, opts, { forceAi: true })); } }) : null;
       // v1.71: belge bilgisi (tür, no, tarih, geçerlilik, kur…) ve aktarım seçenekleri
       var mt = r.meta || {};
       var docInfo = [mt.doc_kind ? t('impKind_' + (/^(quote|proforma|invoice)$/.test(mt.doc_kind) ? mt.doc_kind : 'other')) : t('impDoc'), mt.number ? '№ ' + mt.number : '', mt.date ? dmy(mt.date) : '',

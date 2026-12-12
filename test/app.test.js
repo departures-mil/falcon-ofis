@@ -274,9 +274,22 @@ test('fatura (1.60): PDF çevrimdışı okuma — e-Fatura düzeni (satıcı, SA
   assert.deepStrictEqual([r3.items[0].depot, r3.items[0].code, r3.items[0].name], ['K1B04', 'BTN.MTL.01.000621', 'WD19X-P1 19mm Anahtarlı Mandal Buton 2NO+2NC']);
   assert.strictEqual(P.num('1.785,00 TL'), 1785); assert.strictEqual(P.num('%20,00'), 20); assert.strictEqual(P.num('1,234.50'), 1234.5);
   assert.deepStrictEqual(P.rankModels(['gemini-3.8-flash', 'gemini-3.5-pro', 'gemini-3.6-pro-preview', 'gemini-3.6-pro-preview-tts']), ['gemini-3.6-pro-preview', 'gemini-3.5-pro', 'gemini-3.8-flash']);
+  assert.deepStrictEqual(P.rankModels(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-hydrogen-image', 'gemini-3.8-flash']), ['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash']);
   const html = read('dist/index.html');
   assert.ok(html.indexOf('assets/qrcode-gen.js') < html.indexOf('assets/fatura-falcon.js') && html.includes('./assets/fatura-pdf.js'), 'karekod ve PDF okuyucu yüklenir');
   assert.ok(fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.min.mjs')) && fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.worker.min.mjs')), 'pdf.js çevrimdışı okuma için pakette');
+});
+
+test('PDF: eğik taramadaki satırların hizası düzelir', () => {
+  const D = require('../dist/assets/dekont-falcon.js');
+  const angle = -Math.PI * 2.2 / 180;
+  const point = ([x, y]) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+  const words = [80, 160, 240, 320, 400, 480].map((x, i) => ({
+    text: String(i), score: 0.99, box: [[x, 120], [x + 45, 120], [x + 45, 131], [x, 131]].map(point)
+  }));
+  const items = D.invoiceOcrWords(words, 600, 400);
+  assert.strictEqual(items.length, 6);
+  assert.ok(items.every((it) => Math.abs(it.y - items[0].y) < 0.1));
 });
 
 test('PDF: USD tutarları, binlik ayraçları ve OCR tam sayıları korunur', () => {

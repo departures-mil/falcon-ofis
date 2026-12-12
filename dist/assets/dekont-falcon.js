@@ -429,6 +429,30 @@
       });
     });
   }
+  // Masadaki eğik fotoğraflarda aynı tablo satırının hücrelerini ortak bir tabana getir.
+  function invoiceOcrWords(items, width, height) {
+    var words = items.filter(function (it) { return it && it.text && String(it.text).trim(); });
+    var angles = words.map(function (it) {
+      var b = it.box || [];
+      if (b.length !== 4) return null;
+      var dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1], edge = Math.hypot(dx, dy);
+      var h = Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]);
+      return edge >= Math.max(28, 2.4 * h) && dx > 0 && Math.abs(dy / dx) < 0.26 ? Math.atan2(dy, dx) : null;
+    }).filter(function (a) { return a != null; }).sort(function (a, b) { return a - b; });
+    var angle = angles.length >= 5 ? angles[Math.floor(angles.length / 2)] : 0;
+    if (Math.abs(angle) < Math.PI / 360) angle = 0;
+    var c = Math.cos(angle), s = Math.sin(angle), cx = width / 2, cy = height / 2;
+    return words.map(function (it) {
+      var box = (it.box || []).map(function (p) {
+        return [cx + (p[0] - cx) * c + (p[1] - cy) * s, cy - (p[0] - cx) * s + (p[1] - cy) * c];
+      });
+      var xs = box.map(function (p) { return p[0]; }), ys = box.map(function (p) { return p[1]; });
+      var x = xs.length ? Math.min.apply(null, xs) : it.cx - 10;
+      var y = ys.length ? Math.min.apply(null, ys) : it.cy - (it.h || 12) / 2;
+      return { str: String(it.text).trim(), x: x, y: y, w: xs.length ? Math.max.apply(null, xs) - x : 20,
+        h: Math.max(1, ys.length ? Math.max.apply(null, ys) - y : it.h || 12), conf: Math.round((it.score || 0) * 100) };
+    });
+  }
   // opts.mode: 'lat' (varsayılan) | 'soft' (Tesseract ikinci deneme); opts.tess: yerel zekâ kurulu olsa da Tesseract
   function docOcr(cv, opts) {
     opts = opts || {};
@@ -437,13 +461,8 @@
       return root.FCYZ.ready('ocr').then(function (ok) {
         if (!ok) return tw();
         var big = toCanvas(cv, 4000, 2000);
-        return root.FCYZ.ocr(big, { langs: ['tr', 'en'] }).then(function (r) {
-          var its = (r && r.items || []).filter(function (i) { return i && i.text && String(i.text).trim(); }).map(function (i) {
-            var xs = (i.box || []).map(function (p) { return p[0]; }), ys = (i.box || []).map(function (p) { return p[1]; });
-            var x0 = xs.length ? Math.min.apply(null, xs) : i.cx - 10, x1 = xs.length ? Math.max.apply(null, xs) : i.cx + 10;
-            var hh = i.h || (ys.length ? Math.max.apply(null, ys) - Math.min.apply(null, ys) : 12);
-            return { str: String(i.text).trim(), x: x0, y: i.cy - hh / 2, w: x1 - x0, h: hh, conf: Math.round((i.score || 0) * 100) };
-          });
+        return root.FCYZ.ocr(big, { langs: ['tr', 'en', 'ar'] }).then(function (r) {
+          var its = invoiceOcrWords(r && r.items || [], big.width, big.height);
           if (its.length < 5) return tw();
           return { width: big.width, height: big.height, items: its, via: 'yerel-zeka' };
         }, function () { return tw(); });
@@ -549,7 +568,7 @@
     });
   }
 
-  var api = { read: read, parse: parse, num: num, isoDate: isoDate, curOf: curOf, verify: verify, norm: norm, refKey: refKey, prepare: prepare, ocr: ocr, docOcr: docOcr, hasBands: hasBands, docClean: docClean, loadImg: loadImg, toCanvas: toCanvas, canvasBytes: canvasBytes, kindOf: kindOf, version: '1.71.0' };
+  var api = { read: read, parse: parse, num: num, isoDate: isoDate, curOf: curOf, verify: verify, norm: norm, refKey: refKey, prepare: prepare, ocr: ocr, docOcr: docOcr, invoiceOcrWords: invoiceOcrWords, hasBands: hasBands, docClean: docClean, loadImg: loadImg, toCanvas: toCanvas, canvasBytes: canvasBytes, kindOf: kindOf, version: '1.71.0' };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FalconDekont = api;
 })(typeof window !== 'undefined' ? window : globalThis);

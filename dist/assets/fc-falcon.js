@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.8': {
+      tr: "Belge okumada eğik taramalar hizalanır, taranmış PDF’nin tüm sayfaları işlenir ve çevrimiçi okumada Gemini 4 Hydrogen önceliklidir.",
+      en: "Document reading aligns skewed scans, processes all pages of scanned PDFs, and prioritizes Gemini 4 Hydrogen for online reading.",
+      ar: "تُصحّح محاذاة الصفحات المائلة وتُقرأ جميع صفحات ملفات PDF الممسوحة، ويُعطى Gemini 4 Hydrogen الأولوية للقراءة عبر الإنترنت."
+    },
     '1.90.7': {
       tr: "Faturalarda USD, TRY ve SYP tutarları güncel Suriye piyasa kuruyla çevrilir. Belge okumada ayrık genel toplam alanı doğrulanır.",
       en: "Invoices convert between USD, TRY and SYP at the current Syrian market rate. Document reading verifies grand totals printed on a separate line.",
