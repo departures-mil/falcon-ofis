@@ -124,7 +124,7 @@
     tr: {
       tabInv: 'Faturalar', tabCust: 'Müşteriler', tabProd: 'Ürünler', tplEfatura: 'e-Fatura (GİB düzeni)', unitPcs: 'Adet', unitHour: 'Saat',
       fromPdf: 'PDF\'den doldur', fromPdfHint: 'PDF faturayı okuyup müşteri, fatura bilgileri, ürün ve fiyatları otomatik doldurur (önce yapay zeka, internet yoksa çevrimdışı)',
-      secCustomer: 'Müşteri', secInfo: 'Fatura bilgileri', custLinked: 'Kayıtlı müşteri', custNew: 'Yeni müşteri — kaydedilince listeye eklenir', custFromOld: 'eski faturadan', custPick: 'Kayıtlı müşteriler',
+      secCustomer: 'Müşteri', secInfo: 'Fatura bilgileri', custLinked: 'Kayıtlı müşteri', custNew: 'Yeni müşteri — kaydedilince listeye eklenir', custFromOld: 'eski faturadan', custPick: 'Müşteriler ve kişiler', custPerson: 'Kişiler',
       ettnNew: 'Yeni ETTN üret', vatCalc: 'Hesaplanan KDV',
       pdfApplied: 'PDF bilgileri dolduruldu — kontrol edip kaydedin', pdfNoReader: 'PDF okuyucu yüklenemedi.', pdfReading: 'PDF okunuyor…', pdfAi: 'Yapay zeka okuyor…', pdfOffline: 'Çevrimdışı okunuyor…',
       pdfScanned: 'Bu PDF taranmış resim; çevrimdışı okunamadı. İnternete bağlanıp yapay zeka anahtarıyla deneyin.', pdfNothing: 'PDF\'de fatura bilgisi bulunamadı.', pdfFail: 'PDF okunamadı.',
@@ -160,7 +160,7 @@
     en: {
       tabInv: 'Invoices', tabCust: 'Customers', tabProd: 'Products', tplEfatura: 'e-Invoice (GİB layout)', unitPcs: 'pcs', unitHour: 'hours',
       fromPdf: 'Fill from PDF', fromPdfHint: 'Reads a PDF invoice and fills the customer, invoice details, products and prices (AI first, offline when there is no internet)',
-      secCustomer: 'Customer', secInfo: 'Invoice details', custLinked: 'Saved customer', custNew: 'New customer — added to the list when saved', custFromOld: 'from an old invoice', custPick: 'Saved customers',
+      secCustomer: 'Customer', secInfo: 'Invoice details', custLinked: 'Saved customer', custNew: 'New customer — added to the list when saved', custFromOld: 'from an old invoice', custPick: 'Customers and contacts', custPerson: 'Contacts',
       ettnNew: 'Generate a new ETTN', vatCalc: 'Calculated VAT',
       pdfApplied: 'Filled from the PDF — check and save', pdfNoReader: 'The PDF reader could not be loaded.', pdfReading: 'Reading the PDF…', pdfAi: 'AI is reading…', pdfOffline: 'Reading offline…',
       pdfScanned: 'This PDF is a scanned image and cannot be read offline. Connect to the internet and try with an AI key.', pdfNothing: 'No invoice data found in the PDF.', pdfFail: 'The PDF could not be read.',
@@ -196,7 +196,7 @@
     ar: {
       tabInv: 'الفواتير', tabCust: 'العملاء', tabProd: 'المنتجات', tplEfatura: 'فاتورة إلكترونية (نموذج GİB)', unitPcs: 'قطعة', unitHour: 'ساعة',
       fromPdf: 'التعبئة من PDF', fromPdfHint: 'يقرأ فاتورة PDF ويعبّئ بيانات العميل والفاتورة والمنتجات والأسعار تلقائياً (بالذكاء الاصطناعي أولاً، ودون اتصال عند انقطاع الإنترنت)',
-      secCustomer: 'العميل', secInfo: 'بيانات الفاتورة', custLinked: 'عميل مسجَّل', custNew: 'عميل جديد — يُضاف إلى القائمة عند الحفظ', custFromOld: 'من فاتورة سابقة', custPick: 'العملاء المسجَّلون',
+      secCustomer: 'العميل', secInfo: 'بيانات الفاتورة', custLinked: 'عميل مسجَّل', custNew: 'عميل جديد — يُضاف إلى القائمة عند الحفظ', custFromOld: 'من فاتورة سابقة', custPick: 'العملاء وجهات الاتصال', custPerson: 'جهات الاتصال',
       ettnNew: 'توليد رقم ETTN جديد', vatCalc: 'ضريبة القيمة المضافة المحتسبة',
       pdfApplied: 'عُبّئت البيانات من PDF — راجعها ثم احفظ', pdfNoReader: 'تعذّر تحميل قارئ PDF.', pdfReading: 'جارٍ قراءة ملف PDF…', pdfAi: 'الذكاء الاصطناعي يقرأ…', pdfOffline: 'القراءة دون اتصال…',
       pdfScanned: 'هذا الملف صورة ممسوحة ضوئياً ولا يمكن قراءته دون اتصال. اتصل بالإنترنت وحاول بمفتاح الذكاء الاصطناعي.', pdfNothing: 'لم يُعثر على بيانات فاتورة في الملف.', pdfFail: 'تعذّرت قراءة ملف PDF.',
@@ -1456,7 +1456,7 @@
       '.fat-tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--border,#3a4458);border-radius:12px;width:max-content;max-width:100%;overflow-x:auto}.fat-tabs button{border:0;background:none;color:inherit;padding:8px 16px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600;opacity:.72;white-space:nowrap}.fat-tabs button.on{background:#0ea5e926;color:#38bdf8;opacity:1}' +
       '.fat-sec{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fat-sec .section-title{margin:0}.fat-sec .sp{flex:1}.fat-pdfbtn{border-color:#0ea5e988}' +
       '.fat-cust-tag{font-size:12px;border-radius:999px;padding:2px 10px;background:#e2a40022;color:#d69500}.fat-cust-tag:empty{display:none}.fat-cust-tag.ok{background:#22a06b22;color:#22a06b}' +
-      '.fat-acw{position:relative}.fat-acw input{width:100%;padding-inline-end:28px}.fat-acw .fat-sug-b{top:10px}.fat-acw .fat-sug{inset-inline:0;top:100%}.fat-sug .o b{display:block}.fat-sug .o .small{display:block}' +
+      '.fat-acw{position:relative}.fat-acw input{width:100%;padding-inline-end:44px}.fat-acw .fat-sug-b{inset-inline-end:0;top:0;width:44px;height:100%;font-size:15px}.fat-acw .fat-sug{inset-inline:0;top:100%}.fat-acw .fat-sug .o{display:block;width:100%;min-height:40px;text-align:start;border:0;background:none;color:inherit;font-family:inherit}.fat-acw .fat-sug .o:hover,.fat-acw .fat-sug .o[aria-selected="true"]{background:#ffffff14}.fat-sug .o b{display:block}.fat-sug .o .small{display:block}' +
       '.fat-inrow{display:flex;gap:6px;align-items:center}.fat-inrow input{flex:1;min-width:0}.fat-inrow select{width:auto}' +
       '.fat-items-wrap{overflow-x:auto;max-width:100%}.fat-items .dp{width:76px}.fat-items .cd{width:130px}.fat-items .v{width:64px}.fat-items .cx{width:110px}.fat-items td.no{padding-top:12px;opacity:.7;text-align:center;width:28px}' +
       '.fat-items td.nmc{min-width:220px}.fat-items .p{width:104px}.fat-qu{display:flex;gap:4px}.fat-qu .q{width:70px}.fat-qu .u{width:64px}.fat-items th{white-space:nowrap}' +
@@ -2394,8 +2394,9 @@
         q('SELECT id, name, code, unit, sale_price, cost_currency, vat_rate, depot FROM products ORDER BY name COLLATE NOCASE').catch(function () { return []; }),
         q('SELECT * FROM customers ORDER BY name COLLATE NOCASE').catch(function () { return []; }),
         q('SELECT customer_name, customer_phone, customer_email, customer_address, customer_tax FROM invoices ORDER BY id DESC LIMIT 400'),
-        sget('invoice_last')]).then(function (r) {
-        var cfg = r[0], products = r[1], customers = r[2], past = r[3];
+        sget('invoice_last'),
+        q('SELECT id, name, phone FROM people ORDER BY name COLLATE NOCASE').catch(function () { return []; })]).then(function (r) {
+        var cfg = r[0], products = r[1], customers = r[2], past = r[3], people = r[5];
         // v1.73: son faturada yapılan seçimler yeni faturanın varsayılanı (senaryo, fatura tipi, özelleştirme no, para birimi, şablon, dil, KDV) — ayar eşitlenir
         var LAST = jparse(r[4], {}) || {};
         var dft = cfg.defaults || {};
@@ -2407,7 +2408,7 @@
         var newItem = function () { var o = { name: '', qty: 1, unit: '', price: '' }; if (perLine) o.vat = dVat; return o; };
         var st = {
           number: inv ? inv.number : '', date: inv ? inv.date : today(), due_date: inv ? inv.due_date || '' : '',
-          customer: inv ? inv.customer_name : '', customer_id: inv ? inv.customer_id || null : null, phone: inv ? inv.customer_phone || '' : '', email: inv ? inv.customer_email || '' : '',
+          customer: inv ? inv.customer_name : '', person_id: inv ? inv.person_id || null : null, customer_id: inv ? inv.customer_id || null : null, phone: inv ? inv.customer_phone || '' : '', email: inv ? inv.customer_email || '' : '',
           address: inv ? inv.customer_address || '' : '', tax_no: inv ? inv.customer_tax || '' : '',
           currency: inv ? inv.currency_code : (CUR.indexOf(dft.currency) >= 0 ? dft.currency : 'USD'),
           template: inv ? inv.template || 'falcon' : withVat(withStatus(dft.template || 'falcon', dft.status_stamp !== false), dft.vat_on !== false), lang: inv ? inv.lang || lang() : (dft.lang || lang()),
@@ -2457,49 +2458,115 @@
         var cset = function (k, v) { if (CMAP[k]) st[CMAP[k]] = v; else st.cx[k] = v; };
         var cIn = {};
         var custLbl = el('span', { class: 'fat-cust-tag' });
+        var personByName = new Map(), customerCounts = new Map();
+        var exactName = function (name) { return low(name).normalize('NFC').trim().replace(/\s+/g, ' '); };
+        var searchName = function (name) { return exactName(name).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i'); };
+        var phoneDigits = function (phone) { return String(phone || '').replace(/\D/g, ''); };
+        people.forEach(function (p) {
+          var key = exactName(p.name);
+          personByName.set(key, personByName.has(key) ? null : p);
+        });
+        customers.forEach(function (c) { var key = exactName(c.name); customerCounts.set(key, (customerCounts.get(key) || 0) + 1); });
+        var joinedPeople = new Set();
+        var savedChoices = customers.map(function (c) {
+          var key = exactName(c.name), p = customerCounts.get(key) === 1 ? personByName.get(key) : null;
+          if (p && phoneDigits(p.phone) && phoneDigits(c.phone) && phoneDigits(p.phone) !== phoneDigits(c.phone)) p = null;
+          if (p) joinedPeople.add(p.id);
+          return { name: c.name, customer: c, person: p };
+        }).concat(people.filter(function (p) { return !joinedPeople.has(p.id); }).map(function (p) { return { name: p.name, person: p }; }));
+        savedChoices.sort(function (a, b) { return a.name.localeCompare(b.name, lang()); });
+        var seenPast = new Set(savedChoices.map(function (choice) { return exactName(choice.name); }));
+        var pastChoices = [];
+        past.forEach(function (p) {
+          var key = exactName(p.customer_name);
+          if (key && !seenPast.has(key)) { seenPast.add(key); pastChoices.push({ name: p.customer_name, past: p }); }
+        });
         var showCustTag = function () {
-          var c = st.customer_id ? customers.filter(function (x) { return x.id === st.customer_id; })[0] : null;
-          custLbl.textContent = c ? '✓ ' + t('custLinked') : String(st.customer || '').trim() ? '＋ ' + t('custNew') : '';
-          custLbl.className = 'fat-cust-tag' + (c ? ' ok' : '');
+          var tag = customers.some(function (c) { return c.id === st.customer_id; }) ? 'custLinked' : people.some(function (p) { return p.id === st.person_id; }) ? 'custPerson' : '';
+          custLbl.textContent = tag ? '✓ ' + t(tag) : String(st.customer || '').trim() ? '＋ ' + t('custNew') : '';
+          custLbl.className = 'fat-cust-tag' + (tag ? ' ok' : '');
         };
-        var fillCustomer = function (c) {
-          st.customer = c.name; st.customer_id = c.id; custIn.value = c.name;
-          var ex = jparse(c.extra, {}) || {};
-          custF.forEach(function (f) {
-            var v = f.custom ? ex[f.k] || '' : c[f.k] || '';
-            cset(f.k, v); if (cIn[f.k]) cIn[f.k].value = v;
+        var fillCustomer = function (choice) {
+          var c = choice.customer, p = choice.person, old = choice.past;
+          st.customer = choice.name; st.customer_id = c ? c.id : null; st.person_id = p ? p.id : null;
+          custIn.value = choice.name;
+          var ex = c ? jparse(c.extra, {}) || {} : {};
+          var keys = new Map(Object.keys(CMAP).map(function (key) { return [key, { k: key }]; }));
+          custF.forEach(function (f) { keys.set(f.k, f); });
+          keys.forEach(function (f) {
+            var v = c ? (f.custom ? ex[f.k] : c[f.k]) : '';
+            if (!v && p && f.k === 'phone') v = p.phone;
+            if (old) {
+              v = old[{ phone: 'customer_phone', email: 'customer_email', address: 'customer_address', tax_no: 'customer_tax' }[f.k]];
+              if (!v) return;
+            }
+            cset(f.k, v || '');
+            if (cIn[f.k]) cIn[f.k].value = v || '';
           });
           showCustTag();
         };
-        var cSug = el('div', { class: 'fat-sug', hidden: true });
-        var showCSug = function (all) {
-          cSug.innerHTML = '';
-          var qq = low(st.customer).trim();
-          var list = customers.filter(function (c) { return all || !qq || low(c.name).indexOf(qq) >= 0 || String(c.tax_no || '').indexOf(qq) >= 0; }).slice(0, 12);
-          // kayıtlı müşteri yoksa eski faturalardaki adlar önerilir
-          var olds = [];
-          if (qq) { var seen = {}; past.forEach(function (p) { var n = p.customer_name; if (!seen[n] && low(n).indexOf(qq) >= 0 && !customers.some(function (c) { return c.name === n; })) { seen[n] = 1; olds.push(p); } }); }
-          if (!list.length && !olds.length) { cSug.hidden = true; return; }
-          list.forEach(function (c) {
-            cSug.appendChild(el('div', { class: 'o', onmousedown: function (e) { e.preventDefault(); cSug.hidden = true; fillCustomer(c); } }, [
-              el('b', { text: c.name }), el('span', { class: 'muted small', text: [c.tax_no ? 'VKN ' + c.tax_no : '', c.city || '', c.phone || ''].filter(Boolean).join(' · ') })
-            ]));
-          });
-          olds.slice(0, 6).forEach(function (p) {
-            cSug.appendChild(el('div', { class: 'o', onmousedown: function (e) {
-              e.preventDefault(); cSug.hidden = true; st.customer = p.customer_name; custIn.value = p.customer_name; st.customer_id = null;
-              [['phone', 'customer_phone'], ['email', 'customer_email'], ['address', 'customer_address'], ['tax_no', 'customer_tax']].forEach(function (x) { if (p[x[1]]) { cset(x[0], p[x[1]]); if (cIn[x[0]]) cIn[x[0]].value = p[x[1]]; } });
-              showCustTag();
-            } }, [el('span', { text: p.customer_name }), el('span', { class: 'muted small', text: t('custFromOld') })]));
-          });
-          cSug.hidden = false;
+
+        var custListId = 'fat-customer-list-' + uuid();
+        var cSug = el('div', { id: custListId, class: 'fat-sug', role: 'listbox', 'aria-label': t('custPick'), hidden: true });
+        var visibleChoices = [], activeChoice = -1;
+        var showList = function (open) {
+          cSug.hidden = !open;
+          custIn.setAttribute('aria-expanded', String(open));
+          if (custButton) custButton.setAttribute('aria-expanded', String(open));
+          custIn.removeAttribute('aria-activedescendant');
+          activeChoice = -1;
         };
-        var custIn = el('input', { value: st.customer, autocomplete: 'off', required: true,
-          oninput: function (e) { st.customer = e.target.value; st.customer_id = null; showCustTag(); showCSug(false); },
-          onfocus: function () { if (!st.customer) showCSug(true); },
-          onkeydown: function (e) { if (e.key === 'Escape' && !cSug.hidden) { e.stopPropagation(); cSug.hidden = true; } },
-          onblur: function () { setTimeout(function () { cSug.hidden = true; }, 150); } });
-        var custWrap = el('div', { class: 'fat-acw' }, [custIn, customers.length ? el('button', { type: 'button', class: 'fat-sug-b', tabindex: '-1', title: t('custPick'), text: '▾', onmousedown: function (e) { e.preventDefault(); if (cSug.hidden) { custIn.focus(); showCSug(true); } else cSug.hidden = true; } }) : null, cSug]);
+        var pick = function (choice) { showList(false); fillCustomer(choice); };
+        var showCSug = function (all) {
+          var qq = searchName(st.customer);
+          var matches = function (choice) {
+            return all || !qq || searchName(choice.name).includes(qq) ||
+              String(choice.customer && choice.customer.tax_no || '').includes(qq);
+          };
+          visibleChoices = savedChoices.filter(matches);
+          if (qq || !savedChoices.length) visibleChoices = visibleChoices.concat(pastChoices.filter(matches).slice(0, 6));
+          cSug.replaceChildren();
+          visibleChoices.forEach(function (choice, i) {
+            var c = choice.customer, p = choice.person;
+            var phone = c && c.phone || p && p.phone;
+            var details = [p ? t('custPerson') : '', c && c.tax_no ? 'VKN ' + c.tax_no : '', c && c.city, phone, choice.past ? t('custFromOld') : ''].filter(Boolean).join(' · ');
+            var option = el('button', { type: 'button', class: 'o', id: custListId + '-' + i, role: 'option', tabindex: '-1', 'aria-selected': 'false',
+              onmousedown: function (e) { e.preventDefault(); }, onclick: function () { pick(choice); } },
+              [el('b', { text: choice.name }), details ? el('span', { class: 'muted small', text: details }) : null]);
+            cSug.appendChild(option);
+          });
+          cSug.scrollTop = 0;
+          showList(visibleChoices.length > 0);
+        };
+        var custIn = el('input', { value: st.customer, autocomplete: 'off', required: true, role: 'combobox', 'aria-label': t('cName'),
+          'aria-autocomplete': 'list', 'aria-controls': custListId, 'aria-expanded': 'false',
+          oninput: function (e) { st.customer = e.target.value; st.customer_id = null; st.person_id = null; showCustTag(); showCSug(false); },
+          onkeydown: function (e) {
+            if (e.isComposing) return;
+            if (e.key === 'Escape' && !cSug.hidden) { e.stopPropagation(); showList(false); }
+            if (e.key === 'Enter' && !cSug.hidden && activeChoice >= 0) { e.preventDefault(); pick(visibleChoices[activeChoice]); }
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            if (cSug.hidden) showCSug(true);
+            if (cSug.hidden) return;
+            e.preventDefault();
+            if (activeChoice >= 0) cSug.children[activeChoice].setAttribute('aria-selected', 'false');
+            var n = visibleChoices.length;
+            activeChoice = activeChoice < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : (activeChoice + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+            var option = cSug.children[activeChoice];
+            option.setAttribute('aria-selected', 'true');
+            custIn.setAttribute('aria-activedescendant', option.id);
+            option.scrollIntoView({ block: 'nearest' });
+          } });
+        var custButton = savedChoices.length || pastChoices.length ? el('button', { type: 'button', class: 'fat-sug-b', title: t('custPick'),
+          'aria-label': t('custPick'), 'aria-controls': custListId, 'aria-expanded': 'false', text: '▾',
+          onmousedown: function (e) { e.preventDefault(); }, onclick: function () {
+            if (!cSug.hidden) { showList(false); return; }
+            custIn.focus();
+            showCSug(true);
+          } }) : null;
+        var custWrap = el('div', { class: 'fat-acw', onfocusout: function (e) {
+          if (!custWrap.contains(e.relatedTarget)) showList(false);
+        } }, [custIn, custButton, cSug]);
         var custFields = custF.map(function (f) {
           var ltr = { tax_no: 1, phone: 1, email: 1, web: 1, postal_code: 1 }[f.k];
           var x = el(f.k === 'address' ? 'textarea' : 'input', { rows: f.k === 'address' ? '2' : null, dir: ltr ? 'ltr' : null, value: cget(f.k), inputmode: f.k === 'phone' ? 'tel' : null,
@@ -3150,7 +3217,7 @@
           if (!items.length) { toast(t('errItems'), 'error'); return; }
           btn.disabled = true;
           var payload = {
-            id: inv ? inv.id : undefined, number: st.number, date: st.date, due_date: st.due_date, customer: { name: String(st.customer).trim() }, customer_id: st.customer_id || null,
+            id: inv ? inv.id : undefined, number: st.number, date: st.date, due_date: st.due_date, customer: { name: String(st.customer).trim(), id: st.person_id || undefined }, customer_id: st.customer_id || null,
             customer_phone: st.phone, customer_email: st.email, customer_address: st.address, customer_tax: st.tax_no, customer_extra: custExtra(), currency: st.currency, items: items,
             discount: num(st.discount), tax_rate: perLine || !vatOn ? 0 : num(st.tax_rate), note: st.note, template: st.template, lang: st.lang, meta: metaOut(),
             record_cash: isNew && st.cash, account_id: st.account_id ? Number(st.account_id) : null, pay_amount: payTouched ? num(st.pay_amount) : ''
@@ -3699,7 +3766,7 @@
               data.discFx = null;
               if (append && prior) data.discount += num(prior.discount);
             }
-            if (O.cust) Object.assign(data, { customer: p.name, customer_id: mc ? mc.id : null, phone: p.phone || '', email: p.email || '', address: p.address || '', tax_no: p.tax_no || '', cx: cx });
+            if (O.cust) Object.assign(data, { customer: p.name, person_id: null, customer_id: mc ? mc.id : null, phone: p.phone || '', email: p.email || '', address: p.address || '', tax_no: p.tax_no || '', cx: cx });
             if (mSel.date && r.meta.date) data.date = r.meta.date;
             if (mSel.number && r.meta.number) data.number = r.meta.number;
             if (mSel.due_date && r.meta.due_date) data.due_date = r.meta.due_date;

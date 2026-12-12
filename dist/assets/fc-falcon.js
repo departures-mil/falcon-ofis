@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.13': {
+      tr: "Yeni fatura ve fatura düzenlemede Müşteri adı alanı Kişiler listesini de arar. Okla listeyi açabilir veya adı yazmaya başlayabilirsiniz. Seçilen kişinin kayıtlı telefonu faturaya gelir.",
+      en: "In new and edited invoices, the customer name field also searches Contacts. Open the list with the arrow or start typing. Selecting a contact fills in their saved phone number.",
+      ar: "يبحث حقل اسم العميل في جهات الاتصال عند إنشاء الفاتورة أو تعديلها. افتح القائمة بالسهم أو ابدأ الكتابة. يؤدي اختيار جهة اتصال إلى تعبئة رقم هاتفها المحفوظ."
+    },
     '1.90.12': {
       tr: "Faturaya aktarılan belge kendi para biriminde açılır. Satır ve toplam farkları gösterilir. TL → USD → SYP dönüşümünde asıl ve ara fiyat korunur. Suriye piyasası veya elle kur seçilebilir. Kur değişiminin fiyatlara uygulanması isteğe bağlıdır.",
       en: "Invoice imports retain the document currency and flag line and total discrepancies. TRY → USD → SYP conversions retain original and intermediate prices. Choose Syrian market or manual rates and whether changes update prices.",
