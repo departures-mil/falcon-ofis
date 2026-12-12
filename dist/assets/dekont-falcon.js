@@ -401,7 +401,8 @@
   }
   function tessWords(cv, mode, minSide, band) {
     return docEngine().then(function (E) {
-      var c = docCanvas(cv, mode, minSide, band);
+      // Alt bilgi metninde tablodaki çizgi temizliği harfleri bozabilir.
+      var c = mode === 'raw' ? toCanvas(cv, 3600) : docCanvas(cv, mode, minSide, band);
       return canvasBytes(c, 'image/png').then(function (png) {
         E.m.FS.writeFile('/input', png);
         if (E.api.SetImageFile(1, 0) === 1) throw new Error('ocr-image');

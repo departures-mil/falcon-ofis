@@ -284,7 +284,18 @@ REPL = [
 
 def patch_services(s, path):
     if 'function saveCustomer(' in s:
-        print(path, 'services zaten yamalı'); return s
+        print(path, 'services zaten yamalı')
+        if "return extraJson(m, 'invoice_footer');" in s:
+            return s
+        changes = [
+            ('function extraJson(x) {', 'function extraJson(x, fullTextKey) {'),
+            ('= s.slice(0, 2000);', '= k === fullTextKey ? s : s.slice(0, 2000);'),
+            ('return extraJson(m);', "return extraJson(m, 'invoice_footer');"),
+        ]
+        for old, new in changes:
+            assert s.count(old) == 1, (path, old, s.count(old))
+            s = s.replace(old, new)
+        return s
     for old, new in REPL:
         assert s.count(old) == 1, (path, old[:80], s.count(old))
         s = s.replace(old, new)

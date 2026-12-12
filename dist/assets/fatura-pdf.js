@@ -1083,6 +1083,7 @@
       invoiceSeen = invoiceSeen || invoiceLike;
       if (start < 0) return pg;
       var firstBlock = blocks.length, section = null, previous = null;
+      var bulletRow = rows.slice(start).find(function (row, j) { return FOOT_BULLET.test(texts[start + j]); });
       function flush() {
         if (section && section.lines.length) blocks.push({ title: section.title, text: section.lines.join('\n') });
       }
@@ -1090,6 +1091,7 @@
         var str = texts[i], row = rows[i];
         if (!str || FOOT_PAGE.test(str) || /^(?:TL|TRY|USD|SYP|EUR|[\d., ]+)$/i.test(str) ||
             /^(?:tesekkur ederiz|thank you(?: for your business)?|شكرا لكم)[.!]?$/u.test(footerKey(str))) continue;
+        if (bulletRow && row.items[0].conf != null && Math.abs(row.x0 - bulletRow.x0) < row.h * 0.9) str = str.replace(/^[eEoO·.]\s+/, '• ');
         var heading = footerHeading(str);
         if (heading) {
           flush();
@@ -1605,11 +1607,22 @@
     // temiz görüntü (ekran görüntüsü, PDF sayfası) önce yumuşak gri tonla, fotoğraf önce uyarlamalı eşikle; sonra öteki ayar ve gerekirse
     // daha büyük ölçekle bir daha — en tutarlı sonuç seçilir (küçük yazılı ekran görüntülerinde ondalık noktaları ayarlar arasında değişiyor)
     var clean0 = false; try { clean0 = X.docClean && X.docClean(canvases[0]) > 0.55; } catch (e) {}
-    var first = clean0 ? 'soft' : 'lat', second = clean0 ? 'lat' : 'soft';
+    var first = opts.footerOnly ? 'raw' : clean0 ? 'soft' : 'lat';
+    var second = opts.footerOnly || !clean0 ? 'soft' : 'lat';
     var best = null, keep = function (r) { if (score(r) > score(best)) best = r; return r; };
     // 1) ilk ayar toplamları tutturursa hemen kabul (önceki sürümlerle aynı); 2) öteki ayar; 3) renkli başlık bantları ters çevrilerek (turuncu /
     // lacivert başlıklı ekran görüntüleri); 4) aynısı daha büyük ölçekle — en tutarlı sonuç seçilir
     var good = function () { return best && ((opts.footerOnly && best.footer.length) || (selfCheck(best) === true && full(best))); };
+    function recoverFooter(result) {
+      if (opts.footerOnly || !result || result.footer.length || !result.items.length) return result;
+      var last = canvases[canvases.length - 1];
+      return Promise.resolve().then(function () { return typeof last === 'function' ? last() : last; }).then(function (canvas) {
+        return X.docOcr(canvas, { mode: 'raw', tess: true });
+      }).then(function (page) {
+        result.footer = splitFooter([page], false).footer;
+        return result;
+      }, function () { return result; });
+    }
     return run({ mode: first }).then(keep).then(function (a) {
       if (a && (good() || canvases.length > 4)) return a;
       step('ocr2');
@@ -1622,7 +1635,7 @@
           return run({ mode: 'lat', tess: true, band: bands, min: 3400 }).then(keep, function () {}).then(function () { return best; });
         });
       });
-    });
+    }).then(recoverFooter);
   }
   // opts: { ai: true|false, onStep(step, model), ctl: {} → ctl.skipAi() yapay zekayı beklemeden çevrimdışı sonucu verir }
   // Çevrimdışı okuma her zaman yapılır (yapay zeka ile aynı anda): yapay zeka okursa onu teyit eder, okuyamazsa sonuç odur.

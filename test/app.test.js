@@ -963,6 +963,11 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.strictEqual(fs.readFileSync(path.join(w, 'assets', 'shamcash-falcon.js'), 'utf8'), read('dist/assets/shamcash-falcon.js'));
 
     const assets = path.join(w, 'assets');
+    const bundle = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^index-.*\.js$/.test(f))), 'utf8');
+    const readFunction = (name) => { const i = bundle.indexOf('  function ' + name + '('); return bundle.slice(i, bundle.indexOf('\n  }', i) + 4); };
+    const phoneMeta = require('node:vm').runInNewContext([readFunction('extraJson'), readFunction('metaJson'), 'metaJson'].join('\n'), { optText: (x) => x.trim() || null });
+    const footer = JSON.stringify([{ title: 'Teslimat', text: 'Maddenin açıklaması.\n'.repeat(250) }]);
+    assert.equal(JSON.parse(phoneMeta({ invoice_footer: footer })).invoice_footer, footer, 'uzun alt bilgi APK kaydında korunur');
     const main = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
     const updateUi = main.slice(main.indexOf('var Yl=()=>'), main.indexOf('function ru(){var e;return(e=Yl())'));
     let checks = 0, downloads = 0, respond;
