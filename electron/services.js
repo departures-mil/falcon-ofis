@@ -2517,6 +2517,15 @@ function createServices(db, { removeFile = () => {} } = {}) {
       }
       // v1.61 fx: döviz çevrilmiş kalemin orijinal fiyatı ve para birimi
       if (it.fx && typeof it.fx === 'object' && Number.isFinite(Number(it.fx.p)) && Number(it.fx.p) >= 0 && /^[A-Z]{3,5}$/.test(String(it.fx.c || ''))) row.fx = { p: Number(it.fx.p), c: String(it.fx.c) };
+      // İki adımlı dönüşümün ara tutarı ve her iki adımda kullanılan oran.
+      if (row.fx) {
+        if (Number.isFinite(it.fx.k) && it.fx.k > 0) row.fx.k = it.fx.k;
+        const via = it.fx.via;
+        if (via && ['TRY', 'USD', 'SYP'].includes(via.c) && via.c !== row.fx.c &&
+            Number.isFinite(via.p) && via.p >= 0 && Number.isFinite(via.k) && via.k > 0) {
+          row.fx.via = { p: via.p, c: via.c, k: via.k };
+        }
+      }
       // v1.62 mk: kâr eklenmiş kalemin kârsız fiyatı ve kâr oranı
       if (it.mk && typeof it.mk === 'object' && Number.isFinite(Number(it.mk.b)) && Number(it.mk.b) >= 0 && Number.isFinite(Number(it.mk.r)) && Number(it.mk.r) > -100 && Number(it.mk.r) !== 0) row.mk = { b: Number(it.mk.b), r: Number(it.mk.r) };
       if (it.x && typeof it.x === 'object' && !Array.isArray(it.x)) {

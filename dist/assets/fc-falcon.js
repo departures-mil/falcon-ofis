@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.12': {
+      tr: "Faturaya aktarılan belge kendi para biriminde açılır. Satır ve toplam farkları gösterilir. TL → USD → SYP dönüşümünde asıl ve ara fiyat korunur. Suriye piyasası veya elle kur seçilebilir. Kur değişiminin fiyatlara uygulanması isteğe bağlıdır.",
+      en: "Invoice imports retain the document currency and flag line and total discrepancies. TRY → USD → SYP conversions retain original and intermediate prices. Choose Syrian market or manual rates and whether changes update prices.",
+      ar: "تحتفظ الفواتير المستوردة بعملة المستند وتظهر فروق البنود والمجموع. يُحفظ السعر الأصلي والوسيط عند التحويل من الليرة التركية إلى الدولار ثم الليرة السورية. يمكن اختيار سعر السوق السورية أو إدخاله يدويًا وتحديد ما إذا كان تغييره يحدّث الأسعار."
+    },
     '1.90.11': {
       tr: "Sham Cash taramalarında yerel OCR sonucu tamamlandığında hemen gösterilir ve yedek okuyucunun bekleme süresi sınırlandırılır. Geçici Windows test kopyaları başlangıç kaydı oluşturmaz.",
       en: "Sham Cash scans return complete local OCR results promptly and limit fallback wait time. Temporary Windows test copies do not register for startup.",

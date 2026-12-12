@@ -719,7 +719,7 @@
         if (c.status != null && clean(c.status)) it.status = clean(c.status).replace(/(\d)\s*(ready|week|day|stok|hafta|gün)/i, '$1 $2');
         // OCR'da tek basamak kayması: miktar × fiyat ≠ tutar ise ve tutar / fiyat tam sayıysa miktar ondan;
         // fark %1'den azsa (kuruş hanesi yanlış okunmuş) tutar miktar × fiyattan
-        if (it.amount != null && it.price && it.qty != null && Math.abs(it.qty * it.price - it.amount) > Math.max(0.05, it.amount * 0.002)) {
+        if (G_OCR && it.amount != null && it.price && it.qty != null && Math.abs(it.qty * it.price - it.amount) > Math.max(0.05, it.amount * 0.002)) {
           var qq = it.amount / it.price, ratio = it.amount / (it.qty * it.price), p10 = Math.round(Math.log(ratio) / Math.LN10);
           // ayraç kaybolmuş (1.671.058 ↔ 1.671,04): tutar 10'un kuvveti kadar sapmışsa miktar × fiyat esas
           if (G_OCR && p10 !== 0 && Math.abs(ratio / Math.pow(10, p10) - 1) < 0.01) { it.amount = Math.round(it.qty * it.price * 100) / 100; warnings.push('amount-fixed'); }
@@ -1035,6 +1035,8 @@
     if (!a) return b; if (!b) return a;
     var score = function (x) { return (selfCheck(x) === true ? 1000 : 0) + x.items.length * 10 + (x.buyer.name ? 2 : 0) + (x.seller.name ? 2 : 0) + (x.totals.total != null ? 1 : 0); };
     var r = score(b) > score(a) ? b : a, o = r === a ? b : a;
+    // Tabloyu bulamayan okuyucu ürün listesini satıcı adresi sanabilir.
+    if (r.items.length && !o.items.length && o.warnings.indexOf('no-table') >= 0) return r;
     // eksik taraf / bilgi diğerinden tamamlanır
     ['buyer', 'seller'].forEach(function (k) { if (!r[k].name && o[k].name) r[k] = o[k]; });
     Object.keys(o.meta).forEach(function (k) { if (!r.meta[k]) r.meta[k] = o.meta[k]; });
@@ -1360,8 +1362,9 @@
     });
     var t = o.totals || {};
     fixVat(items, { subtotal: num(t.subtotal), discount: num(t.discount), vat: num(t.vat) });
+    var itemCurrencies = new Set((o.items || []).map(function (i) { return i.cur; }).filter(Boolean));
     var cur = String(o.currency || '').toUpperCase(); cur = cur === 'TL' ? 'TRY' : curOf(cur) || cur;
-    return { source: o.source || 'offline', model: o.model || '', parser: o.parser || '', seller: P(o.seller), buyer: P(o.buyer), meta: meta, items: items,
+    return { mixedCurrencies: !!o.mixedCurrencies || itemCurrencies.size > 1, source: o.source || 'offline', model: o.model || '', parser: o.parser || '', seller: P(o.seller), buyer: P(o.buyer), meta: meta, items: items,
       totals: { subtotal: num(t.subtotal), discount: num(t.discount), vat: num(t.vat), total: num(t.total), payable: num(t.payable) }, currency: cur, warnings: o.warnings || [] };
   }
   function toBuf(f) {
@@ -1372,26 +1375,31 @@
   }
   // ---------- teyit: yapay zeka okuması ↔ çevrimdışı okuma (v1.61.2) ----------
   // Çevrimdışı okuma PDF'teki yazıyı olduğu gibi alır (rakamlarda tahmin yok); yapay zeka okumasını onunla karşılaştırırız.
-  function near(a, b) { return Math.abs(a - b) <= Math.max(0.05, Math.abs(b) * 0.0005); }
+  // Yüzde toleransı büyük tutarlarda yüzlerce liralık hatayı gizleyebilir.
+  function near(a, b) { return Math.round(a * 100) === Math.round(b * 100); }
   function itemsSum(x) { return x.items.reduce(function (a, i) { return a + (i.amount != null ? i.amount : (i.qty || 0) * (i.price || 0)); }, 0); }
   // kendi içinde tutarlı mı: kalemler toplamı = ara toplam (ya da ara toplam − iskonto); ara toplam − iskonto + KDV = genel toplam
   function selfCheck(x) {
     if (!x || !x.items.length) return false;
+    if (x.mixedCurrencies || x.items.some(function (it) {
+      return it.amount != null && it.qty != null && it.price != null && !it.disc_amount && !it.disc_rate && !near(it.qty * it.price, it.amount);
+    })) return false;
     var t = x.totals || {}, s = itemsSum(x), ok = null;
     if (t.subtotal != null) ok = near(s, t.subtotal) || (t.discount != null && near(s, t.subtotal - t.discount));
     else if (t.vat != null && (t.total != null || t.payable != null)) {
       var due = t.total ?? t.payable;
       ok = near(s + t.vat, due) || (t.discount != null && near(s - t.discount + t.vat, due));
     }
-    else if (t.total != null && near(s, t.total)) ok = true;
+    else if (t.total != null) ok = near(s, t.total) || (t.discount != null && near(s - t.discount, t.total));
     if (ok !== false && t.subtotal != null && t.vat != null && t.total != null) ok = near(t.subtotal - (t.discount || 0) + t.vat, t.total) || near(t.subtotal + t.vat, t.total);
     return ok;
   }
   var normS = function (v) { return String(v == null ? '' : v).replace(/\s+/g, '').toLocaleUpperCase('tr'); };
   function compare(a, b) {
     var d = [];
-    var numD = function (f, i, k, x, y) { if (x != null && y != null && !near(x, y)) d.push({ f: f, i: i, k: k, a: x, b: y }); };
+    var numD = function (f, i, k, x, y) { if (x != null && y != null && (k === 'price' || k === 'qty' ? x !== y : !near(x, y))) d.push({ f: f, i: i, k: k, a: x, b: y }); };
     var strD = function (f, k, x, y) { if (normS(x) && normS(y) && normS(x) !== normS(y)) d.push({ f: f, k: k, a: x, b: y }); };
+    if (b.currency && a.currency !== b.currency) d.push({ f: 'currency', k: 'currency', a: a.currency, b: b.currency });
     if (a.items.length !== b.items.length) d.push({ f: 'count', k: 'count', a: a.items.length, b: b.items.length });
     for (var i = 0; i < Math.min(a.items.length, b.items.length); i++) {
       var p = a.items[i], q = b.items[i];
@@ -1411,6 +1419,7 @@
   function verify(ai, off) {
     var usable = off && (off.items.length || off.totals.total != null || off.totals.payable != null);
     if (!usable) { ai.check = { status: 'none', why: off && off.warnings.indexOf('scanned') >= 0 ? 'scanned' : 'unreadable', diffs: [] }; return ai; }
+    if (off.mixedCurrencies) { off.alt = ai; return off; }
     var diffs = compare(ai, off), okAi = selfCheck(ai), okOff = selfCheck(off);
     if (!diffs.length) { ai.check = { status: 'match', diffs: [], okAi: okAi, okOff: okOff }; ai.alt = off; return ai; }
     var res;
@@ -1422,6 +1431,7 @@
     if (okOff === true && sameRows) {
       // aynı satırlar: metinler yapay zekadan, rakamlar PDF'in kendi yazısından
       res = clone(ai);
+      if (off.currency) res.currency = off.currency;
       res.items.forEach(function (it, i) {
         var o = off.items[i];
         ['qty', 'price', 'amount', 'vat', 'vat_amount', 'disc_rate', 'disc_amount'].forEach(function (k) { if (o[k] != null) it[k] = o[k]; });
@@ -1435,7 +1445,7 @@
       res.alt = ai;
       return res;
     }
-    if (okOff === true && okAi !== true) {
+    if (okOff === true && (okAi !== true || (off.currency && off.currency !== ai.currency))) {
       // satır sayısı bile farklı ve yalnız çevrimdışı okuma tutarlı: çevrimdışı sonuç kullanılır, yapay zeka okuması yedekte
       res = clone(off); res.source = 'offline'; res.model = ai.model; res.verifiedBy = 'ai';
       res.check = { status: 'fixed', whole: true, diffs: diffs, okAi: okAi, okOff: okOff };
@@ -1635,7 +1645,7 @@
       ok.forEach(function (r) { Object.keys(r.meta || {}).forEach(function (k) { if (out.meta[k] == null && r.meta[k]) out.meta[k] = r.meta[k]; }); });
       for (var t = ok.length - 1; t >= 0; t--) { var tt = ok[t].totals || {}; if (['subtotal', 'vat', 'total', 'payable'].some(function (k) { return tt[k] != null; })) { out.totals = tt; break; } }
       var currencies = new Set(ok.map(function (r) { return r.currency; }).filter(Boolean));
-      out.mixedCurrencies = currencies.size > 1;
+      out.mixedCurrencies = currencies.size > 1 || ok.some(function (r) { return r.mixedCurrencies; });
       out.currency = out.mixedCurrencies ? '' : (currencies.values().next().value || '');
       out.source = ok.every(function (r) { return r.source === 'ai'; }) ? 'ai' : ok.some(function (r) { return r.source === 'ai'; }) ? 'mixed' : 'offline';
       out.model = first(function (r) { return r.model; }) || '';

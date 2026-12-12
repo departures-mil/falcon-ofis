@@ -21,6 +21,8 @@ fs.mkdirSync(OUT, { recursive: true });
     env: { ...process.env, FALCON_TEST_NO_PIN: '1', FALCON_TEST_OLD_DATA_CHOICE: '1', FALCON_TEST_NO_UPDATE: '1', FALCON_TEST_DOCS_DIR: path.join(ud, 'belgeler') },
   });
   const page = await app.firstWindow();
+  // Elle kur ve belge içe aktarımı internetsiz de çalışmalı.
+  await page.context().setOffline(true);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.setViewportSize({ width: 1500, height: 960 }).catch(() => {});
@@ -64,20 +66,27 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.deepStrictEqual(await prices(), ['420', '84.5', '840'], 'TL fiyatlar');
   const discIn = page.locator('.fat-modal .field', { hasText: /^İndirim/ }).locator('input');
   await discIn.fill('42');
-  const curSel = page.locator('.fat-modal .field', { hasText: /^Para birimi/ }).locator('select');
+  await page.locator('.fat-fx-mode button').last().click();
+  const setRate = async (c, rate) => {
+    const input = page.locator('.fat-fx-i', { hasText: c }).locator('input');
+    await input.fill(String(rate)); await input.blur();
+  };
+  await setRate('TRY', 42);
+  await setRate('SYP', 13000);
+  const curSel = { selectOption: (c) => page.locator('.fat-fx-choices button', { hasText: c }).click() };
   // 2) USD: hepsi çevrilir
   await curSel.selectOption('USD');
   await page.waitForTimeout(500);
   const usd = await prices();
   console.log('USD', usd, await disc());
-  assert.deepStrictEqual(usd, ['10', '2.0119', '20'], 'USD fiyatlar');
+  assert.deepStrictEqual(usd, ['10', '2.011905', '20'], 'USD fiyatlar');
   assert.strictEqual(await disc(), '1', 'indirim USD');
   await page.evaluate(() => document.querySelector('.fat-fx').scrollIntoView({ block: 'center' }));
   await shot('1-usd');
   // 3) SYP, sonra TL: orijinale birebir döner
   await curSel.selectOption('SYP');
   await page.waitForTimeout(300);
-  assert.deepStrictEqual(await prices(), ['130000', '26155', '260000'], 'SYP fiyatlar');
+  assert.deepStrictEqual(await prices(), ['130000', '26154.765', '260000'], 'SYP fiyatlar');
   await curSel.selectOption('TRY');
   await page.waitForTimeout(300);
   assert.deepStrictEqual(await prices(), ['420', '84.5', '840'], 'TL’ye geri dönüş kayıpsız');
@@ -86,7 +95,9 @@ fs.mkdirSync(OUT, { recursive: true });
   await curSel.selectOption('USD');
   await page.waitForTimeout(300);
   await page.locator('.fat-fx-i', { hasText: 'TRY' }).locator('input').fill('40');
-  await page.locator('.fat-fx-i', { hasText: 'TRY' }).locator('input').dispatchEvent('change');
+  await page.locator('.fat-fx-i', { hasText: 'TRY' }).locator('input').blur();
+  assert.deepStrictEqual(await prices(), usd, 'kur fiyatları kendiliğinden değiştirmez');
+  await page.locator('.fat-fx-live').check();
   await page.waitForTimeout(300);
   assert.deepStrictEqual(await prices(), ['10.5', '2.1125', '21'], 'elle kur');
   // 5) elle değiştirilen fiyat orijinal olur
@@ -121,7 +132,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const inv = db.inv[0], items = JSON.parse(inv.items), meta = JSON.parse(inv.meta || '{}');
   console.log('kayıt', inv.currency_code, inv.total, items.map((x) => [x.price, x.fx]), meta.fx_rate, db.prod);
   assert.strictEqual(inv.currency_code, 'USD');
-  assert.deepStrictEqual(items[0].fx, { p: 420, c: 'TRY' });
+  assert.deepStrictEqual(items[0].fx, { p: 420, c: 'TRY', k: 0.025 });
   assert.ok(/\|nd/.test(inv.template), 'damgasız kaydedildi: ' + inv.template);
   assert.strictEqual(items[1].fx, undefined, 'elle fiyat → fx yok');
   assert.ok(/1 USD = 40[.,]00 TRY/.test(meta.fx_rate), 'meta kur: ' + meta.fx_rate);
@@ -167,7 +178,7 @@ fs.mkdirSync(OUT, { recursive: true });
       totals: { subtotal: 600 }, items: [{ name: 'P1', qty: 1, price: 100 }, { name: 'P2', qty: 2, price: 100 }, { name: 'P3', qty: 3, price: 100 }] }) };
   });
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.fatura-page .toolbar button:has-text("Belgeden doldur")').then(() => page.click('.modal button:has-text("Dosya seç")'))]);
-  await fc.setFiles(path.join(ROOT, 'package.json'));
+  await fc.setFiles({ name: 'ornek.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await page.waitForSelector('.fat-imp-bulk', { timeout: 10000 });
   assert.ok(/3 \/ 3 aktif/.test(await page.textContent('.fat-imp-bulk')));
   await page.click('.fat-imp-bulk button:has-text("Tümünü pasif yap")');
@@ -176,20 +187,14 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.fat-imp-t tbody tr:nth-child(2) input[type=checkbox]');
   assert.ok(/1 \/ 3 aktif/.test(await page.textContent('.fat-imp-bulk')));
   await shot('4-ice-aktar-pasif');
-  // v1.61.4: PDF TL, fatura USD → aktarırken çevrilir
-  await page.locator('.fat-modal .fat-fx-cv select').nth(1).selectOption('USD');
+  assert.strictEqual(await page.locator('.fat-modal .fat-fx-cv select').count(), 1);
   await page.click('button:has-text("Faturaya aktar")');
   await page.waitForTimeout(600);
   const names = await page.$$eval('.fat-items tbody textarea.nm', (xs) => xs.map((x) => x.value));
   assert.deepStrictEqual(names, ['P2'], 'yalnız aktif kalem: ' + names);
   await page.waitForTimeout(500);
-  assert.deepStrictEqual(await prices(), ['2.381'], 'PDF TL fiyatı USD’ye çevrildi');
-  // kur kutusundan tek tuş: fiyat TL yazıldı, fatura USD → hepsini USD'ye çevir
-  await page.fill('.fat-items tbody tr:nth-child(1) input.p', '84');
-  await page.locator('.fat-fx .fat-fx-cv select').selectOption('TRY');
-  await page.click('.fat-fx .fat-fx-cv button');
-  await page.waitForTimeout(300);
-  assert.deepStrictEqual(await prices(), ['2'], 'tek tuş çeviri');
+  assert.deepStrictEqual(await prices(), ['100'], 'PDF TL fiyatı korunur');
+  assert.strictEqual(await page.locator('.fat-fx-choices .on').textContent(), 'TRY');
   await page.evaluate(() => document.querySelector('.fat-fx').scrollIntoView({ block: 'center' }));
   await shot('5-yalniz-aktif');
   // arayüz İngilizce / Arapça metinler

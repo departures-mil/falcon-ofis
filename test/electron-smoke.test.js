@@ -65,7 +65,7 @@ test('Electron: eski kabuk köprüsü (1.57.0 güncelleyicisinin açtığı pake
   fs.mkdirSync(base);
   fs.cpSync(path.join(ROOT, 'electron'), path.join(base, 'electron'), { recursive: true });
   fs.writeFileSync(path.join(base, 'package.json'), JSON.stringify(Object.assign({}, pkg, { version: '1.57.0' })));
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(base, 'node_modules'), 'dir');
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(base, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   // eski güncelleyicinin yaptığı: paketi "guncelleme/<sürüm>" klasörüne aç, aktif.json yaz
   const files = ['build', 'dist', 'electron', 'cekirdek', 'package.json'].flatMap((top) => {
     const full = path.join(ROOT, top);

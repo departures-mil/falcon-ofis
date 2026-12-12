@@ -280,6 +280,52 @@ test('fatura (1.60): PDF çevrimdışı okuma — e-Fatura düzeni (satıcı, SA
   assert.ok(fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.min.mjs')) && fs.existsSync(path.join(ROOT, 'dist/assets/pdfjs/pdf.worker.min.mjs')), 'pdf.js çevrimdışı okuma için pakette');
 });
 
+test('PDF aktarımı belge para biriminde kalır, kuruş farkları teyit edilmez', () => {
+  const P = require('../dist/assets/fatura-pdf.js');
+  const r = P.normalize({ currency: 'TL', items: [{ name: 'Kalem', qty: 2, price: '12.345,67 TL', amount: '24.691,34 TL' }],
+    totals: { total: '24.691,34 TL' } });
+  assert.strictEqual(r.currency, 'TRY');
+  assert.strictEqual(P.selfCheck(r), true);
+  const x = structuredClone(r);
+  x.items[0].price += 0.01;
+  assert.strictEqual(P.selfCheck(x), false);
+  x.currency = 'USD';
+  const restored = P.verify(x, r);
+  assert.strictEqual(restored.currency, 'TRY');
+  assert.strictEqual(restored.items[0].price, 12345.67);
+  assert.strictEqual(P.selfCheck({ ...r, totals: { total: 24691.35 } }), false);
+  assert.ok(P.normalize({ items: [{ name: 'A', cur: 'TRY' }, { name: 'B', cur: 'USD' }] }).mixedCurrencies);
+  const code = read('dist/assets/fatura-falcon.js');
+  const imp = code.slice(code.indexOf('function importPreview('), code.indexOf('function loadCust()'));
+  assert.ok(imp.includes('data.currency = srcCur;'));
+  assert.doesNotMatch(imp, /dstCur|invoiceMarketRates\(|invoiceFx(Draft|Value|Item)\(/);
+});
+
+test('İki adımlı fatura dönüşümü ara fiyatı, ilk fiyatı ve kurları kayıtta korur', async () => {
+  const code = read('dist/assets/fatura-falcon.js');
+  const convert = require('node:vm').runInNewContext(code.slice(code.indexOf('  function invoiceFxValue('), code.indexOf('  function q(sql,')) +
+    '\ninvoiceFxDraft', { DEC: { TRY: 2, USD: 2, SYP: 2 }, num: Number });
+  const doc = { items: [{ name: 'Ürün', qty: 3, price: 800 }], discount: 40, pay_amount: 80 };
+  const usd = convert(doc, 'TRY', 'USD', { TRY: 40, USD: 1 });
+  const syp = convert(usd, 'USD', 'SYP', { TRY: 50, USD: 1, SYP: 100 });
+  assert.deepStrictEqual([syp.items[0].price, syp.discount, syp.pay_amount], [2000, 100, 200]);
+  assert.strictEqual(usd.items[0].fx.via, undefined);
+  const live = convert(syp, 'SYP', 'SYP', { TRY: 50, USD: 1, SYP: 100 });
+  assert.strictEqual(live.items[0].price, 1600);
+  assert.strictEqual(live.items[0].fx.via.p, 16);
+  assert.throws(() => convert(doc, 'TRY', 'USD', { TRY: 0, USD: 1 }), /rate/);
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const { id } = api.call('saveInvoice', { customer: 'Test', date: '2026-01-02', items: syp.items, currency: 'SYP' });
+  const saved = JSON.parse(db.get('SELECT items FROM invoices WHERE id=?', [id]).items);
+  assert.deepStrictEqual(saved[0].fx, { p: 800, c: 'TRY', k: 0.025, via: { p: 20, c: 'USD', k: 100 } });
+  const back = convert({ ...syp, items: saved }, 'SYP', 'USD', {});
+  assert.strictEqual(back.items[0].price, 20);
+  const original = convert(back, 'USD', 'TRY', {});
+  assert.deepStrictEqual([original.items[0].price, original.discount, original.pay_amount], [800, 40, 80]);
+  assert.strictEqual(original.items[0].fx, undefined);
+});
+
 test('PDF: eğik taramadaki satırların hizası düzelir', () => {
   const D = require('../dist/assets/dekont-falcon.js');
   const angle = -Math.PI * 2.2 / 180;
