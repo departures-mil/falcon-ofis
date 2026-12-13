@@ -51,6 +51,7 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   'eslestir-falcon.js',
   // v1.89: açılır pencerelerdeki yazı kutuları içeriğe göre uzar (Açıklama kaydırmasız)
   'otoboy-falcon.js',
+  'karsilama-falcon.js',
   '../cekirdek/fc-yerel-zeka-ui.js'].map((f) => f.replace(/^\.\.\/cekirdek\//, '../cekirdek/'))) {
   fs.mkdirSync(path.dirname(path.join(www, 'assets', f)), { recursive: true });
   fs.copyFileSync(path.join(__dirname, '..', 'dist', 'assets', f), path.join(www, 'assets', f));
@@ -58,6 +59,11 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
 {
   const ih = path.join(www, 'index.html');
   let h = fs.readFileSync(ih, 'utf8');
+  if (!h.includes('./assets/karsilama-falcon.js')) {
+    if (!h.includes('<script type="module"')) throw Error('Telefon uygulaması giriş noktası eksik.');
+    h = h.replace('<script type="module"', '<script src="./assets/karsilama-falcon.js"></script>\n    <script type="module"');
+    fs.writeFileSync(ih, h);
+  }
   // APK ve güncelleme paketi önceki telefon arayüzünden hazırlanabilir. Eski deneme kutusunu temizle.
   const withoutDemo = h.replace(/<div id="falcon-deneme-mesaji"[^>]*>[^<]*<\/div>/g, '');
   if (withoutDemo !== h) {

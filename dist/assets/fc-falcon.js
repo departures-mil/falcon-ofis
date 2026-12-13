@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.17': {
+      tr: "Falcon Ofis güncellemesinden sonra ilk açılışta ekranın ortasında bir kez 'merhaba' göster.",
+      en: "Show 'merhaba' once in the center of the screen on the first launch after the Falcon Ofis update.",
+      ar: "أظهر 'merhaba' مرة واحدة في منتصف الشاشة عند التشغيل الأول بعد تحديث Falcon Ofis."
+    },
     '1.90.16': {
       tr: "Yeni ve kayıtlı faturalara düzenlenebilir alt bilgi eklenebilir. PDF ve fotoğraflardaki notlar ile koşullar ayrı aktarılır. Ekran görüntülerinde yazıları daha iyi koruyan yerel OCR kullanılır.",
       en: "Add editable footer sections to new and saved invoices. Import notes and terms independently from PDFs and photos. Local OCR better preserves text in screenshots.",
