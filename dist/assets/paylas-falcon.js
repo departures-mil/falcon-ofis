@@ -1,35 +1,12 @@
-/*
- * v1.83.0 Falcon Ofis — «Paylaş → Falcon Ofis» (yalnız telefon, kabuk 6).
- * Telegram, WhatsApp, Dosyalar, Gmail… herhangi bir uygulamadan Sham Cash dekontu (PDF / resim) paylaşılınca kabuk (ShareActivity)
- * dosyayı uygulamanın klasörüne bayt bayt kopyalar; bu eklenti açılışta / öne gelince alır ve FalconShamDekont.autoImport ile onay
- * beklemeden kaydeder (online → offline teyit, yön, kopya engeli, geç gelen okumayla tamamlama). Paylaşımla gelen yazı Notum olur
- * («ekle kira» → «kira»). Sonuç ekranda kısa mesaj + bildirim; Ayarlar'da «📲 Paylaş ile dekont ekleme» kartı (son kayıtlar).
- * Eski kabukta (≤5) Paylaş yok → kartta «uygulamayı güncelleyin».
- * v1.83.2: telefonda da Sham Cash bölge OCR'ı (nokta vuruşlu rakamlar; önceden yalnız masaüstü → gerçek dekontta tutar boş, «okunamadı»); okunamazsa nedeni yazılır.
- * v1.89.0: ÇEVRİMDIŞI ÖNCE + ARKA PLAN — dekont önce çevrimdışı okunur ve (çevrimiçiyle sürekli kıyaslanan kalite yeterliyse) hemen kaydedilir;
- *   çevrimiçi okuma arkada teyit eder, fark varsa kayıt düzeltilir ve bildirilir. Program aşağı alınsa da iş sürer (ekran gizliyken de çalışır,
- *   sonuç bildirimle); program kapatılırsa sıra `localStorage.paylas_queue`'da kalır ve bir sonraki açılışta kaldığı yerden devam eder.
- * v1.89.0 (kabuk 7): iş sürerken FalconShare.busy(true) → ön plan servisi + bildirim «📲 Dekont işleniyor…»; Android süreci aşağı alınınca /
- *   son uygulamalardan kaydırılınca öldürmez. Sıra ve geç teyitler bitince busy(false). Kabuk 6'da busy yok (yalnız kalıcı sıra).
- * v1.83.1: dekont okuyucusu yüklenmemişse sessiz beklemez (20 sn sonra uyarı, paylaşım kaybolmaz); paylaşım fark edilir edilmez «alındı» mesajı.
- */
 (function () {
   'use strict';
-  var VERSION = '1.89.1';
+  var VERSION = '1.90.21';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
-    tr: { got: '📲 Paylaşılan dekont alındı, okunuyor…', noreader: '⚠ Dekont okuyucusu yüklenemedi — paylaşım saklandı, programı kapatıp açın.', title: '📲 Paylaş ile dekont ekleme', desc: 'Telegram, WhatsApp, Dosyalar ya da Gmail\'de Sham Cash dekontuna (PDF / resim) uzun basın → Paylaş → «Falcon Ofis». Program açılır ve dekontu onay beklemeden kasaya işler. Birden fazla dosya da paylaşılabilir; paylaşırken yazdığınız metin Notum olur. İnternet yoksa çevrimdışı okunur.',
-      old: '⚠ Bu özellik için uygulamayı güncelleyin (üst çubuktaki Güncelle). Yeni sürümde «Falcon Ofis» paylaşım listesinde görünür.', ready: '✓ Hazır — paylaşım listesinde «Falcon Ofis» görünür.', last: 'Son paylaşılanlar', none: 'Henüz paylaşılan dekont yok.',
-      added: '✅ {d} eklendi · {a} {c} · {acc}', dup: 'ℹ Bu dekont zaten kayıtlı (#{r})', fail: '⚠ Dekont okunamadı ({w}) — dosya saklandı: {n}', big: '⚠ Dosya çok büyük (en çok 25 MB): {n}', nofile: '⚠ Paylaşılan şeyde dosya yok', notype: '⚠ Yalnız PDF ve resim: {n}',
-      reading: '📲 Paylaşılan dekont okunuyor… ({i}/{n})', open: 'Aç', in: 'Para Girişi', out: 'Para Çıkışı', review: 'gözden geçirin', why_amount: 'tutar okunamadı', why_type: 'PDF / resim değil', why_save: 'dosya saklanamadı', why_acc: 'kasa yok', why_dup: '', why_x: 'okuma hatası', fast: '⚡ çevrimdışı', lateFix: '🌐 Çevrimiçi kontrol {n} alanı düzeltti: {f}', lateOk: '✓ Çevrimiçi kontrol: aynı', resumed: '📲 Yarım kalan {n} paylaşım işleniyor…' },
-    en: { got: '📲 Shared receipt received, reading…', noreader: '⚠ The receipt reader did not load — the share is kept, close and reopen the app.', title: '📲 Add receipts by sharing', desc: 'In Telegram, WhatsApp, Files or Gmail long-press a Sham Cash receipt (PDF / image) → Share → «Falcon Ofis». The app opens and records it to the cash box without asking. Several files can be shared at once; text you type while sharing becomes My note. Without internet it is read offline.',
-      old: '⚠ Update the app for this feature (Update on the top bar). In the new version «Falcon Ofis» appears in the share list.', ready: '✓ Ready — «Falcon Ofis» appears in the share list.', last: 'Recently shared', none: 'No receipts shared yet.',
-      added: '✅ {d} added · {a} {c} · {acc}', dup: 'ℹ This receipt is already recorded (#{r})', fail: '⚠ The receipt could not be read ({w}) — file kept: {n}', big: '⚠ File too large (max 25 MB): {n}', nofile: '⚠ Nothing to add: no file was shared', notype: '⚠ Only PDF and images: {n}',
-      reading: '📲 Reading the shared receipt… ({i}/{n})', open: 'Open', in: 'Money in', out: 'Money out', review: 'please review', why_amount: 'amount not readable', why_type: 'not a PDF / image', why_save: 'file could not be stored', why_acc: 'no cash box', why_dup: '', why_x: 'read error', fast: '⚡ offline', lateFix: '🌐 Online check corrected {n} field(s): {f}', lateOk: '✓ Online check: identical', resumed: '📲 Resuming {n} unfinished share(s)…' },
-    ar: { got: '📲 تم استلام الإيصال المُشارَك، جارٍ القراءة…', noreader: '⚠ تعذّر تحميل قارئ الإيصالات — حُفظت المشاركة، أغلق البرنامج وافتحه من جديد.', title: '📲 إضافة الإيصال بالمشاركة', desc: 'في تيليغرام أو واتساب أو الملفات أو Gmail اضغط مطولاً على إيصال شام كاش (PDF / صورة) ← مشاركة ← «Falcon Ofis». يُفتح البرنامج ويسجّل الإيصال في الصندوق دون انتظار موافقة. يمكن مشاركة عدة ملفات معاً، والنص الذي تكتبه عند المشاركة يصبح «ملاحظتي». بدون إنترنت يُقرأ دون اتصال.',
-      old: '⚠ حدّث التطبيق لاستخدام هذه الميزة (زر التحديث في الشريط العلوي). في الإصدار الجديد يظهر «Falcon Ofis» في قائمة المشاركة.', ready: '✓ جاهز — يظهر «Falcon Ofis» في قائمة المشاركة.', last: 'آخر المشاركات', none: 'لم تتم مشاركة أي إيصال بعد.',
-      added: '✅ أُضيف {d} · {a} {c} · {acc}', dup: 'ℹ هذا الإيصال مسجّل مسبقاً (#{r})', fail: '⚠ تعذّرت قراءة الإيصال ({w}) — حُفظ الملف: {n}', big: '⚠ الملف كبير جداً (25 ميغابايت كحد أقصى): {n}', nofile: '⚠ لا يوجد ملف في المشاركة', notype: '⚠ ملفات PDF والصور فقط: {n}',
-      reading: '📲 جارٍ قراءة الإيصال المُشارَك… ({i}/{n})', open: 'فتح', in: 'إيداع', out: 'سحب', review: 'يرجى المراجعة', why_amount: 'تعذّرت قراءة المبلغ', why_type: 'ليس PDF / صورة', why_save: 'تعذّر حفظ الملف', why_acc: 'لا يوجد صندوق', why_dup: '', why_x: 'خطأ في القراءة', fast: '⚡ دون اتصال', lateFix: '🌐 صحّح التحقق عبر الإنترنت {n} حقلاً: {f}', lateOk: '✓ التحقق عبر الإنترنت: مطابق', resumed: '📲 متابعة {n} مشاركة غير مكتملة…' }
+
+    tr: { got: 'Paylaşılan dekont alındı.', noreader: 'Paylaşılan dekont açılamadı. Dosyalar saklandı.', title: 'Paylaş ile dekont ekleme', desc: 'Sham Cash PDF veya görselini Paylaş → Falcon Ofis ile gönderin. Uygulama dekontu okur ve kasaya ekleme seçimini onayınıza sunar.', old: 'Paylaşım desteği için uygulamayı güncelleyin.', ready: 'Falcon Ofis paylaşım listesinde hazır.', last: 'Son paylaşılanlar', none: 'Henüz paylaşılan dekont yok.', big: 'Dosya 25 MB sınırını aşıyor: {n}', nofile: 'Paylaşımda okunabilir dosya yok.', notype: 'PDF veya görsel seçin: {n}', open: 'İncele' },
+    en: { got: 'Shared receipt received.', noreader: 'Could not open the shared receipt. The files are kept.', title: 'Add receipts by sharing', desc: 'Send a Sham Cash PDF or image via Share → Falcon Ofis. Review the receipt and choose whether to post it to the cash box.', old: 'Update the app to enable sharing.', ready: 'Falcon Ofis is available in the share menu.', last: 'Recently shared', none: 'No receipts shared yet.', big: 'File exceeds the 25 MB limit: {n}', nofile: 'No readable file was shared.', notype: 'Choose a PDF or image: {n}', open: 'Review' },
+    ar: { got: 'تم استلام الإيصال.', noreader: 'تعذّر فتح الإيصال. حُفظت الملفات.', title: 'إضافة الإيصالات بالمشاركة', desc: 'أرسل إيصال شام كاش بصيغة PDF أو صورة عبر مشاركة ← Falcon Ofis. راجع الإيصال واختر ترحيله إلى الصندوق.', old: 'حدّث التطبيق لتفعيل المشاركة.', ready: 'Falcon Ofis متاح في قائمة المشاركة.', last: 'الإيصالات الأخيرة', none: 'لم تتم مشاركة أي إيصال بعد.', big: 'يتجاوز الملف 25 ميغابايت: {n}', nofile: 'لم تتم مشاركة ملف قابل للقراءة.', notype: 'اختر ملف PDF أو صورة: {n}', open: 'مراجعة' }
   };
   var ui = function () { var l = (document.documentElement.lang || 'tr').slice(0, 2); return TX[l] ? l : 'tr'; };
   var t = function (k, o) { var s = (TX[ui()] || TX.tr)[k] || TX.tr[k] || k; if (o) Object.keys(o).forEach(function (x) { s = s.split('{' + x + '}').join(o[x] == null ? '' : o[x]); }); return s; };
@@ -51,7 +28,7 @@
     return d;
   }
   function notice(title, body) { try { if (window.FalconNative && window.FalconNative.showNotice && document.hidden) window.FalconNative.showNotice(title, body); } catch (e) {} }
-  var goCash = function () { location.hash = '#/cash'; };
+  var reviewLabel = { tr: 'Paylaşılan dekontları incele', en: 'Review shared receipts', ar: 'مراجعة الإيصالات المشتركة' };
 
   // ---------- dosyayı parça parça oku ----------
   function bytesOf(it) {
@@ -64,13 +41,12 @@
           return resolve(u8);
         }
         var b64 = S().read(it.path, got, CH);
-        if (b64 == null || b64 === '') return got ? step2() : reject(new Error('read'));
+        if (!b64) return reject(new Error('read'));
         var bin = atob(b64), p = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) p[i] = bin.charCodeAt(i);
         parts.push(p); got += p.length;
         setTimeout(step, 0);
       };
-      var step2 = function () { size = got; step(); };
       step();
     });
   }
@@ -85,91 +61,88 @@
   // v1.89: kalıcı sıra — kabuktan alınan paylaşımlar işlenip bitene kadar burada durur (program kapanırsa açılışta devam)
   var QK = 'paylas_queue';
   function qGet() { try { var a = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function qSet(a) { try { localStorage.setItem(QK, JSON.stringify(a)); } catch (e) {} }
+  function qSet(a) { localStorage.setItem(QK, JSON.stringify(a)); }
   function qDrop(it) { qSet(qGet().filter(function (x) { return !(x.path === it.path && x.at === it.at); })); }
-  function flush() { try { var I = window.__falconInternals; if (I && I.db && I.db.flush) I.db.flush(); } catch (e) {} }
-  var FL = { tr: { amount: 'tutar', ref: 'işlem no', date: 'tarih', time: 'saat', currency: 'para birimi', from_name: 'gönderen', to_name: 'alıcı', from_account: 'gönderen hesap', to_account: 'alıcı hesap', kind: 'tür' },
-    en: { amount: 'amount', ref: 'transaction no', date: 'date', time: 'time', currency: 'currency', from_name: 'sender', to_name: 'recipient', from_account: 'sender account', to_account: 'recipient account', kind: 'type' },
-    ar: { amount: 'المبلغ', ref: 'رقم العملية', date: 'التاريخ', time: 'الوقت', currency: 'العملة', from_name: 'المرسل', to_name: 'المستلم', from_account: 'حساب المرسل', to_account: 'حساب المستلم', kind: 'النوع' } };
-  // v1.89 kabuk 7: ön plan servisi (iş bitene kadar)
-  var lates = 0, fgOn = false, fgT = 0;
-  function fg(on) {
-    try {
-      if (!S() || typeof S().busy !== 'function') return;
-      if (on) { clearTimeout(fgT); if (!fgOn) { fgOn = true; S().busy(true, ''); } }
-      else { clearTimeout(fgT); fgT = setTimeout(function () { if (!busy && lates <= 0 && fgOn) { fgOn = false; try { S().busy(false, ''); } catch (e) {} } }, 1500); }
-    } catch (e) {}
+
+  var busy = false, recovering = false, activeReads = 0, shown = new Set();
+  function readProgress(change) {
+    activeReads += change;
+    if (!S() || typeof S().busy !== 'function') return;
+    try { if (activeReads === 1 && change === 1) S().busy(true, ''); if (activeReads === 0) S().busy(false, ''); } catch (e) {}
   }
-  var busy = false, waitSince = 0, warned = false, resumedOnce = false;
+  function openPending() {
+    var reader = window.FalconShamDekont;
+    if (!reader) { toast(t('noreader')); return; }
+    var items = qGet().filter(function (it) { return !shown.has(it.path); });
+    var reading = Promise.resolve();
+    reader.open({ onClose: function () { shown.clear(); } });
+    items.forEach(function (it) {
+      shown.add(it.path);
+      readProgress(1);
+      reader.open({ items: [{
+        file: { originalName: it.name || 'dekont', mime: it.mime },
+        loadBytes: function () { return bytesOf(it).catch(function (error) { readProgress(-1); throw error; }); },
+        readResult: function (u8, mime, name) {
+          var task = reading.then(function () { return reader.read(u8, mime, name, null, null, { localOnly: true }); });
+          task = task.finally(function () { readProgress(-1); });
+          reading = task.catch(function () {});
+          return task;
+        },
+        shared: true,
+        note: noteOf(it.text),
+        onDismiss: function () { shown.delete(it.path); },
+        onSaved: function (r) {
+          S().remove(it.path);
+          qDrop(it);
+          shown.delete(it.path);
+          addLog({ at: Date.now(), n: it.name, tx: r.id, dup: r.duplicate, ref: r.ref, amt: r.amount, cur: r.currency, dir: r.direction });
+        }
+      }] });
+    });
+  }
+
   function run() {
     if (busy || !S()) return;
-    var hasPend = false; try { hasPend = !!(S().pending && S().pending()); } catch (e) {}
-    if (!hasPend && !qGet().length) return;
-    var D = window.FalconShamDekont;
-    if (!D || !D.autoImport) { // okuyucu henüz yok: paylaşım kabukta durur, 20 sn sonra bir kez uyar
-      if (!waitSince) { waitSince = Date.now(); toast(t('got')); }
-      else if (!warned && Date.now() - waitSince > 20000) { warned = true; toast(t('noreader')); }
-      setTimeout(run, 2000); return;
-    }
-    waitSince = 0;
     busy = true;
-    var fresh = [];
-    if (hasPend) { try { fresh = JSON.parse(S().take() || '[]') || []; } catch (e) { fresh = []; } }
-    fresh.forEach(function (it) { if (!it.at) it.at = Date.now(); });
-    var old = qGet();
-    if (old.length && !resumedOnce && !fresh.length) toast(t('resumed', { n: old.length }));
-    resumedOnce = true;
-    var list = old.concat(fresh.filter(function (it) { return !old.some(function (x) { return x.path === it.path && x.at === it.at; }); }));
-    qSet(list);
-    if (list.length) fg(true);
-    var seq = Promise.resolve(), n = list.length, i = 0;
-    list.forEach(function (it) {
-      seq = seq.then(function () { return one(it); }).then(function () { qDrop(it); }, function () { qDrop(it); });
-    });
-    function one(it) {
-      return Promise.resolve().then(function () {
-        i++;
-        var nm = it.name || 'dekont';
-        if (it.error === 'nofile') { toast(t('nofile')); return; }
-        if (it.error === 'big') { toast(t('big', { n: nm })); addLog({ at: Date.now(), n: nm, err: 'big' }); return; }
-        if (it.error || !it.path) { toast(t('fail', { n: nm, w: t('why_x') })); addLog({ at: Date.now(), n: nm, err: 'read' }); return; }
-        if (!isOk(it)) { toast(t('notype', { n: nm })); S().remove(it.path); addLog({ at: Date.now(), n: nm, err: 'type' }); return; }
-        if (old.indexOf(it) >= 0) { var probe = ''; try { probe = S().read(it.path, 0, 1); } catch (e) {} if (!probe) return; } // önceki oturumda bitmiş (dosya silinmiş)
-        var wait = toast(t('reading', { i: i, n: n }));
-        return bytesOf(it).then(function (u8) {
-          var mw = Number(localStorage.getItem('tg_wait')) || 15;
-          return D.autoImport(u8, { name: nm, mime: it.mime || '', maxWait: mw, description: '📲 ' + (ui() === 'ar' ? 'مشاركة' : ui() === 'en' ? 'Shared' : 'Paylaş'), note: noteOf(it.text), refHint: it.at });
-        }).then(function (r) {
-          wait.remove(); S().remove(it.path);
-          var rf = window.__falconScRefresh || window.__falconLanRefresh; if (rf) try { rf(); } catch (e) {}
-          if (r.duplicate) { toast(t('dup', { r: r.ref || '' }), { label: t('open'), fn: goCash }); addLog({ at: Date.now(), n: nm, dup: true, ref: r.ref, tx: r.id }); return; }
-          var msg = t('added', { d: t(r.direction), a: Number(r.amount).toLocaleString(ui() === 'ar' ? 'ar-SY' : ui()), c: r.currency, acc: r.accountName }) + (r.review && r.review.length ? ' · ' + t('review') : '');
-          if (r.offFirst) msg += ' · ' + t('fast');
-          flush();
-          toast(msg, { label: t('open'), fn: goCash });
-          notice('Falcon Ofis', msg);
-          var lg = { at: Date.now(), n: nm, tx: r.id, dir: r.direction, amt: r.amount, cur: r.currency, ref: r.ref, other: r.other || '', rv: r.review || [], fast: !!r.offFirst };
-          addLog(lg);
-          // v1.89: çevrimdışı kaydedildiyse çevrimiçi teyit arkada; fark varsa kayıt düzeltilir (shamcash fill 'late') ve bildirilir
-          if (r.offFirst && r.late) { lates++; var lt = setTimeout(function () { lates = Math.max(0, lates - 1); fg(false); }, 120000); r.late.then(function (x) {
-            if (!x || !x.aiDoc) return;
-            var df = (x.diffs || []).filter(function (k) { return k !== 'time'; }), L = FL[ui()] || FL.tr;
-            var rf2 = window.__falconScRefresh || window.__falconLanRefresh; if (rf2) try { rf2(); } catch (e) {}
-            flush();
-            if (df.length) { var m2 = t('lateFix', { n: df.length, f: df.map(function (k) { return L[k] || k; }).join(', ') }); toast(m2, { label: t('open'), fn: goCash }); notice('Falcon Ofis', m2); }
-            var l2 = getLog(); for (var j = 0; j < l2.length; j++) if (l2[j].tx === r.id) { l2[j].chk = df.length ? 'fix' : 'ok'; break; }
-            try { localStorage.setItem(LOG, JSON.stringify(l2)); } catch (e) {} if (kart) render();
-          }, function () {}).then(function () { clearTimeout(lt); lates = Math.max(0, lates - 1); fg(false); }); }
-        }).catch(function (e) {
-          wait.remove();
-          var c = String((e && (e.code || e.message)) || ''), w = /AMOUNT/.test(c) ? t('why_amount') : /type|FILE_TYPE/i.test(c) ? t('why_type') : /^save$/.test(c) ? t('why_save') : /ACCOUNT/.test(c) ? t('why_acc') : t('why_x');
-          toast(t('fail', { n: nm, w: w }), { label: t('open'), fn: goCash });
-          addLog({ at: Date.now(), n: nm, err: (e && (e.code || e.message)) || 'fail' });
-        });
+    try {
+      var pending = S().pending();
+      var canPeek = typeof S().peek === 'function';
+      var incoming = pending ? JSON.parse((canPeek ? S().peek() : S().take()) || '[]') : [];
+      var fresh = incoming.filter(function (it) {
+        if (it.error === 'big') toast(t('big', { n: it.name }));
+        else if (it.error || !it.path) toast(t('nofile'));
+        else if (!isOk(it)) { S().remove(it.path); toast(t('notype', { n: it.name })); }
+        else return true;
+        return false;
       });
-    }
-    seq.then(function () { busy = false; if (S().pending() || qGet().length) setTimeout(run, 300); else fg(false); }, function () { busy = false; fg(false); });
+      if (!recovering && typeof S().recover === 'function') {
+        fresh = fresh.concat(JSON.parse(S().recover() || '[]').filter(isOk));
+      }
+      var list = qGet();
+      var added = false;
+      fresh.forEach(function (it) {
+        if (!list.some(function (inQueue) { return inQueue.path === it.path; })) { list.push(it); added = true; }
+      });
+      if (added) qSet(list);
+      if (canPeek && pending) S().ack(JSON.stringify(incoming));
+      recovering = true;
+      if (pending && activeReads === 0 && typeof S().busy === 'function') S().busy(false, '');
+      if (added) { if (kart) render(); toast(t('got')); }
+      if (!list.length || !window.FalconShamDekont) return;
+      if (!document.hidden && (added || !announced)) {
+        announced = true;
+        openPending();
+      } else if (added) {
+        var label = reviewLabel[ui()];
+        notice('Falcon Ofis', label);
+        toast(label, { label: t('open'), fn: openPending });
+      }
+    } catch (error) {
+      if (!warned) { warned = true; toast(t('noreader')); }
+      console.warn('FalconShare', error);
+    } finally { busy = false; }
   }
+  var announced = false, warned = false;
 
   // ---------- Ayarlar kartı ----------
   var kart = null;
@@ -189,11 +162,17 @@
     kart.appendChild(el('p', { class: 'pyf-d', text: t('desc') }));
     kart.appendChild(el('p', { class: 'pyf-s', text: level() >= 6 ? t('ready') : t('old') }));
     kart.appendChild(el('div', { class: 'muted', style: 'font-size:12px;margin:6px 0 2px', text: t('last') }));
+    var items = qGet();
+    if (items.length) {
+      var pending = el('button', { type: 'button', class: 'btn', text: reviewLabel[ui()] + ' (' + items.length + ')' });
+      pending.onclick = openPending;
+      kart.appendChild(pending);
+    }
     var l = getLog();
     if (!l.length) kart.appendChild(el('div', { class: 'pyf-l muted', text: t('none') }));
     l.slice(0, 8).forEach(function (x) {
       var d = new Date(x.at), when = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-      var txt = x.err ? '⚠ ' + (x.n || '') : x.dup ? 'ℹ #' + (x.ref || '') : (x.dir === 'in' ? '↙ ' : '↗ ') + x.amt + ' ' + (x.cur || '') + (x.other ? ' · ' + x.other : '') + (x.rv && x.rv.length ? ' · ' + t('review') : '') + (x.fast ? ' · ⚡' : '') + (x.chk === 'fix' ? ' · 🌐✎' : x.chk === 'ok' ? ' · 🌐✓' : '');
+      var txt = x.err ? '⚠ ' + (x.n || '') : x.dup ? 'ℹ #' + (x.ref || '') : (x.dir === 'in' ? '↙ ' : '↗ ') + x.amt + ' ' + (x.cur || '') + (x.other ? ' · ' + x.other : '');
       kart.appendChild(el('div', { class: 'pyf-l' + (x.err ? ' pyf-e' : '') }, [el('span', { dir: 'auto', text: txt }), el('span', { class: 'muted', text: when })]));
     });
   }
@@ -220,5 +199,5 @@
     document.addEventListener('visibilitychange', function () { setTimeout(run, document.hidden ? 50 : 400); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bas); else bas();
-  window.FalconPaylas = { version: VERSION, run: run, level: level, _test: { noteOf: noteOf, getLog: getLog, qGet: qGet } };
+  window.FalconPaylas = { version: VERSION, run: run, openPending: openPending, level: level, _test: { noteOf: noteOf, getLog: getLog, qGet: qGet } };
 })();

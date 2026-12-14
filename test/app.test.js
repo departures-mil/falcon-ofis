@@ -611,6 +611,20 @@ test('Sham Cash dekontu (1.65): giriş / çıkış, Arapça adlar aynen, aynı i
   assert.throws(() => s.call('importShamCashReceipt', { account_id: usd, direction: 'in', amount: 1, date: '2026-11-27', doc: {} }), /ERR_REQUIRED/);
 });
 
+test('Sham Cash onayı: kasaya işlemeden sakla, tekrar kayıt oluşturma ve kasaya eklemeyi ayrı uygula', async () => {
+  const db = await openDb();
+  const s = require('../electron/services').createServices(db);
+  const usd = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1").id;
+  const before = db.get("SELECT SUM(amount) AS total FROM cash_transactions WHERE account_id=? AND COALESCE(info_only,0)=0", [usd]).total;
+  const payload = { direction: 'in', amount: 125.5, date: '2026-11-17', doc: { currency: 'USD', ref: 'review-test' }, add_to_cash: false };
+  const entry = s.call('importShamCashReceipt', payload);
+  assert.deepStrictEqual(db.get('SELECT account_id, amount, info_only, date FROM cash_transactions WHERE id=?', [entry.id]), { account_id: usd, amount: 125.5, info_only: 1, date: '2026-11-17' });
+  assert.strictEqual(db.get("SELECT SUM(amount) AS total FROM cash_transactions WHERE account_id=? AND COALESCE(info_only,0)=0", [usd]).total, before);
+  assert.strictEqual(s.call('importShamCashReceipt', { ...payload, account_id: usd, add_to_cash: true }).duplicate, true);
+  const posted = s.call('importShamCashReceipt', { ...payload, account_id: usd, add_to_cash: true, doc: { ...payload.doc, ref: 'post-test' } });
+  assert.strictEqual(db.get('SELECT info_only FROM cash_transactions WHERE id=?', [posted.id]).info_only, 0);
+});
+
 test('Fatura tahsilatı dekontu (1.66): Sham Cash / banka dekontu çevrimdışı ayrıştırılır, yapay zeka okuması teyit edilir, OCR dosyaları pakette', () => {
   const D = require('../dist/assets/dekont-falcon.js');
   let r = D.parse('Sham Cash\nTransfer Successful\nAmount: 2,145.75 USD\nDate: 27/11/2026 14:32\nFrom: Ahmad Khalil\nTo: Falcon Company\nTransaction ID: SC-88412093\nFee: 0.00 USD');
@@ -1009,7 +1023,8 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
   } finally { fs.rmSync(w, { recursive: true, force: true }); }
   assert.ok(read('araclar/kabuk6/build-apk.sh').includes('for f in paylas-falcon.js shamcash-falcon.js hizli-guncelleme.js'));
   const src = read('dist/assets/paylas-falcon.js');
-  assert.ok(/VERSION = '1\.(83|89)\.\d+'/.test(src) && src.includes('noreader') && src.includes("t('got')"));
+  assert.ok(src.includes('noreader') && src.includes("t('got')") && src.includes('qDrop(it)') && src.includes('onSaved:'));
+  assert.ok(read('dist/assets/shamcash-falcon.js').includes('toCash.checked = false;'));
 });
 
 test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Tesseract.js telefona kopyalanır, tutar yoksa geç okuma beklenir', () => {
@@ -1020,7 +1035,7 @@ test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Te
   const ty = read('araclar/telefon-yayinla.js');
   for (const f of ['ocr/tesseract.min.js', 'ocr/worker.min.js']) { assert.ok(ty.includes("'" + f + "'"), f); assert.ok(fs.existsSync(path.join(__dirname, '..', 'dist', 'assets', f)), f); }
   const py = read('dist/assets/paylas-falcon.js');
-  assert.ok(/VERSION = '1\.(83\.2|89\.\d)'/.test(py) && py.includes('why_amount'), 'paylaş hata nedeni');
+  assert.ok(py.includes('localOnly: true') && py.includes("reject(new Error('read'))"), 'paylaşılan dosya çevrimdışı okunur; eksik kopya reddedilir');
 });
 
 test('Derin genel arama (1.84.0): dekont metni, eş anlamlılar, ekler, yazım hatası, sayı / tarih; iki bundle yamalı', () => {
@@ -1307,7 +1322,7 @@ test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama k
   const ctx = vm.createContext(Object.assign(win, { window: win, document: { documentElement: { lang: 'tr' }, addEventListener() {}, createElement: () => ({ style: {} }), head: { appendChild() {} }, getElementById: () => null, querySelector: () => null, readyState: 'complete' }, console }));
   vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
   const D = win.FalconShamDekont;
-  assert.strictEqual(D.version, '1.89.0');
+  assert.strictEqual(D.version, pkg.version);
   const good = { ref: '900111333', amount: '1,250.50', currency: 'USD', date: '28/11/2026', _amountVoted: '1,250.50' };
   // geçmiş yok: görüntü okuması henüz kıyaslanmadı → güvenilmez (önce çevrimiçi); iyi geçmişte kendi denetimi
   assert.strictEqual(D.offTrusted(good), false);
@@ -1334,7 +1349,7 @@ test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama k
   // paylaşım: kalıcı sıra, ekran gizliyken de çalışır, geç teyit bildirimi
   const py = read('dist/assets/paylas-falcon.js');
   assert.ok(py.includes("var QK = 'paylas_queue'") && py.includes('setInterval(run, 2000)') && !py.includes('if (!document.hidden) run()'));
-  assert.ok(py.includes("t('lateFix'") && py.includes('I.db.flush()') && /VERSION = '1\.89\.\d'/.test(py));
+  assert.ok(py.includes('localOnly: true') && py.includes('onSaved:') && py.includes('S().ack(JSON.stringify(incoming))'));
   // açıklama kutusu: eklenti iki pakette, modülden önce
   const ob = read('dist/assets/otoboy-falcon.js');
   assert.ok(ob.includes('scrollHeight') && ob.includes(".modal textarea"));
@@ -1345,7 +1360,7 @@ test('çevrimdışı önce dekont + arka planda paylaşım + uzayan açıklama k
 
 test('kabuk 7 (1.89.1): paylaşım işlenirken ön plan servisi', () => {
   const py = read('dist/assets/paylas-falcon.js');
-  assert.ok(py.includes("typeof S().busy !== 'function'") && py.includes("S().busy(true, '')") && py.includes("S().busy(false, '')") && py.includes('if (list.length) fg(true);'));
+  assert.ok(py.includes("typeof S().busy !== 'function'") && py.includes("S().busy(true, '')") && py.includes("S().busy(false, '')") && py.includes('readProgress(-1)'));
   const j = (f) => read('araclar/kabuk7/java/com/falcon/ofis/' + f);
   assert.ok(j('FalconShare.java').includes('public int level() { return 7; }') && j('FalconShare.java').includes('public boolean busy(boolean on, String text)'));
   assert.ok(j('FalconWork.java').includes('FOREGROUND_SERVICE_TYPE_DATA_SYNC') && j('FalconWork.java').includes('onTaskRemoved'));

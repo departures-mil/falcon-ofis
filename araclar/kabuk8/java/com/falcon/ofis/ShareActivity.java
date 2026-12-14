@@ -51,7 +51,7 @@ public class ShareActivity extends Activity {
             }
             File dir = new File(getFilesDir(), "paylasilan");
             dir.mkdirs();
-            JSONArray list = new JSONArray(FalconNative.prefs(this).getString("shared", "[]"));
+            JSONArray list = new JSONArray();
             ContentResolver cr = getContentResolver();
             long now = System.currentTimeMillis();
             int n = 0;
@@ -60,7 +60,10 @@ public class ShareActivity extends Activity {
                 String mime = cr.getType(u);
                 if (mime == null) mime = "";
                 File f = new File(dir, now + "_" + (n++) + "_" + safe(name));
-                long size = copy(cr, u, f);
+                File staged = File.createTempFile("share-", ".part", dir);
+                long size = copy(cr, u, staged);
+                if (size >= 0 && !staged.renameTo(f)) size = -1;
+                if (size < 0) staged.delete();
                 JSONObject o = new JSONObject();
                 o.put("name", name);
                 o.put("mime", mime);
@@ -68,7 +71,7 @@ public class ShareActivity extends Activity {
                 o.put("size", size);
                 o.put("text", text);
                 o.put("at", now);
-                if (size < 0) { o.put("error", size == -2 ? "big" : "read"); f.delete(); }
+                if (size < 0) o.put("error", size == -2 ? "big" : "read");
                 list.put(o);
             }
             if (uris.isEmpty() && text.length() > 0) {
@@ -76,7 +79,11 @@ public class ShareActivity extends Activity {
                 o.put("text", text); o.put("at", now); o.put("error", "nofile");
                 list.put(o);
             }
-            FalconNative.prefs(this).edit().putString("shared", list.toString()).apply();
+            synchronized (FalconShare.class) {
+                JSONArray queued = new JSONArray(FalconNative.prefs(this).getString("shared", "[]"));
+                for (int i = 0; i < list.length(); i++) queued.put(list.getJSONObject(i));
+                FalconNative.prefs(this).edit().putString("shared", queued.toString()).apply();
+            }
             if (list.length() > 0) FalconWork.start(this, ""); // v1.89 kabuk 7: işlem bitene kadar ön plan servisi (Android arka planda öldürmesin)
             Intent i = new Intent(this, MainActivity.class);
             i.setAction(Intent.ACTION_MAIN);

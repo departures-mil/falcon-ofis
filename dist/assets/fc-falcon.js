@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.21': {
+      tr: "Paylaşılan Sham Cash dekontları onaya açılır. Kasaya ekleme kapalı gelir. Windows ve Android’de işlem gününe ait doğrulanmış Suriye piyasa kurları kur ajandasında saklanabilir.",
+      en: "Review shared Sham Cash receipts before saving. Cash posting is off by default. Save verified Syrian market rates by transaction date in the Windows and Android rate calendar.",
+      ar: "راجع إيصالات شام كاش المشتركة قبل حفظها. الترحيل إلى الصندوق غير مفعّل افتراضياً. احفظ سعر السوق السوري الموثّق حسب تاريخ العملية على ويندوز وأندرويد."
+    },
     '1.90.20': {
       tr: "Fatura kesim tarihi ve kur tarihi ayrı seçilir. Seçilen güne ait kurla tutarlar hesaplanır ve kur faturada saklanır. Sham Cash dekontundan okunan kur tarihi onayınıza sunulur.",
       en: "Choose the issue and exchange-rate dates separately. Calculations use the selected day’s rates, saved with the invoice. Dates read from Sham Cash receipts are suggested for confirmation.",

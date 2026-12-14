@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.89.0';
+  var VERSION = '1.90.21';
 
   // ---------- dil ----------
   var TX = {
@@ -27,7 +27,7 @@
       kind: 'İşlem türü', ref: 'İşlem no', date: 'Tarih', time: 'Saat', dateTime: 'Tarih / saat', from_name: 'Gönderen', from_account: 'Gönderen hesap',
       to_name: 'Alıcı', to_account: 'Alıcı hesap', amount: 'Tutar', currency: 'Para birimi', amountCur: 'Tutar', docNote: 'Dekont notu', note: 'Dekont notu', inTitle: 'Sham Cash girişi', generated: 'Dekont oluşturma', extraFields: 'Diğer alanlar', readBy: 'Okuyan',
       record: 'Kayıt', dir: 'Yön', in: 'Giriş', out: 'Çıkış', account: 'Kasa', category: 'Kategori', description: 'Açıklama', descPh: 'İsteğe bağlı',
-      myNote: 'Notum', myNotePh: 'Ör. gerçek sahibi, ne için', addToCash: 'Kasaya işle (işaretsizse yalnız bilgi kaydı)',
+      sharedReview: 'Paylaşılan dekontları incele', rateAgenda: "Kur ajandası", rateFetch: "Bu günün kurunu getir", rateMissing: "Bu gün için doğrulanmış kur bulunamadı.", rateLoading: "Kur alınıyor…", rateIn: "Para girişleri", rateOut: "Para çıkışları", myNote: 'Notum', myNotePh: 'Ör. gerçek sahibi, ne için', addToCash: 'Kasaya ekle (kapalıysa yalnız dekont kaydı)',
       meSender: 'Gönderen sizsiniz → çıkış', meRecipient: 'Alıcı sizsiniz → giriş', meUnknown: 'Hangisi sizsiniz?',
       iamSender: 'Gönderen benim', iamRecipient: 'Alıcı benim', neither: 'İkisi de değilim',
       save: 'Kaydet', skip: 'Atla', cancel: 'Vazgeç', close: 'Kapat', saved: '✓ Kaydedildi', savedAuto: '✓ Kendiliğinden kaydedildi',
@@ -67,7 +67,7 @@
       kind: 'Transaction type', ref: 'Transaction no', date: 'Date', time: 'Time', dateTime: 'Date / time', from_name: 'Sender', from_account: 'Sender account',
       to_name: 'Recipient', to_account: 'Recipient account', amount: 'Amount', currency: 'Currency', amountCur: 'Amount', docNote: 'Receipt note', note: 'Receipt note', inTitle: 'Sham Cash money in', generated: 'Receipt generated', extraFields: 'Other fields', readBy: 'Read by',
       record: 'Record', dir: 'Direction', in: 'Cash in', out: 'Cash out', account: 'Cash box', category: 'Category', description: 'Description', descPh: 'Optional',
-      myNote: 'My note', myNotePh: 'e.g. actual owner, purpose', addToCash: 'Post to the cash box (unticked: record only)',
+      sharedReview: 'Review shared receipts', rateAgenda: "Rate calendar", rateFetch: "Fetch rates for this day", rateMissing: "No verified rates for this day.", rateLoading: "Fetching rates…", rateIn: "Money in", rateOut: "Money out", myNote: 'My note', myNotePh: 'e.g. actual owner, purpose', addToCash: 'Post to the cash box (unticked: record only)',
       meSender: 'You are the sender → cash out', meRecipient: 'You are the recipient → cash in', meUnknown: 'Which one are you?',
       iamSender: 'I am the sender', iamRecipient: 'I am the recipient', neither: 'Neither',
       save: 'Save', skip: 'Skip', cancel: 'Cancel', close: 'Close', saved: '✓ Saved', savedAuto: '✓ Saved automatically',
@@ -107,7 +107,7 @@
       kind: 'نوع العملية', ref: 'رقم العملية', date: 'التاريخ', time: 'الوقت', dateTime: 'التاريخ / الوقت', from_name: 'المرسل', from_account: 'حساب المرسل',
       to_name: 'المستلم', to_account: 'حساب المستلم', amount: 'المبلغ', currency: 'العملة', amountCur: 'المبلغ', docNote: 'ملاحظة الإيصال', inTitle: 'إيداع شام كاش', generated: 'تاريخ إنشاء الإيصال', extraFields: 'حقول أخرى', readBy: 'قُرئ بواسطة', note: 'ملاحظة الإيصال',
       record: 'القيد', dir: 'الاتجاه', in: 'إدخال', out: 'إخراج', account: 'الصندوق', category: 'التصنيف', description: 'الوصف', descPh: 'اختياري',
-      myNote: 'ملاحظتي', myNotePh: 'مثلاً: المالك الفعلي، الغرض', addToCash: 'ترحيل إلى الصندوق (دون تحديد: قيد للعلم فقط)',
+      sharedReview: 'مراجعة الإيصالات المشتركة', rateAgenda: "أجندة أسعار الصرف", rateFetch: "جلب سعر هذا اليوم", rateMissing: "لا يوجد سعر موثّق لهذا اليوم.", rateLoading: "جارٍ جلب السعر…", rateIn: "المبالغ الواردة", rateOut: "المبالغ الصادرة", myNote: 'ملاحظتي', myNotePh: 'مثلاً: المالك الفعلي، الغرض', addToCash: 'ترحيل إلى الصندوق (دون تحديد: قيد للعلم فقط)',
       meSender: 'أنت المرسل ← إخراج', meRecipient: 'أنت المستلم ← إدخال', meUnknown: 'أيّهما أنت؟',
       iamSender: 'أنا المرسل', iamRecipient: 'أنا المستلم', neither: 'لا هذا ولا ذاك',
       save: 'حفظ', skip: 'تخطٍّ', cancel: 'إلغاء', close: 'إغلاق', saved: '✓ حُفظ', savedAuto: '✓ حُفظ تلقائياً',
@@ -1097,9 +1097,10 @@
     };
     delete payload.doc._conf; delete payload.doc._model;
     return call('importShamCashReceipt', payload).then(function (r) {
-      setSetting('shamcash_acc_' + (d.currency || ''), String(it.account_id));
+      if (it.add_to_cash !== false) setSetting('shamcash_acc_' + (d.currency || ''), String(it.account_id));
       setSetting('shamcash_cat_' + it.direction, it.category || 'other');
       if (it.inbox && F().shamcash) Promise.resolve(F().shamcash.done(it.inbox)).catch(function () {});
+      if (!r.duplicate) rememberMarketRates(payload.date, true).catch(function () {});
       return r;
     });
   }
@@ -1401,17 +1402,89 @@
   }
 
   var current = null; // açık pencere
+  function validMarketSnapshot(data, date) {
+    return data && data.date === date && ['TRY', 'SYP'].every(function (code) {
+      var quote = data.rates && data.rates[code];
+      return quote && Number.isFinite(quote.buy) && Number.isFinite(quote.sell) && quote.buy > 0 && quote.sell >= quote.buy;
+    });
+  }
+
+  async function rememberMarketRates(date, allowFetch) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    var key = 'shamcash_market_day:' + date;
+    var local = await setting(key);
+    try {
+      var saved = JSON.parse(local);
+      if (validMarketSnapshot(saved, date)) return saved;
+    } catch (e) {}
+    if (!allowFetch || !F().rates || !F().rates.fetchOnline) return null;
+    var result = unwrap(await F().rates.fetchOnline(date));
+    if (!validMarketSnapshot(result, date) || !/^(sp-today\.com|sp\.today)$/.test(result.source)) return null;
+    var snapshot = { date: date, rates: { TRY: result.rates.TRY, SYP: result.rates.SYP }, source: result.source };
+    await F().settings.set(key, JSON.stringify(snapshot));
+    return snapshot;
+  }
+
+  function openRateAgenda() {
+    var date = el('input', { type: 'date', 'aria-label': t('date') });
+    date.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Damascus' }).format(new Date());
+    var summary = el('div', { class: 'scd-st', role: 'status' });
+    var days = el('div', { class: 'scd-list' });
+    var fetch = el('button', { type: 'button', class: 'btn primary', text: t('rateFetch') });
+    var token = 0;
+    async function show(allowFetch) {
+      var selected = date.value, request = ++token;
+      fetch.disabled = !selected || allowFetch;
+      summary.textContent = allowFetch ? t('rateLoading') : '';
+      var value = await rememberMarketRates(selected, allowFetch).catch(function () { return null; });
+      if (request !== token) return;
+      fetch.disabled = !selected;
+      summary.textContent = value ? ['TRY', 'SYP'].map(function (code) {
+        var q = value.rates[code];
+        return '1 USD = ' + q.buy + ' / ' + q.sell + ' ' + code;
+      }).join(' · ') + (value.source ? ' · ' + value.source : '') : t('rateMissing');
+    }
+    date.onchange = function () { show(false); };
+    fetch.onclick = function () { show(true); };
+    var bd = el('div', { class: 'modal-backdrop scd-modal' });
+    var close = function () { bd.remove(); document.removeEventListener('keydown', onKey, true); };
+    var onKey = function (e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+    bd.appendChild(el('div', { class: 'modal' }, [
+      el('div', { class: 'modal-header' }, [el('h2', { text: t('rateAgenda') }), el('button', { type: 'button', class: 'icon-btn', text: '✕', onclick: close })]),
+      el('div', { class: 'modal-body' }, [el('div', { class: 'scd-top' }, [date, fetch]), summary, days])
+    ]));
+    bd.addEventListener('mousedown', function (e) { if (e.target === bd) close(); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(bd);
+    dbAll("SELECT date, SUM(CASE WHEN direction='in' THEN 1 ELSE 0 END) AS ins, SUM(CASE WHEN direction='out' THEN 1 ELSE 0 END) AS outs FROM cash_transactions GROUP BY date ORDER BY date DESC LIMIT 60").then(function (rows) {
+      rows.forEach(function (row) {
+        var label = row.date + ' · ' + t('rateIn') + ' ' + row.ins + ' · ' + t('rateOut') + ' ' + row.outs;
+        days.appendChild(el('button', { type: 'button', class: 'btn', text: label, onclick: function () { date.value = row.date; show(false); } }));
+      });
+    });
+    show(false);
+  }
+
   function open(opts) {
     opts = opts || {};
     css();
-    if (current) { if (opts.items) opts.items.forEach(current.add); return current; }
+    if (current) { if (opts.onClose) current.onClose = opts.onClose; if (opts.items) opts.items.forEach(current.add); return current; }
     var refresh = opts.refresh || window.__falconScRefresh || window.__falconLanRefresh;
     var list = el('div', { class: 'scd-list' });
     var bd = el('div', { class: 'modal-backdrop scd-modal' });
-    var close = function () { bd.remove(); document.removeEventListener('keydown', onKey, true); current = null; if (refresh) try { refresh(); } catch (e) {} };
+    var close = function () { bd.remove(); document.removeEventListener('keydown', onKey, true); var afterClose = current.onClose; current = null; if (afterClose) afterClose(); if (refresh) try { refresh(); } catch (e) {} };
     var onKey = function (e) { if (e.key === 'Escape') { var all = document.querySelectorAll('.modal-backdrop'); if (all[all.length - 1] === bd) { e.stopPropagation(); close(); } } };
     document.addEventListener('keydown', onKey, true);
-    var add = function (src) { list.insertBefore(card(src, refresh), list.firstChild); };
+    var displayed = new Set();
+    var add = function (src) {
+      if (src.inbox && displayed.has(src.inbox)) return;
+      if (src.inbox) {
+        displayed.add(src.inbox);
+        var dismiss = src.onDismiss;
+        src.onDismiss = function () { displayed.delete(src.inbox); if (dismiss) dismiss(); };
+      }
+      list.insertBefore(card(src, refresh), list.firstChild);
+    };
     var drop = el('div', { class: 'scd-drop', text: t('drop') });
     var onFiles = function (files) {
       Array.prototype.forEach.call(files, function (f) {
@@ -1429,6 +1502,8 @@
     var top = el('div', { class: 'scd-top' }, [
       el('button', { type: 'button', class: 'btn primary', text: t('pick'), onclick: function () { pickFiles().then(function (fs) { fs.forEach(function (f) { add({ file: f }); }); }).catch(function () { toast(t('fileErr')); }); } }),
       F().shamcash ? el('button', { type: 'button', class: 'btn', title: t('inboxTip'), text: t('inbox'), onclick: function () { F().shamcash.openInbox(); } }) : null,
+      el('button', { type: 'button', class: 'btn', text: t('rateAgenda'), onclick: openRateAgenda }),
+      window.FalconPaylas ? el('button', { type: 'button', class: 'btn', text: t('sharedReview'), onclick: function () { window.FalconPaylas.openPending(); } }) : null,
       isDesk() && F().shamcash && F().shamcash.put ? drop : null
     ]);
     var meBox = el('textarea', { dir: 'auto' });
@@ -1446,7 +1521,8 @@
     bd.appendChild(box);
     bd.addEventListener('mousedown', function (e) { if (e.target === bd) close(); });
     document.body.appendChild(bd);
-    current = { add: add, close: close };
+    current = { add: add, close: close, onClose: opts.onClose };
+    Object.values(inboxReview).forEach(add);
     (opts.items || []).forEach(add);
     return current;
   }
@@ -1456,20 +1532,20 @@
     var file = src.file || {}, st = el('div', { class: 'scd-st', text: t('reading') }), pv = el('div', { class: 'scd-pv', title: t('openOriginal') });
     var body = el('div'), c = el('div', { class: 'scd-card' }, [pv, el('div', {}, [el('div', { class: 'muted', text: file.originalName || '' }), st, body])]);
     pv.addEventListener('click', function () { if (file.relPath && F().files && F().files.open) F().files.open(file.relPath); });
-    var bytesP = src.bytes ? Promise.resolve(src.bytes) : bytesOf(file);
+    var bytesP = src.loadBytes ? Promise.resolve().then(src.loadBytes) : src.bytes ? Promise.resolve(src.bytes) : bytesOf(file);
     Promise.all([bytesP, accounts(), categories(), getMe()]).then(function (r) {
       var u8 = r[0], accs = r[1], cats = r[2], me = r[3];
-      return (src.result ? Promise.resolve(src.result) : read(u8, file.mime, file.originalName, file.side)).then(function (res) {
+      return (src.result ? Promise.resolve(src.result) : src.readResult ? src.readResult(u8, file.mime, file.originalName) : read(u8, file.mime, file.originalName, file.side, null, src.shared ? { localOnly: true } : undefined)).then(function (res) {
         var appendPreview = function (cv) { if (cv && pv.isConnected) pv.appendChild(el('img', { src: cv.toDataURL('image/jpeg', 0.85), alt: '' })); };
         if (res.preview) appendPreview(res.preview);
         else if (res.offFirst && mimeOf(file.originalName, file.mime) === 'application/pdf') {
           toCanvas(u8, 'application/pdf').then(function (cv) { appendPreview(cv.canvas); }).catch(function () {});
         }
-        return dupOf(res.doc.ref).then(function (dup) { return form(res, accs, cats, me, dup); });
+        return dupOf(res.doc.ref).then(function (dup) { return form(res, accs, cats, me, dup, u8); });
       });
     }).catch(function (e) { st.className = 'scd-st err'; st.textContent = t('fileErr') + (e && e.message ? ' (' + e.message + ')' : ''); });
 
-    function form(res, accs, cats, me, dup) {
+    function form(res, accs, cats, me, dup, u8) {
       var d = res.doc;
       var SRC = { side: ['ok', 'readSide'], both: res.diffs.length ? ['warn', 'readDiff'] : ['ok', 'readBoth'], ai: ['ok', 'readAi'], offline: ['warn', 'readOff'], none: ['err', 'readNone'] }[res.source];
       st.className = 'scd-st ' + SRC[0]; st.textContent = t(SRC[1]) + (res.source === 'offline' && res.aiError && res.aiError !== 'fail' ? ' · ' + t('readNoAi') : '');
@@ -1491,7 +1567,7 @@
       var setDir = function (v) { dir = v; bIn.className = v === 'in' ? 'on' : ''; bOut.className = v === 'out' ? 'on' : ''; catSel.value = catFor(v); };
       bIn.onclick = function () { setDir('in'); }; bOut.onclick = function () { setDir('out'); };
       function updDir() {
-        var v = directionOf(me, d);
+        var v = directionOf(me, d) || (src.shared ? kindDir(d.kind) : '');
         dirInfo.innerHTML = '';
         if (v) { setDir(v); dirInfo.textContent = t(v === 'out' ? 'meSender' : 'meRecipient'); return; }
         dirInfo.appendChild(el('div', { class: 'scd-ask' }, [el('b', { text: t('meUnknown') }),
@@ -1504,6 +1580,9 @@
       var catFor = function (v) { return catMemo[v] || 'other'; };
       cats.forEach(function (cc) { catSel.appendChild(el('option', { value: cc.key, text: catLabel(cc) })); });
       var accWarn = el('div', { class: 'scd-hint' });
+      var toCash = el('input', { type: 'checkbox' });
+      toCash.checked = false;
+      toCash.addEventListener('change', chkAcc);
       function updAcc() {
         var cur = curOf(d.currency) || d.currency;
         accSel.innerHTML = '';
@@ -1513,11 +1592,12 @@
       }
       function chkAcc() {
         var a = accs.filter(function (x) { return String(x.id) === accSel.value; })[0], cur = curOf(d.currency) || d.currency;
-        accWarn.textContent = !accs.some(function (x) { return x.currency_code === cur && !x.hidden; }) && cur ? t('noAccount', { c: cur }) : a && cur && a.currency_code !== cur ? t('curMismatch', { a: cur, b: a.currency_code }) : '';
+        accSel.disabled = !toCash.checked;
+        accWarn.textContent = !toCash.checked ? '' : !accs.some(function (x) { return x.currency_code === cur && !x.hidden; }) && cur ? t('noAccount', { c: cur }) : a && cur && a.currency_code !== cur ? t('curMismatch', { a: cur, b: a.currency_code }) : '';
       }
       accSel.addEventListener('change', chkAcc);
       var desc = el('input', { placeholder: t('descPh'), dir: 'auto' }), note = el('input', { placeholder: t('myNotePh'), dir: 'auto' });
-      var toCash = el('input', { type: 'checkbox' }); toCash.checked = true;
+      note.value = src.note || '';
       var g2 = el('div', { class: 'scd-g' }, [
         el('label', {}, [el('span', { text: t('dir') }), seg]), el('label', {}, [el('span', { text: t('account') }), accSel]),
         el('div', { class: 'wide' }, [dirInfo, accWarn]),
@@ -1526,7 +1606,7 @@
         el('label', { class: 'wide check' }, [el('span', {}, [toCash, ' ', t('addToCash')])])
       ]);
       var saveBtn = el('button', { type: 'button', class: 'btn primary', text: t('save') });
-      var skipBtn = el('button', { type: 'button', class: 'btn', text: t('skip'), onclick: function () { c.remove(); } });
+      var skipBtn = el('button', { type: 'button', class: 'btn', text: t('skip'), onclick: function () { c.remove(); if (src.onDismiss) src.onDismiss(); } });
       var act = el('div', { class: 'scd-act' }, [skipBtn, saveBtn]);
       body.appendChild(el('div', { class: 'scd-h', text: t('docInfo') })); body.appendChild(el('div', { class: 'scd-hint', text: t('docHint') })); body.appendChild(g1);
       body.appendChild(el('div', { class: 'scd-h', text: t('record') })); body.appendChild(g2); body.appendChild(act);
@@ -1548,21 +1628,32 @@
       saveBtn.onclick = function () {
         if (!dir) { toast(t('needDir')); return; }
         if (!amountNum(d.amount) || !clean(d.ref)) { toast(t('needAmount')); return; }
-        if (!accSel.value) { toast(t('noAccount', { c: d.currency || '' })); return; }
+        if (!validDate(dateFix(latinDigits(d.date))) || !curOf(d.currency)) { toast(t('date') + ' / ' + t('currency')); return; }
+        if (toCash.checked) {
+          var target = accs.find(function (a) { return String(a.id) === accSel.value; });
+          if (!target || target.currency_code !== curOf(d.currency)) { toast(t('noAccount', { c: d.currency || '' })); return; }
+        }
+        d.currency = curOf(d.currency) || d.currency;
+        d.date = dateFix(latinDigits(d.date)) || d.date;
         saveBtn.disabled = true;
-        saveItem({ doc: d, direction: dir, account_id: accSel.value, category: catSel.value, description: desc.value, note: note.value, add_to_cash: toCash.checked, file: file, source: res.source, model: d._model, inbox: src.inbox })
-          .then(function (r) { finish(r, false); }, function (e) { saveBtn.disabled = false; toast(t('fileErr') + ' (' + (e && (e.code || e.message)) + ')'); });
+        var saveFile = !file.relPath && src.shared
+          ? Promise.resolve().then(function () { return F().files.saveReceipt(u8, file.originalName); }).then(unwrap).then(function (saved) { Object.assign(file, saved); })
+          : Promise.resolve();
+        saveFile.then(function () { return saveItem({ doc: d, direction: dir, account_id: toCash.checked ? accSel.value : null, category: catSel.value, description: desc.value, note: note.value, add_to_cash: toCash.checked, file: file, source: res.source, model: d._model, inbox: src.inbox }); })
+          .then(function (r) { if (src.onSaved) src.onSaved(Object.assign({ ref: d.ref, currency: d.currency, amount: d.amount, direction: dir }, r)); finish(r, false); }, function (e) { saveBtn.disabled = false; toast(t('fileErr') + ' (' + (e && (e.code || e.message)) + ')'); });
       };
-      if (dup) { saveBtn.remove(); if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); }
+      if (dup && src.onSaved) { saveBtn.textContent = t('close'); saveBtn.onclick = function () { if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); src.onSaved({ duplicate: true, id: dup, ref: d.ref }); finish({ duplicate: true }, false); }; }
+      else if (dup) { saveBtn.remove(); if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); }
     }
     return c;
   }
 
   // ---------- masaüstü dekont kutusu: kendiliğinden işleme ----------
-  var busy = false, seen = {};
+  var busy = false, seen = Object.create(null), inboxReview = Object.create(null);
   function auto(item, res) {
     // Kendiliğinden kayıt: doğrulanmış (.json) ya da iki okuma birebir aynı + yön belli + kasa belli + kopya değil
-    if (!(res.source === 'side' || (res.source === 'both' && !res.diffs.length))) return Promise.resolve(null);
+    var sidecar = item.file.side;
+    if (res.source !== 'side' || !sidecar) return Promise.resolve(null);
     var d = res.doc;
     if (!amountNum(d.amount) || !d.ref || !validDate(d.date)) return Promise.resolve(null);
     return Promise.all([getMe(), accounts(), dupOf(d.ref)]).then(function (r) {
@@ -1575,10 +1666,10 @@
       var dir = (item.file.side && /^(in|out)$/.test(item.file.side.direction)) ? item.file.side.direction : directionOf(me, d);
       if (!dir) return null;
       return pickAccount(accs, d.currency).then(function (acc) {
-        if (!acc) return null;
+        if (!acc && sidecar.add_to_cash !== false) return null;
         return setting('shamcash_cat_' + dir).then(function (cat) {
           var side = item.file.side || {};
-          return saveItem({ doc: d, direction: dir, account_id: acc, category: side.category || cat || 'other', description: side.description || '', note: side.note || '', file: item.file, source: res.source, model: d._model, inbox: item.inbox });
+          return saveItem({ doc: d, direction: dir, account_id: side.add_to_cash === false ? null : acc, add_to_cash: side.add_to_cash !== false, category: side.category || cat || 'other', description: side.description || '', note: side.note || '', file: item.file, source: res.source, model: d._model, inbox: item.inbox });
         });
       });
     });
@@ -1596,12 +1687,16 @@
           return Promise.resolve(sc.peek(f.name)).then(unwrap).then(function (pk) {
             var file = { originalName: pk.originalName, mime: pk.mime, side: pk.side };
             return Promise.resolve(pk.bytes instanceof Uint8Array ? pk.bytes : new Uint8Array(pk.bytes)).then(function (u8) {
-              return read(u8, file.mime, file.originalName, file.side).then(function (res) {
-                var item = { file: file, bytes: u8, inbox: f.name, result: res };
-                return auto(item, res).then(function (r) { if (r && !r.duplicate) { saved++; } else if (!r) wait.push(item); }, function () { wait.push(item); });
+              return read(u8, file.mime, file.originalName, file.side, null, { localOnly: true }).then(function (res) {
+                var item = { file: file, bytes: u8, inbox: f.name, result: res, shared: true,
+                  onSaved: function () { delete inboxReview[f.name]; },
+                  onDismiss: function () { delete inboxReview[f.name]; delete seen[f.name]; }
+                };
+                var queueReview = function () { inboxReview[f.name] = item; wait.push(item); };
+                return auto(item, res).then(function (r) { if (r && !r.duplicate) saved++; else if (!r) queueReview(); }, queueReview);
               });
             });
-          }).catch(function () {});
+          }).catch(function () { delete seen[f.name]; });
         });
       });
       return seq.then(function () {

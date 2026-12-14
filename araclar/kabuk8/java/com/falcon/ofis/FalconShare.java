@@ -7,6 +7,9 @@ import android.webkit.WebView;
 
 import java.io.File;
 import java.io.RandomAccessFile;
+import java.util.HashSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** v1.83 kabuk 6: JS adı window.FalconShare — paylaşılan dosyaları sayfaya verir.
  *  v1.89 kabuk 7: busy(on, metin) — dekont işlenirken ön plan servisi (FalconWork); program aşağı alınsa / kapatılsa da süreç yaşar. */
@@ -32,6 +35,50 @@ public class FalconShare {
         String v = FalconNative.prefs(activity).getString("shared", "[]");
         FalconNative.prefs(activity).edit().putString("shared", "[]").apply();
         return v;
+    }
+
+    @JavascriptInterface
+    public String peek() {
+        return FalconNative.prefs(activity).getString("shared", "[]");
+    }
+
+    @JavascriptInterface
+    public void ack(String persisted) {
+        synchronized (FalconShare.class) {
+            try {
+                JSONArray acknowledged = new JSONArray(persisted);
+                HashSet<String> keys = new HashSet<>();
+                for (int i = 0; i < acknowledged.length(); i++) keys.add(acknowledged.getJSONObject(i).toString());
+                JSONArray current = new JSONArray(peek());
+                JSONArray remaining = new JSONArray();
+                for (int i = 0; i < current.length(); i++) {
+                    JSONObject item = current.getJSONObject(i);
+                    if (!keys.contains(item.toString())) remaining.put(item);
+                }
+                FalconNative.prefs(activity).edit().putString("shared", remaining.toString()).apply();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    @JavascriptInterface
+    public String recover() {
+        JSONArray recovered = new JSONArray();
+        File[] files = new File(activity.getFilesDir(), "paylasilan").listFiles();
+        if (files == null) return recovered.toString();
+        for (File file : files) {
+            String[] parts = file.getName().split("_", 3);
+            if (parts.length != 3 || !file.isFile() || System.currentTimeMillis() - file.lastModified() < 5000 ||
+                file.length() <= 0 || file.length() > 25L * 1024 * 1024) continue;
+            try {
+                JSONObject item = new JSONObject();
+                item.put("at", Long.parseLong(parts[0]));
+                item.put("name", parts[2]);
+                item.put("size", file.length());
+                item.put("path", file.getAbsolutePath());
+                recovered.put(item);
+            } catch (Exception ignored) {}
+        }
+        return recovered.toString();
     }
 
     /** Alınmamış paylaşım var mı (yoklama için ucuz) */

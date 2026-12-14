@@ -323,9 +323,19 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const direction = p.direction === 'in' ? 'in' : p.direction === 'out' ? 'out' : null;
     if (!direction) throw new AppError('ERR_REQUIRED');
     const keep = scKeep(doc);
+    let accountId = p.account_id;
+    if (p.add_to_cash === false && keep.currency) {
+      const currency = keep.currency.toUpperCase();
+      if (!db.get('SELECT code FROM currencies WHERE code = ?', [currency])) throw new AppError('ERR_INVALID_CURRENCY');
+      if (accountId && accountCurrency(accountId) !== currency) accountId = null;
+      if (!accountId) {
+        const account = db.get('SELECT id FROM cash_accounts WHERE currency_code = ? ORDER BY COALESCE(hidden, 0), id LIMIT 1', [currency]);
+        accountId = account?.id ?? db.run('INSERT INTO cash_accounts (name, currency_code, hidden) VALUES (?, ?, 1)', [`Sham Cash • ${currency}`, currency]).lastInsertRowid;
+      }
+    }
     const dnote = scNoteOf(keep);
     const r = saveCashTxCore({
-      account_id: p.account_id, direction, amount: p.amount, date: p.date, category: p.category || 'other',
+      account_id: accountId, direction, amount: p.amount, date: p.date, category: p.category || 'other',
       person: p.person, people: p.people, description: optText(p.description) || dnote || null, add_to_cash: p.add_to_cash !== false,
       newReceipts: p.receipt ? [p.receipt] : [],
     });
