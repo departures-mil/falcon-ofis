@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.19': {
+      tr: "Güncellemeden sonraki ilk açılışta “deneme” mesajı bir kez gösterilir.",
+      en: "The first launch after the update shows “deneme” once.",
+      ar: "تظهر رسالة «deneme» مرة واحدة عند التشغيل الأول بعد التحديث."
+    },
     '1.90.17': {
       tr: "Falcon Ofis güncellemesinden sonra ilk açılışta ekranın ortasında bir kez 'merhaba' göster.",
       en: "Show 'merhaba' once in the center of the screen on the first launch after the Falcon Ofis update.",

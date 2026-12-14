@@ -1,5 +1,5 @@
 {
-  "tr": "Falcon Ofis güncellemesinden sonra ilk açılışta ekranın ortasında bir kez 'merhaba' göster.",
-  "en": "Show 'merhaba' once in the center of the screen on the first launch after the Falcon Ofis update.",
-  "ar": "أظهر 'merhaba' مرة واحدة في منتصف الشاشة عند التشغيل الأول بعد تحديث Falcon Ofis."
+  "tr": "Güncellemeden sonraki ilk açılışta “deneme” mesajı bir kez gösterilir.",
+  "en": "The first launch after the update shows “deneme” once.",
+  "ar": "تظهر رسالة «deneme» مرة واحدة عند التشغيل الأول بعد التحديث."
 }
