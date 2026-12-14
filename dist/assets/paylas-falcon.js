@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.21';
+  var VERSION = '1.90.22';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
@@ -74,31 +74,30 @@
     var reader = window.FalconShamDekont;
     if (!reader) { toast(t('noreader')); return; }
     var items = qGet().filter(function (it) { return !shown.has(it.path); });
-    var reading = Promise.resolve();
-    reader.open({ onClose: function () { shown.clear(); } });
-    items.forEach(function (it) {
+
+    var review = items.map(function (it) {
       shown.add(it.path);
-      readProgress(1);
-      reader.open({ items: [{
+      return {
         file: { originalName: it.name || 'dekont', mime: it.mime },
-        loadBytes: function () { return bytesOf(it).catch(function (error) { readProgress(-1); throw error; }); },
+        loadBytes: function () { return bytesOf(it); },
         readResult: function (u8, mime, name) {
-          var task = reading.then(function () { return reader.read(u8, mime, name, null, null, { localOnly: true }); });
-          task = task.finally(function () { readProgress(-1); });
-          reading = task.catch(function () {});
-          return task;
+          readProgress(1);
+          return Promise.resolve().then(function () {
+            return reader.read(u8, mime, name, null, null, { localOnly: true });
+          }).finally(function () { readProgress(-1); });
         },
         shared: true,
         note: noteOf(it.text),
         onDismiss: function () { shown.delete(it.path); },
         onSaved: function (r) {
-          S().remove(it.path);
           qDrop(it);
+          S().remove(it.path);
           shown.delete(it.path);
           addLog({ at: Date.now(), n: it.name, tx: r.id, dup: r.duplicate, ref: r.ref, amt: r.amount, cur: r.currency, dir: r.direction });
         }
-      }] });
+      };
     });
+    reader.open({ items: review, onClose: function () { shown.clear(); } });
   }
 
   function run() {

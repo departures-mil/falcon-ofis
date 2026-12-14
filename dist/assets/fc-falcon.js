@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.22': {
+      tr: "Birden çok Sham Cash PDF’yi birlikte paylaşın. Falcon Ofis dekontları sırayla okur ve her kayıt için onayınızı ister. Kasaya ekleme varsayılan olarak kapalıdır.",
+      en: "Share several Sham Cash PDFs together. Falcon Ofis reads them in order and asks you to review each receipt. Cash posting is off by default.",
+      ar: "شارك عدة ملفات PDF لإيصالات شام كاش معاً. يقرأها Falcon Ofis بالترتيب ويطلب تأكيد كل إيصال. الترحيل إلى الصندوق غير مفعّل افتراضياً."
+    },
     '1.90.21': {
       tr: "Paylaşılan Sham Cash dekontları onaya açılır. Kasaya ekleme kapalı gelir. Windows ve Android’de işlem gününe ait doğrulanmış Suriye piyasa kurları kur ajandasında saklanabilir.",
       en: "Review shared Sham Cash receipts before saving. Cash posting is off by default. Save verified Syrian market rates by transaction date in the Windows and Android rate calendar.",

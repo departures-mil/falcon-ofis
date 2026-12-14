@@ -41,7 +41,7 @@ for perm in ('android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGR
 svc = '        <service android:exported="false" android:foregroundServiceType="dataSync" android:name="com.falcon.ofis.FalconWork"/>\n'
 if 'FalconWork' not in s:
     s = s.replace('    </application>', svc + '    </application>', 1)
-assert 'ShareActivity' in s and 'FalconWork' in s and 'FOREGROUND_SERVICE_DATA_SYNC' in s and 'MANAGE_EXTERNAL_STORAGE' in s
+assert 'ShareActivity' in s and 'android.intent.action.SEND_MULTIPLE' in s and 'FalconWork' in s and 'FOREGROUND_SERVICE_DATA_SYNC' in s and 'MANAGE_EXTERNAL_STORAGE' in s
 open(p, 'w', encoding='utf8').write(s)
 y = d + '/apktool.yml'; t = open(y, encoding='utf8').read()
 t = re.sub(r"versionCode: '?\d+'?", "versionCode: %s" % vc, t)

@@ -1027,6 +1027,52 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
   assert.ok(read('dist/assets/shamcash-falcon.js').includes('toCash.checked = false;'));
 });
 
+test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', async () => {
+  const vm = require('node:vm');
+  const files = Array.from({ length: 5 }, (_, i) => ({ path: '/share/' + i, at: 1, mime: 'application/pdf', name: i + '.pdf', size: 1 }));
+  const logs = new Map(), removed = [], jobs = [], progress = [], started = [];
+  let acknowledged = false, batch;
+  function element() { return { style: {}, appendChild() {}, setAttribute() {}, remove() {} }; }
+  const document = { readyState: 'loading', documentElement: { lang: 'tr' }, body: element(), createElement: element, addEventListener() {} };
+  const window = { falcon: { platform: 'android' }, FalconNative: {}, FalconShare: {
+    pending: () => !acknowledged, peek: () => JSON.stringify(files), ack() { acknowledged = true; },
+    read: (path) => Buffer.from(path.slice(-1)).toString('base64'), remove: (path) => removed.push(path)
+  } };
+  const ctx = vm.createContext({ window, document, console, atob, setTimeout: (callback, delay) => { if (!delay) queueMicrotask(callback); }, localStorage: {
+    getItem: (key) => logs.get(key), setItem: (key, value) => logs.set(key, value)
+  } });
+  vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
+  const review = window.FalconShamDekont.createReviewQueue((item, complete) => {
+    started.push(item.file.originalName);
+    jobs.push({
+      save(r) { item.onSaved(r); complete(r.duplicate ? 'duplicate' : 'saved'); },
+      defer() { item.onDismiss(); complete('later'); }
+    });
+  }, (counts, active) => progress.push({ ...counts, active }));
+  window.FalconShamDekont.open = (opts) => { batch = opts.items; review(batch); };
+  vm.runInContext(read('dist/assets/paylas-falcon.js'), ctx);
+  window.FalconPaylas.run();
+  assert.strictEqual(batch.length, 5);
+  assert.strictEqual(acknowledged, true);
+  assert.deepStrictEqual(started, ['0.pdf']);
+  assert.strictEqual(JSON.parse(logs.get('paylas_queue')).length, 5);
+  window.FalconShamDekont.read = async (bytes, mime, name, side, step, options) => {
+    assert.strictEqual(options.localOnly, true);
+    assert.strictEqual(String.fromCharCode(bytes[0]) + '.pdf', name);
+    return { doc: {} };
+  };
+  await batch[0].readResult(await batch[0].loadBytes(), 'application/pdf', '0.pdf');
+  jobs[0].save({ id: 1 });
+  jobs[1].defer();
+  jobs[2].save({ id: 2, duplicate: true });
+  jobs[3].save({ id: 3 });
+  jobs[4].save({ id: 4 });
+  assert.deepStrictEqual(started, files.map((item) => item.name));
+  assert.deepStrictEqual(removed, ['/share/0', '/share/2', '/share/3', '/share/4']);
+  assert.deepStrictEqual(JSON.parse(logs.get('paylas_queue')).map((item) => item.path), ['/share/1']);
+  assert.deepStrictEqual(progress.at(-1), { total: 5, saved: 3, duplicate: 1, later: 1, active: false });
+});
+
 test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Tesseract.js telefona kopyalanır, tutar yoksa geç okuma beklenir', () => {
   const sc = read('dist/assets/shamcash-falcon.js');
   assert.ok(/function ocrAvailable\(\) \{ return isDesk\(\) \? [^:]+: typeof Worker !== 'undefined'/.test(sc), 'telefonda bölge OCR');

@@ -15,6 +15,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
 /**
  * v1.83 kabuk 6/7: başka uygulamadan (Telegram, WhatsApp, Dosyalar, Gmail…) «Paylaş → Falcon Ofis».
@@ -29,7 +30,7 @@ public class ShareActivity extends Activity {
         super.onCreate(b);
         try {
             Intent in = getIntent();
-            ArrayList<Uri> uris = new ArrayList<Uri>();
+            LinkedHashSet<Uri> uris = new LinkedHashSet<>();
             String text = "";
             if (in != null) {
                 String act = in.getAction();
@@ -38,9 +39,9 @@ public class ShareActivity extends Activity {
                     if (u != null) uris.add(u);
                 } else if (Intent.ACTION_SEND_MULTIPLE.equals(act)) {
                     ArrayList<Uri> l = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-                    if (l != null) uris.addAll(l);
+                    if (l != null) for (Uri u : l) if (u != null) uris.add(u);
                 }
-                if (uris.isEmpty() && in.getClipData() != null) {
+                if (in.getClipData() != null) {
                     for (int i = 0; i < in.getClipData().getItemCount(); i++) {
                         Uri u = in.getClipData().getItemAt(i).getUri();
                         if (u != null) uris.add(u);
@@ -57,8 +58,11 @@ public class ShareActivity extends Activity {
             int n = 0;
             for (Uri u : uris) {
                 String name = nameOf(cr, u);
-                String mime = cr.getType(u);
-                if (mime == null) mime = "";
+                String mime = "";
+                try {
+                    String type = cr.getType(u);
+                    if (type != null) mime = type;
+                } catch (Exception ignored) {}
                 File f = new File(dir, now + "_" + (n++) + "_" + safe(name));
                 File staged = File.createTempFile("share-", ".part", dir);
                 long size = copy(cr, u, staged);
