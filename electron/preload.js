@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('falcon', {
     get: (key) => ipcRenderer.invoke('settings:get', key),
     set: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   },
-  rates: { fetchOnline: () => ipcRenderer.invoke('rates:fetchOnline'), fetchCrypto: () => ipcRenderer.invoke('rates:fetchCrypto') },
+  rates: { fetchOnline: (date) => ipcRenderer.invoke('rates:fetchOnline', date), fetchCrypto: () => ipcRenderer.invoke('rates:fetchCrypto') },
   wallets: { check: () => ipcRenderer.invoke('wallets:check') },
   files: {
     import: (kind, multiple = false) => ipcRenderer.invoke('files:import', kind, multiple),

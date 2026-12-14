@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.20': {
+      tr: "Fatura kesim tarihi ve kur tarihi ayrı seçilir. Seçilen güne ait kurla tutarlar hesaplanır ve kur faturada saklanır. Sham Cash dekontundan okunan kur tarihi onayınıza sunulur.",
+      en: "Choose the issue and exchange-rate dates separately. Calculations use the selected day’s rates, saved with the invoice. Dates read from Sham Cash receipts are suggested for confirmation.",
+      ar: "اختر تاريخ الإصدار وتاريخ سعر الصرف بشكل منفصل. تُحسب المبالغ بسعر اليوم المحدد ويُحفظ مع الفاتورة. يُعرض التاريخ المقروء من إيصال شام كاش لتأكيده."
+    },
     '1.90.19': {
       tr: "Güncellemeden sonraki ilk açılışta “deneme” mesajı bir kez gösterilir.",
       en: "The first launch after the update shows “deneme” once.",

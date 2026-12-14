@@ -341,6 +341,24 @@ test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlene
   assert.equal(db.get('SELECT meta FROM invoices WHERE id=?', [id]).meta, null);
 });
 
+
+test('Fatura kuru arşivde tam tarihle eşleşir; güncel kura ve farklı güne düşmez', async () => {
+  const { fetchOnlineRates, parseArchiveRates } = require('../electron/rates');
+  const date = '2026-12-12';
+  const page = '<link rel="canonical" href="https://sp-today.com/en/archive/' + date + '"/><table>' +
+    '<tr><th><a href="/en/currency/us-dollar">USD</a></th><td>155.75 <span>15,575 old</span></td><td>156.25 <span>15,625 old</span></td></tr>' +
+    '<tr><th><a href="/en/currency/turkish-lira">TRY</a></th><td>3.05 <span>305 old</span></td><td>3.08 <span>308 old</span></td></tr></table>';
+  assert.equal(parseArchiveRates(page, '2026-12-11'), null);
+  const links = [];
+  const result = await fetchOnlineRates(async (u) => { links.push(u); return { ok: true, text: async () => page }; }, { date, prevSyp: 14000 });
+  assert.equal(result.date, date);
+  assert.equal(result.rates.SYP.sell, 15625);
+  assert.equal(result.rates.TRY.sell, 51.2295082);
+  assert.deepEqual(links, ['https://sp-today.com/en/archive/2026-12-12']);
+  await assert.rejects(fetchOnlineRates(async () => ({ ok: false, status: 404 }), { date: '2026-12-11' }), /ERR_RATES_OFFLINE/);
+  await assert.rejects(fetchOnlineRates(async () => { throw Error('unexpected network request'); }, { date: '2026-02-30' }), /ERR_RATES_DATE/);
+});
+
 test('İki adımlı fatura dönüşümü ara fiyatı, ilk fiyatı ve kurları kayıtta korur', async () => {
   const code = read('dist/assets/fatura-falcon.js');
   const convert = require('node:vm').runInNewContext(code.slice(code.indexOf('  function invoiceFxValue('), code.indexOf('  function q(sql,')) +
@@ -964,6 +982,8 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
 
     const assets = path.join(w, 'assets');
     const bundle = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^index-.*\.js$/.test(f))), 'utf8');
+    assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
+    assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');
     const readFunction = (name) => { const i = bundle.indexOf('  function ' + name + '('); return bundle.slice(i, bundle.indexOf('\n  }', i) + 4); };
     const phoneMeta = require('node:vm').runInNewContext([readFunction('extraJson'), readFunction('metaJson'), 'metaJson'].join('\n'), { optText: (x) => x.trim() || null });
     const footer = JSON.stringify([{ title: 'Teslimat', text: 'Maddenin açıklaması.\n'.repeat(250) }]);

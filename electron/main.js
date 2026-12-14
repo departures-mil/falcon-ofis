@@ -827,14 +827,15 @@ function registerIpc() {
     return r;
   });
 
-  handle('rates:fetchOnline', wrap(async () => {
+  handle('rates:fetchOnline', wrap(async (_e, date) => {
     // v1.11: Suriye piyasası sayfası; tarayıcı kimliğiyle istenir. Eski lira kullanılıyorsa değerler x100 yazılır.
     const browserUa = app.userAgentFallback.replace(/\s(Electron|falcon-ofis|Falcon Ofis)\/\S+/gi, '');
     const prevSyp = database.get("SELECT rate FROM exchange_rates WHERE currency_code = 'SYP' ORDER BY id DESC LIMIT 1")?.rate;
     const { rates, source } = await fetchOnlineRates(
       (url, opts) => net.fetch(url, { ...opts, headers: { ...(opts?.headers || {}), 'User-Agent': browserUa } }),
-      { prevSyp },
+      { prevSyp, date },
     );
+    if (date != null) return { rates, source, date };
     services.call('saveRates', { rates, source: 'online' });
     database.run("INSERT INTO settings (key, value) VALUES ('rate_last_online', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [
       `${new Date().toISOString()}|${source}`,

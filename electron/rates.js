@@ -92,28 +92,63 @@ const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
 
 // Piyasa fiyatlarından programın kurları: 1 USD = ? SYP ve 1 USD = ? TL.
 // prevSyp: kayıtlı son SYP kuru; eski lira (ör. 14.000) kullanılıyorsa değerler x100 yazılır.
-function toAppRates(market, prevSyp) {
+function toAppRates(market, prevSyp, tryDigits = 2) {
   const k = prevSyp && prevSyp > 2000 ? 100 : 1;
   return {
     SYP: { buy: round(market.usd.buy * k, 2), sell: round(market.usd.sell * k, 2) },
     // Çapraz kur: alış = USD alış / TL satış, satış = USD satış / TL alış (alış hiçbir zaman satıştan büyük olmaz)
-    TRY: { buy: round(market.usd.buy / market.try.sell, 2), sell: round(market.usd.sell / market.try.buy, 2) },
+    TRY: { buy: round(market.usd.buy / market.try.sell, tryDigits), sell: round(market.usd.sell / market.try.buy, tryDigits) },
   };
 }
 
+
+function exchangeDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  const d = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(+d) && d.toISOString().slice(0, 10) === value ? value : '';
+}
+
+function parseArchiveRates(html, date) {
+  const page = [...html.matchAll(/<link\b[^>]*>/gi)].find(([tag]) => /\brel=["']canonical["']/i.test(tag));
+  const canonical = page?.[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+  if (!exchangeDate(date) || !canonical || !['https://sp-today.com', 'https://www.sp-today.com', 'https://sp.today'].some(host => canonical === host + '/en/archive/' + date)) return null;
+  function currency(slug) {
+    for (const [row] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)) {
+      if (!row.includes('/en/currency/' + slug + '"')) continue;
+      const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].slice(0, 2);
+      if (cells.length !== 2) continue;
+      const money = cells.map(([, cell]) => {
+        const value = decode(cell.replace(/<[^>]*>/g, ' ')).trim();
+        const match = /^([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+old\b/i.exec(value);
+        if (!match) return null;
+        const main = Number(match[1].replace(/,/g, '')), old = Number(match[2].replace(/,/g, ''));
+        return main > 0 && Math.abs(old - main * 100) <= 1 ? main : null;
+      });
+      if (money.every(v => Number.isFinite(v) && v > 0) && money[1] >= money[0]) return { buy: money[0], sell: money[1] };
+    }
+    return null;
+  }
+  const usd = currency(SLUGS.USD), lyra = currency(SLUGS.TRY);
+  return usd && lyra ? { usd, try: lyra } : null;
+}
+
 // fetchFn(url, opts) -> { ok, status, text() }
-async function fetchOnlineRates(fetchFn, { prevSyp } = {}) {
+async function fetchOnlineRates(fetchFn, { prevSyp, date } = {}) {
+  if (date != null && !exchangeDate(date)) throw new Error('ERR_RATES_DATE');
   const errors = [];
   for (const src of SOURCES) {
     try {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller && setTimeout(() => controller.abort(), 15000);
-      const res = await fetchFn(src.url, { signal: controller?.signal, headers: { Accept: 'text/html', 'Accept-Language': 'en' } });
-      if (timer) clearTimeout(timer);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const market = parseMarket(await res.text());
-      if (!market) throw new Error('invalid data');
-      return { rates: toAppRates(market, prevSyp), market, source: src.name };
+      const timer = controller && setTimeout(() => controller.abort(), 9000);
+      const url = date ? src.url.replace(/\/currencies$/, '/archive/' + date) : src.url;
+      try {
+        const res = await fetchFn(url, { signal: controller?.signal, headers: { Accept: 'text/html', 'Accept-Language': 'en' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        const market = date ? parseArchiveRates(html, date) : parseMarket(html);
+        if (!market) throw new Error('invalid data');
+        return { rates: toAppRates(market, prevSyp, date ? 8 : 2), market, source: src.name, date };
+      } finally { if (timer) clearTimeout(timer); }
     } catch (err) {
       errors.push(`${src.name}: ${err.message}`);
     }
@@ -191,4 +226,4 @@ async function fetchCryptoPrices(fetchFn) {
 
 const CRYPTO_HOSTS = CRYPTO_SOURCES.map((s) => new URL(s.url).hostname);
 
-module.exports = { fetchOnlineRates, parseMarket, toAppRates, SOURCES, fetchCryptoPrices, CRYPTO, CRYPTO_SOURCES, CRYPTO_HOSTS };
+module.exports = { fetchOnlineRates, parseArchiveRates, exchangeDate, parseMarket, toAppRates, SOURCES, fetchCryptoPrices, CRYPTO, CRYPTO_SOURCES, CRYPTO_HOSTS };

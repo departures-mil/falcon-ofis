@@ -32,6 +32,7 @@
       items: 'Ürün / hizmet kalemleri', itemName: 'Ürün / hizmet', signField: 'İmza', signOn: 'İmza ekle', signOff: 'İmzasız', signFieldHint: 'Yalnız bu fatura için. İmzasızda imza alanı boş kalır (elle imzalanabilir).', itemNameHint: 'Shift+Enter: alt satır · Enter: miktara geç', itemPick: 'Kayıtlı ürünler', qty: 'Miktar', unit: 'Birim', price: 'Birim fiyat', line: 'Tutar',
       discTitle: "İndirim ekle", discRate: "İndirim oranı (%)", discFixed: "Sabit indirim ({c})", discClear: "İndirimi kaldır", discNone: "Henüz indirim yok", discApplied: "Uygulanan indirim {a}", discBadRate: "0 ile 100 arasında bir oran girin.", discBadFixed: "Sıfır veya daha büyük bir tutar girin.", discHint: "Yüzde ve sabit tutardan biri uygulanır. İndirim KDV hesaplanmadan önce ara toplamdan düşülür.", fxChain: "İki aşamalı toplu dönüşüm", fxChainHint: "Dönüşüme başlamak için faturanın para birimi ilk adımla aynı olmalı.", fxChainDone: "Tüm kalemler çevrildi · {route}",
       footTitle: "Alt bilgi", footHeading: "Bölüm başlığı", footText: "Metin", footExample: "Örn. Notlar ve Fiyatlandırma Koşulları", footPlaceholder: "Notları veya koşulları yazın. Liste için her maddenin başına tire koyun.", footAdd: "Bölüm ekle", footRemove: "Bölümü kaldır", footRead: "Belgeden alt bilgi al", footCheck: "Okunan alt bilgiyi faturaya ekle", footApply: "Alt bilgiyi ekle", footMissing: "Belgede aktarılabilecek alt bilgi bulunamadı.",
+      fxInvoiceDate: "Fatura kesim tarihi", fxDate: "Kur tarihi", fxUseInvoiceDate: "Fatura tarihinin kurunu kullan", fxDateMissing: "Bu gün için doğrulanmış kur bulunamadı. Başka gün seçin veya elle kur girin.", fxDateChoose: "Geçerli bir kur tarihi seçin.", fxSameDay: "Aynı güne ait yerel kayıt", fxArchive: "Günlük kapanış", fxRatesFor: "{d} kuru", fxDateSource: "Kur kaynağı", fxReceipt: "Sham Cash dekontundan tarih öner", fxReceiptUse: "{d} tarihini onayla", fxReceiptLooking: "Dekont tarihi okunuyor…", fxReceiptMissing: "Dekontta doğrulanabilecek bir işlem tarihi bulunamadı.", fxReceiptSuggested: "Sham Cash kur tarihi önerisi", fxOtherAmounts: "Seçilen günün kuruyla karşılıkları", fxRateSaved: "Faturaya kaydedilen kur", fxDateWaitSave: "Kur bilgisini almak için bekleyin veya tarih seçimini iptal edin.", fxDateCancel: "Kur tarihi seçimini iptal et",
       addItem: '+ Kalem ekle', removeItem: 'Kalemi sil', discount: 'İndirim', taxRate: 'Vergi oranı (%)', note: 'Not',
       subtotal: 'Ara toplam', tax: 'Vergi', grand: 'Genel toplam',
       cashTitle: 'Gelir kaydı', cashYes: 'Kasaya giriş yap', cashNo: 'Kasaya giriş yapma (tahsil edilmedi)',
@@ -68,6 +69,7 @@
       items: 'Products / services', itemName: 'Product / service', signField: 'Signature', signOn: 'Add signature', signOff: 'No signature', signFieldHint: 'For this invoice only. Without a signature the signature box is left blank (can be signed by hand).', itemNameHint: 'Shift+Enter: new line · Enter: go to quantity', itemPick: 'Saved products', qty: 'Qty', unit: 'Unit', price: 'Unit price', line: 'Amount',
       discTitle: "Add discount", discRate: "Discount rate (%)", discFixed: "Fixed discount ({c})", discClear: "Remove discount", discNone: "No discount yet", discApplied: "Discount applied {a}", discBadRate: "Enter a rate between 0 and 100.", discBadFixed: "Enter an amount of zero or more.", discHint: "Use either a percentage or a fixed amount. The discount is deducted from the subtotal before VAT.", fxChain: "Two-step conversion for all items", fxChainHint: "The invoice currency must match the first currency in the route.", fxChainDone: "All items converted · {route}",
       footTitle: "Invoice footer", footHeading: "Section title", footText: "Text", footExample: "E.g. Notes and pricing terms", footPlaceholder: "Enter notes or terms. Start each list item with a hyphen.", footAdd: "Add section", footRemove: "Remove section", footRead: "Get footer from document", footCheck: "Add the extracted footer to the invoice", footApply: "Add footer", footMissing: "No footer text could be read from the document.",
+      fxInvoiceDate: "Invoice issue date", fxDate: "Exchange-rate date", fxUseInvoiceDate: "Use the invoice date", fxDateMissing: "No verified rate for this date. Pick another date or enter the rates manually.", fxDateChoose: "Choose a valid exchange-rate date.", fxSameDay: "Same-day local record", fxArchive: "Daily close", fxRatesFor: "Rate for {d}", fxDateSource: "Rate source", fxReceipt: "Suggest date from Sham Cash receipt", fxReceiptUse: "Confirm {d}", fxReceiptLooking: "Reading the receipt date…", fxReceiptMissing: "A valid transaction date was not found on the receipt.", fxReceiptSuggested: "Sham Cash date suggestion", fxOtherAmounts: "Equivalent amounts at the selected rate", fxRateSaved: "Rate saved with the invoice", fxDateWaitSave: "Wait for the rate or cancel the date selection.", fxDateCancel: "Cancel rate-date selection",
       addItem: '+ Add line', removeItem: 'Remove line', discount: 'Discount', taxRate: 'Tax rate (%)', note: 'Note',
       subtotal: 'Subtotal', tax: 'Tax', grand: 'Grand total',
       cashTitle: 'Income record', cashYes: 'Post to cash box', cashNo: 'Do not post to cash (not collected)',
@@ -104,6 +106,7 @@
       items: 'المنتجات / الخدمات', itemName: 'المنتج / الخدمة', signField: 'التوقيع', signOn: 'إضافة التوقيع', signOff: 'بدون توقيع', signFieldHint: 'لهذه الفاتورة فقط. عند عدم إضافة التوقيع يبقى حقل التوقيع فارغاً (يمكن التوقيع يدوياً).', itemNameHint: 'Shift+Enter: سطر جديد · Enter: الانتقال إلى الكمية', itemPick: 'المنتجات المحفوظة', qty: 'الكمية', unit: 'الوحدة', price: 'سعر الوحدة', line: 'المبلغ',
       discTitle: "إضافة خصم", discRate: "نسبة الخصم (%)", discFixed: "خصم ثابت ({c})", discClear: "إزالة الخصم", discNone: "لم يُضَف خصم بعد", discApplied: "الخصم المطبق {a}", discBadRate: "أدخل نسبة بين 0 و100.", discBadFixed: "أدخل مبلغًا يساوي الصفر أو أكثر.", discHint: "اختر نسبة أو مبلغًا ثابتًا. يُخصم المبلغ من المجموع الفرعي قبل حساب الضريبة.", fxChain: "تحويل جميع البنود على مرحلتين", fxChainHint: "يجب أن تطابق عملة الفاتورة أول عملة في المسار.", fxChainDone: "تم تحويل جميع البنود · {route}",
       footTitle: "معلومات أسفل الفاتورة", footHeading: "عنوان القسم", footText: "النص", footExample: "مثال: الملاحظات وشروط التسعير", footPlaceholder: "اكتب الملاحظات أو الشروط. ضع شرطة في بداية كل عنصر في القائمة.", footAdd: "إضافة قسم", footRemove: "إزالة القسم", footRead: "قراءة معلومات أسفل المستند", footCheck: "إضافة المعلومات المقروءة إلى الفاتورة", footApply: "إضافة المعلومات", footMissing: "تعذّرت قراءة أي معلومات لإضافتها في أسفل الفاتورة.",
+      fxInvoiceDate: "تاريخ إصدار الفاتورة", fxDate: "تاريخ سعر الصرف", fxUseInvoiceDate: "استخدم سعر تاريخ الفاتورة", fxDateMissing: "لا يوجد سعر موثوق في هذا اليوم. اختر تاريخًا آخر أو أدخل السعر يدويًا.", fxDateChoose: "اختر تاريخًا صحيحًا لسعر الصرف.", fxSameDay: "سجل محلي من اليوم نفسه", fxArchive: "سعر الإغلاق اليومي", fxRatesFor: "سعر يوم {d}", fxDateSource: "مصدر السعر", fxReceipt: "اقتراح التاريخ من إيصال شام كاش", fxReceiptUse: "تأكيد {d}", fxReceiptLooking: "جارٍ قراءة تاريخ الإيصال…", fxReceiptMissing: "تعذّر العثور على تاريخ معاملة صالح في الإيصال.", fxReceiptSuggested: "التاريخ المقترح من شام كاش", fxOtherAmounts: "المبالغ المعادلة بسعر اليوم المحدد", fxRateSaved: "السعر المحفوظ مع الفاتورة", fxDateWaitSave: "انتظر سعر الصرف أو ألغِ اختيار التاريخ.", fxDateCancel: "إلغاء اختيار تاريخ السعر",
       addItem: '+ إضافة بند', removeItem: 'حذف البند', discount: 'الخصم', taxRate: 'نسبة الضريبة (%)', note: 'ملاحظة',
       subtotal: 'المجموع الفرعي', tax: 'الضريبة', grand: 'الإجمالي',
       cashTitle: 'تسجيل الإيراد', cashYes: 'تسجيل في الصندوق', cashNo: 'عدم التسجيل في الصندوق (لم تُحصَّل)',
@@ -674,23 +677,42 @@
 
   // ---------- veri ----------
   var F = function () { return window.falcon; };
-  async function invoiceMarketRates() {
+
+  function invoiceDay(value) {
+    var date = String(value || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
+    var day = new Date(date + 'T00:00:00Z');
+    return Number.isFinite(+day) && day.toISOString().slice(0, 10) === date ? date : '';
+  }
+  function invoiceRateMap(values) {
+    if (!values) return null;
+    var rates = { USD: 1 };
+    ['TRY', 'SYP'].forEach(function (c) { var n = Number(values[c]); if (Number.isFinite(n) && n > 0) rates[c] = n; });
+    return rates.TRY || rates.SYP ? rates : null;
+  }
+  function receiptFxDate(doc, ref) {
+    var S = window.FalconShamDekont;
+    var raw = String(doc && doc.date || '');
+    var date = invoiceDay(raw) || (S && invoiceDay(S.toIso(raw)));
+    return date && date <= today() ? { date: date, ref: String(ref || doc.ref || '') } : null;
+  }
+  async function invoiceMarketRates(date) {
     var api = F().rates && F().rates.fetchOnline;
     if (!api) throw new Error('market');
     var timer;
     try {
-      var result = await Promise.race([api(), new Promise(function (_, reject) {
+      var result = await Promise.race([api(date), new Promise(function (_, reject) {
         timer = setTimeout(function () { reject(new Error('market')); }, 33000);
       })]);
       var data = result && result.ok && result.data;
-      if (!data || !/^(sp-today\.com|sp\.today)$/.test(data.source)) throw new Error('market');
+      if (!data || (date && data.date !== date) || !/^(sp-today\.com|sp\.today)$/.test(data.source)) throw new Error('market');
       var rates = { USD: 1 };
       ['TRY', 'SYP'].forEach(function (c) {
         var rate = data.rates && data.rates[c];
         rates[c] = Number(rate && (rate.sell ?? rate.buy));
         if (!(Number.isFinite(rates[c]) && rates[c] > 0)) throw new Error('market');
       });
-      return { rates: rates, source: data.source, at: new Date().toISOString() };
+      return { rates: rates, source: data.source, date: date || today(), kind: date ? 'archive' : 'live' };
     } finally { clearTimeout(timer); }
   }
   // Fiyatın ilk halini ve varsa ara adımı sakla. Geri dönüşte yeniden kur uygulanmaz.
@@ -1071,6 +1093,11 @@
     // v1.64: döviz kuru satırı varsayılan olarak GİZLİ; fatura başına (önizlemedeki «Döviz kuru») ya da Ayarlar → Fatura düzeni varsayılanıyla açılır.
     // Metin: önizlemede seçilen kurlar (inv._fx, ör. «1 USD = 51,17 TRY · 1 USD = 13.000 SYP»); yoksa düzenleyicide çeviride kullanılan kur (meta.fx_rate)
     var fxTxt = inv._fx != null ? inv._fx : meta.fx_rate;
+    var fxDay = jparse(meta.fx_day, null);
+    if (fxDay && invoiceDay(fxDay.date) && invoiceRateMap(fxDay.rates)) {
+      var source = fxDay.kind === 'manual' ? TX[lg].fxManual : fxDay.kind === 'local' ? TX[lg].fxSameDay : fxDay.source;
+      metaRows.push({ k: 'fx_day', label: TX[lg].fxDate, v: dmy(fxDay.date) + (source ? ' · ' + source : ''), ltr: true });
+    }
     if (hasFx(inv.template, cfg) && fxTxt) metaRows.push({ k: 'fx_rate', label: D.fxRate, v: fxTxt, ltr: true });
     // müşteri alanları
     var custVal = function (k) {
@@ -1671,7 +1698,10 @@
         ];
         return el('tr', null, [
           el('td', { class: 'fat-no', dir: 'ltr', text: r.number }),
-          el('td', { class: 'nowrap', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null]),
+          el('td', { class: 'nowrap', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null, (function () {
+            var d = jparse((jparse(r.meta, {}) || {}).fx_day, null);
+            return d && invoiceDay(d.date) ? el('small', { class: 'muted', style: 'display:block', text: t('fxDate') + ' · ' + dmy(d.date) }) : null;
+          })()]),
           el('td', { text: r.customer_name }),
           el('td', { class: 'num fat-num', dir: 'ltr', text: money(r.total, r.currency_code) }),
           el('td', { class: 'num fat-num hide-m', dir: 'ltr', text: money(r.paid, r.currency_code) }),
@@ -1712,6 +1742,8 @@
         if (!opts.onChange && inv.id) { if (DOC[pvs.lang]) cur.lang = pvs.lang; if (pvs.tpl) cur.template = pvs.tpl; }
         if (!DOC[cur.lang]) cur.lang = lang();
         var orig = inv.currency_code;
+        var invoiceFxDay = jparse((jparse(inv.meta, {}) || {}).fx_day, null);
+        var pinnedRates = invoiceFxDay && invoiceDay(invoiceFxDay.date) && invoiceRateMap(invoiceFxDay.rates);
         var host = el('div', { class: 'fat-pv-host', style: 'width:210mm' });
         var sr = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
         var revBtn = el('button', { type: 'button', class: 'btn small fat-pv-rev', style: 'display:none', text: '↺ ' + t('pvRevertOne') });
@@ -1725,6 +1757,7 @@
         // ---- kurlar / para birimi çevirisi ----
         var rateOf = function (c) {
           if (c === 'USD') return 1;
+          if (pinnedRates) return num(pinnedRates[c]);
           var m = pvs.rates && num(pvs.rates[c]) > 0 ? num(pvs.rates[c]) : num(dbRates[c]);
           return m > 0 ? m : 0;
         };
@@ -2060,7 +2093,7 @@
           curNote.textContent = oc !== orig ? t('pvCurNote', { c: orig }) : '';
         }
         ['TRY', 'SYP'].forEach(function (c) {
-          rateIn[c] = el('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', style: 'width:96px', onchange: function (e) {
+          rateIn[c] = el('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', style: 'width:96px', readOnly: !!pinnedRates, onchange: function (e) {
             var v = num(e.target.value); if (!(v > 0)) { drawCur(); return; }
             snap(); pvs.rates[c] = v; savePv(); drawCur(); render();
           } });
@@ -2097,7 +2130,7 @@
           el('span', { class: 'field-label', text: t('pvCur') }), curBox,
           el('span', { class: 'field-label', text: t('pvRates') }),
           el('label', { class: 'fat-pv-rate' }, [el('span', { text: 'TRY' }), rateIn.TRY]), el('label', { class: 'fat-pv-rate' }, [el('span', { text: 'SYP' }), rateIn.SYP]),
-          rateBtn, rateMsg, curNote
+          pinnedRates ? el('span', { class: 'muted small', text: t('fxRatesFor', { d: dmy(invoiceFxDay.date) }) }) : rateBtn, rateMsg, curNote
         ]);
         // PDF: önizlemedeki (düzeltilmiş) gövde aynen PDF'e girer
         var pdfHtml = function () {
@@ -2660,7 +2693,7 @@
         showCustTag();
 
         // ---- fatura bilgileri ----
-        var metaF = layOn(cfg, 'meta');
+        var metaF = layOn(cfg, 'meta').filter(function (f) { return f.k !== 'date'; });
         var DL = { scenario: ['TEMELFATURA', 'TICARIFATURA', 'EARSIVFATURA', 'IHRACAT', 'KAMU', 'YOLCUBERABERFATURA'], inv_type: ['SATIS', 'IADE', 'TEVKIFAT', 'ISTISNA', 'OZELMATRAH', 'IHRACKAYITLI'], customization: ['TR1.2', 'TR1.2.1'] };
         var dlId = 'fat-dl-' + Date.now();
         var dls = [];
@@ -2724,10 +2757,22 @@
         // ---- v1.61: döviz çevirisi ----
         // Seçilen kur ile fiyatı hesaplarken kullanılan kur ayrı tutulur.
         var pref = jparse(st.meta.fx_options, null) || {};
-        var FX = { r: { USD: 1 }, man: Object.assign({ USD: 1 }, pref.man || {}), manual: !!pref.manual,
-          live: !!pref.live, at: '', source: '', online: false, busy: false };
+        var savedFxDay = jparse(st.meta.fx_day, null);
+        if (!savedFxDay || !invoiceDay(savedFxDay.date) || !invoiceRateMap(savedFxDay.rates)) savedFxDay = null;
+        var FX = { date: savedFxDay ? savedFxDay.date : st.date, snapshot: savedFxDay, selected: false,
+          man: Object.assign({ USD: 1 }, savedFxDay && savedFxDay.kind === 'manual' ? savedFxDay.rates : pref.man || {}),
+          manual: !!pref.manual, live: !!pref.live, missing: false, busy: false, receipts: [], readingReceipt: false,
+          receipt: savedFxDay && savedFxDay.receipt || null };
+        var issueDate = el('input', { type: 'date', required: true, 'aria-label': t('fxInvoiceDate'), value: st.date, oninput: function () {
+          st.date = issueDate.value;
+          if (!FX.selected && !FX.snapshot) { FX.date = st.date; drawFx(); }
+        } });
         var fxBox = el('div', { class: 'field span-2 fat-fx' });
-        var fxRate = function (c) { return c === 'USD' ? 1 : num((FX.manual ? FX.man : FX.r)[c]); };
+        var fxRate = function (c) {
+          if (c === 'USD') return 1;
+          if (FX.manual) return num(FX.man[c]);
+          return FX.snapshot && FX.snapshot.date === FX.date ? num(FX.snapshot.rates[c]) : 0;
+        };
         var fxPrice = function (n, c) { var p = Math.pow(10, DEC[c] === 0 ? 0 : 4); return Math.round(n * p) / p; };
         // v1.62 kâr: kalemin kârsız fiyatı ve oranı it.mk = {b, r}; fiyat = b × (1 + r/100). Kâr hep b'den hesaplanır (üst üste binmez).
         var mkBase = function (it) { return it.mk ? num(it.mk.b) : num(it.price); };
@@ -2762,49 +2807,111 @@
           record(st.discFx); record(st.payFx);
           return Array.from(steps).join(' · ');
         };
-        var loadFx = function () {
-          return q('SELECT currency_code AS c, rate, created_at AS at FROM exchange_rates r WHERE id = (SELECT MAX(id) FROM exchange_rates WHERE currency_code = r.currency_code)').then(function (rows) {
-            var m = { USD: 1 }, at = '';
-            rows.forEach(function (x) { if (CUR.indexOf(x.c) >= 0 && x.c !== 'USD' && x.rate > 0) { m[x.c] = x.rate; if (String(x.at || '') > at) at = String(x.at || ''); } });
-            var ch = CUR.some(function (c) { return num(m[c]) !== num(FX.r[c]); });
-            if (!FX.online) { FX.r = m; FX.at = at; }
-            return ch;
-          }).catch(function () { return false; });
-        };
+
+        async function findDayRates(date) {
+          if (navigator.onLine !== false) {
+            try { return await invoiceMarketRates(date); } catch (e) { /* yerel aynı gün */ }
+            if (date === today()) {
+              try {
+                var live = await invoiceMarketRates();
+                if (live.date === date) return live;
+              } catch (e) { /* yerel aynı gün */ }
+            }
+          }
+          var rows = await q("SELECT currency_code AS c, rate FROM exchange_rates WHERE substr(created_at,1,10)=? AND currency_code IN ('TRY','SYP') ORDER BY id DESC", [date]).catch(function () { return []; });
+          var values = {};
+          rows.forEach(function (row) { if (values[row.c] == null) values[row.c] = row.rate; });
+          var rates = invoiceRateMap(values);
+          return rates ? { date: date, rates: rates, kind: 'local', source: '' } : null;
+        }
         function applyInvoiceFx(converted, to) {
           Object.assign(st, converted, { currency: to });
           if (discountAmountIn && discountAmountIn.validity.valid) discountAmountIn.value = st.discount == null ? '' : String(st.discount);
           if (payIn && payTouched) payIn.value = st.pay_amount == null ? '' : String(st.pay_amount);
           drawItems();
         }
-        async function withMarket(action, refresh) {
+        function reprice(rates, force) {
+          if (lockedCurrency || (!force && !FX.live) || !fxUsed().length) return;
+          applyInvoiceFx(invoiceFxDraft(st, st.currency, st.currency, rates), st.currency);
+          drawCash();
+        }
+        function attachSnapshot(snapshot, applyDate) {
+          var different = FX.snapshot?.date !== snapshot.date;
+          if (applyDate || different && fxUsed().length) reprice(snapshot.rates, true);
+          FX.snapshot = Object.assign({}, snapshot, { receipt: FX.receipt });
+          FX.missing = false;
+          drawDayValue();
+        }
+        async function withMarket(action, refresh, applyDate) {
           if (FX.busy) return;
-          FX.busy = true; drawFx();
+          var date = invoiceDay(FX.date);
+          if (!date || date > today()) { toast(t('fxDateChoose'), 'error'); return; }
+          FX.busy = true; FX.missing = false; drawFx();
           if (tbody) tbody.setAttribute('aria-busy', 'true');
           try {
+            var snapshot;
             if (FX.manual) {
-              action(FX.man);
-            } else {
-              var age = Date.now() - Date.parse(FX.at);
-              if (refresh || !FX.online || !(age >= 0 && age < 120000)) {
-                var market = await invoiceMarketRates();
-                if (!fxChoices.isConnected) return;
-                FX.r = market.rates; FX.at = market.at; FX.source = market.source; FX.online = true;
-              }
-              action(FX.r);
-            }
+              var man = invoiceRateMap(FX.man);
+              if (man) snapshot = { date: date, rates: man, kind: 'manual', source: '' };
+            } else if (FX.snapshot?.date === date && !refresh && FX.snapshot.kind !== 'manual') {
+              snapshot = FX.snapshot;
+            } else snapshot = await findDayRates(date);
+            if (!fxChoices.isConnected) return;
+            if (!snapshot) { FX.missing = true; return; }
+            attachSnapshot(snapshot, applyDate);
+            action(snapshot.rates);
           } catch (e) {
-            if (fxChoices.isConnected) toast(t(e.message === 'rate' ? 'fxMissing' : 'fxMarketError'), 'error');
+            if (fxChoices.isConnected) { FX.missing = true; toast(t(e.message === 'rate' ? 'fxMissing' : 'fxMarketError'), 'error'); }
           } finally {
             FX.busy = false;
             if (tbody) tbody.removeAttribute('aria-busy');
             drawFx();
           }
         }
-        function reprice(rates) {
-          if (!FX.live || !fxUsed().length) return;
-          applyInvoiceFx(invoiceFxDraft(st, st.currency, st.currency, rates), st.currency);
-          drawCash();
+        function chooseFxDate(value, receipt) {
+          var date = invoiceDay(value);
+          if (!date || date > today()) { toast(t('fxDateChoose'), 'error'); drawFx(); return; }
+          if (FX.date !== date && FX.manual) FX.man = { USD: 1 };
+          FX.date = date;
+          FX.selected = true;
+          FX.receipt = receipt || (FX.snapshot?.date === date ? FX.snapshot.receipt : null);
+          FX.missing = false;
+          withMarket(function () {}, false, true);
+        }
+        function addReceiptDate(proposal) {
+          if (!proposal || FX.receipts.some(function (saved) { return saved.date === proposal.date && saved.ref === proposal.ref; })) return;
+          FX.receipts.push(proposal);
+          FX.receipts.sort(function (a, b) { return a.date.localeCompare(b.date); });
+        }
+        async function readFxReceipt(bytes, type, name) {
+          var S = window.FalconShamDekont;
+          if (!S || FX.readingReceipt) return;
+          FX.readingReceipt = true; drawFx();
+          try {
+            var receipt = await S.read(new Uint8Array(await bytes), type || '', name || '', null, null, { offFirst: true, localOnly: true });
+            var doc = receipt && receipt.doc, proposal = doc && doc.ref && receiptFxDate(doc);
+            if (!proposal) toast(t('fxReceiptMissing'), 'error');
+            else addReceiptDate(proposal);
+          } catch (e) { toast(t('fxReceiptMissing'), 'error'); }
+          finally { FX.readingReceipt = false; drawFx(); }
+        }
+        function rememberReceiptDates() {
+          if (!inv) return;
+          q("SELECT t.sc_doc, t.sc_ref FROM invoice_payments p JOIN cash_transactions t ON t.id=p.cash_transaction_id WHERE p.invoice_id=? AND t.sc_doc IS NOT NULL", [inv.id]).then(function (rows) {
+            rows.forEach(function (row) { addReceiptDate(receiptFxDate(jparse(row.sc_doc, {}), row.sc_ref)); });
+            if (!fxChoices.isConnected) return;
+            drawFx();
+            if (FX.receipts.length || FX.receipt || !F().files?.read) return;
+            return q('SELECT file_path, original_name FROM invoice_files WHERE invoice_id=? ORDER BY id DESC', [inv.id]).then(function (files) {
+              if (!fxChoices.isConnected) return;
+              var file = files.find(function (item) { return /sham[ _-]*cash|شام[ _-]*كاش/i.test(item.original_name || '') && /\.(pdf|png|jpe?g|webp)$/i.test(item.original_name || ''); });
+              if (!file) return;
+              return readFxReceipt(Promise.resolve(F().files.read(file.file_path)).then(function (r) {
+                if (!r || r.ok === false) throw new Error('receipt');
+                return r.ok ? r.data : r;
+              }), '', file.original_name);
+            });
+          }).catch(function () {});
         }
         function useMarket(from, to) {
           function apply(draft) {
@@ -2818,7 +2925,7 @@
               apply({ items: st.items.map(onlyNew), discount: st.discount, discFx: st.discFx, pay_amount: st.pay_amount, payFx: st.payFx });
             });
           }
-          if (from !== to && from === st.currency) {
+          if (from !== to && from === st.currency && (!FX.selected || FX.snapshot?.date === FX.date)) {
             // Asıl veya ara para birimine dönüş çevrimdışı da çalışır.
             try {
               var restored = invoiceFxDraft(st, from, to, {});
@@ -2828,7 +2935,7 @@
           return withMarket(function (rates) { apply(invoiceFxDraft(st, from, to, rates)); });
         }
         function convertLinePrice(it, from, refs, productPrice) {
-          if (from === st.currency || FX.busy) return;
+          if (from === st.currency || FX.busy || lockedCurrency) return;
           var before = it.price, markup = it.mk, to = st.currency;
           if (productPrice == null && (!(num(before) > 0) || it.fx)) return;
           return withMarket(function (rates) {
@@ -2853,7 +2960,7 @@
             if (it.fx) {
               actions.appendChild(el('span', { class: 'muted small', text: t('fxOriginal', { amount: money(it.fx.p, it.fx.c) }) }));
               if (it.fx.via) actions.appendChild(el('span', { class: 'muted small', text: t('fxVia', { amount: money(it.fx.via.p, it.fx.via.c) }) }));
-            } else if (num(it.price) > 0) {
+            } else if (!lockedCurrency && num(it.price) > 0) {
               CUR.filter(function (c) { return c !== st.currency; }).forEach(function (c) {
                 var label = t('fxRowFrom', { from: c, to: st.currency });
                 actions.appendChild(el('button', { type: 'button', 'aria-label': label, title: label, class: 'btn small',
@@ -2887,6 +2994,7 @@
             toast(t('fxChainDone', { route: route }));
           }
           // İlk fiyat ve ara fiyat kayıtlıysa aynı kurla geriye dönülebilir.
+          if (FX.selected && FX.snapshot?.date !== FX.date) return withMarket(function (rates) { apply(convert(rates)); });
           var restored;
           try { restored = convert({}); }
           catch (err) {
@@ -2896,7 +3004,18 @@
           apply(restored); drawFx();
         }
         var fxFrom = st.currency === 'TRY' ? 'USD' : 'TRY';
-        var appliedInfo;
+
+        var appliedInfo, dayValue, lastTotal;
+        function drawDayValue() {
+          if (!dayValue) return;
+          var rates = FX.snapshot && FX.snapshot.date === FX.date && invoiceRateMap(FX.snapshot.rates);
+          dayValue.replaceChildren();
+          if (!rates || !rates[st.currency] || !Number.isFinite(lastTotal)) return;
+          dayValue.appendChild(el('span', { text: t('fxOtherAmounts') }));
+          CUR.filter(function (c) { return c !== st.currency && rates[c]; }).forEach(function (c) {
+            dayValue.appendChild(el('b', { dir: 'ltr', text: money(rnd(lastTotal * rates[c] / rates[st.currency], c), c) }));
+          });
+        }
         function showApplied() {
           if (!appliedInfo) return;
           var text = fxUsed().length && (fxText() || st.meta.fx_rate);
@@ -2906,6 +3025,23 @@
         function drawFx() {
           drawFxChoices();
           fxBox.innerHTML = '';
+
+          var picker = el('input', { type: 'date', class: 'fat-rate-date', max: today(), value: FX.date, disabled: FX.busy, 'aria-label': t('fxDate'),
+            onchange: function () { chooseFxDate(picker.value); } });
+          fxBox.appendChild(el('div', { class: 'fat-fx-cv' }, [el('label', { class: 'fat-fx-i' }, [el('span', { text: t('fxDate') }), picker]),
+            el('button', { type: 'button', class: 'btn small', disabled: FX.busy, text: t('fxUseInvoiceDate'), onclick: function () { chooseFxDate(st.date); } })]));
+          var receiptInput = el('input', { type: 'file', hidden: true, accept: '.pdf,image/jpeg,image/png,image/webp',
+            onchange: function () {
+              var file = receiptInput.files[0]; if (!file) return;
+              readFxReceipt(file.arrayBuffer(), file.type, file.name);
+            } });
+          fxBox.appendChild(el('div', { class: 'fat-fx-cv', role: 'group', 'aria-label': t('fxReceiptSuggested') }, [
+            receiptInput,
+            el('button', { type: 'button', class: 'btn small', disabled: FX.busy || FX.readingReceipt, text: t(FX.readingReceipt ? 'fxReceiptLooking' : 'fxReceipt'), onclick: function () { receiptInput.click(); } })
+          ].concat(FX.receipts.map(function (p) {
+            return el('button', { type: 'button', class: 'btn small', disabled: FX.busy || (FX.snapshot?.date === p.date && FX.snapshot?.receipt?.ref === p.ref),
+              text: t('fxReceiptUse', { d: dmy(p.date) }) + (p.ref ? ' · ' + p.ref : ''), onclick: function () { chooseFxDate(p.date, p); } });
+          }))));
           var mode = el('div', { class: 'fat-seg fat-fx-mode', role: 'group', 'aria-label': t('fxTitle') });
           [false, true].forEach(function (manual) {
             var active = FX.manual === manual;
@@ -2913,15 +3049,15 @@
               'aria-pressed': String(active), disabled: FX.busy || active, onclick: function () {
                 FX.manual = manual;
                 if (manual) {
-                  if (!FX.man.TRY && !FX.man.SYP && FX.online) FX.man = Object.assign({}, FX.r);
-                  if (FX.live && fxUsed().length) withMarket(reprice); else drawFx();
-                } else withMarket(reprice, true);
+                  FX.man = Object.assign({ USD: 1 }, FX.snapshot?.date === FX.date ? FX.snapshot.rates : {});
+                  drawFx();
+                } else withMarket(function () {}, true, true);
               } }));
           });
           fxBox.appendChild(el('div', { class: 'fat-fx-h', style: 'flex-wrap:wrap' }, [
             el('span', { class: 'field-label', text: t('fxTitle') }), mode, el('span', { class: 'sp' }),
             FX.manual ? null : el('button', { type: 'button', class: 'btn small', disabled: FX.busy, title: t('fxRefresh'),
-              text: FX.busy ? '⏳ ' + t('fxBusy') : '↻ ' + t('fxRefresh'), onclick: function () { withMarket(reprice, true); } })
+              text: FX.busy ? '⏳ ' + t('fxBusy') : '↻ ' + t('fxRefresh'), onclick: function () { chooseFxDate(FX.date); } })
           ]));
           var row = el('div', { class: 'fat-fx-r', dir: 'ltr' });
           CUR.filter(function (c) { return c !== 'USD'; }).forEach(function (c) {
@@ -2932,24 +3068,21 @@
                 if (!FX.manual || FX.busy) return;
                 FX.man[c] = num(x.value);
                 x.classList.toggle('bad', !(FX.man[c] > 0));
-                if (FX.man[c] > 0) {
-                  try { reprice(FX.man); } catch (e) { toast(t('fxMissing'), 'error'); }
+                var rates = invoiceRateMap(FX.man);
+                if (rates && invoiceDay(FX.date) && FX.date <= today()) {
+                  try { attachSnapshot({ date: FX.date, rates: rates, kind: 'manual', source: '' }, true); drawRateStatus(); }
+                  catch (e) { toast(t('fxMissing'), 'error'); }
                 }
               } });
             row.appendChild(el('label', { class: 'fat-fx-i' }, [el('span', { text: '1 USD =' }), x, el('span', { text: curLbl(c) })]));
           });
           fxBox.appendChild(row);
-          var live = el('input', { type: 'checkbox', class: 'fat-fx-live', checked: FX.live, disabled: FX.busy, onchange: function () {
-            FX.live = live.checked;
-            if (FX.live && fxUsed().length) withMarket(reprice);
-          } });
-          fxBox.appendChild(el('label', { class: 'check', style: 'margin-top:8px' }, [live, el('span', { text: t('fxLive') })]));
           appliedInfo = el('div', { class: 'field-hint', dir: 'auto' });
           fxBox.appendChild(appliedInfo); showApplied();
           var srcSel = el('select', { onchange: function (e) { fxFrom = e.target.value; } }, CUR.filter(function (c) { return c !== st.currency; }).map(function (c) { return opt(c, curLbl(c), fxFrom === c); }));
           if (fxFrom === st.currency) fxFrom = srcSel.value;
           fxBox.appendChild(el('div', { class: 'fat-fx-cv' }, [el('span', { text: t('fxFromLbl') }), srcSel,
-            el('button', { type: 'button', class: 'btn small primary', text: '⇄ ' + t('fxConvertTo', { c: st.currency }), disabled: FX.busy || null, onclick: function () { useMarket(srcSel.value, st.currency); } })]));
+            el('button', { type: 'button', class: 'btn small primary', text: '⇄ ' + t('fxConvertTo', { c: st.currency }), disabled: FX.busy || lockedCurrency, onclick: function () { useMarket(srcSel.value, st.currency); } })]));
           var chain = el('div', { class: 'fat-fx-cv', role: 'group', 'aria-label': t('fxChain') }, [el('span', { text: t('fxChain') })]);
           [['TRY', 'SYP'], ['SYP', 'TRY']].forEach(function (route) {
             var from = route[0], to = route[1], available = st.currency === from && !lockedCurrency;
@@ -2958,12 +3091,26 @@
           });
           fxBox.appendChild(chain);
           if (st.currency === 'USD' && !lockedCurrency) fxBox.appendChild(el('div', { class: 'field-hint', text: t('fxChainHint') }));
-          var srcTxt = FX.manual ? t('fxManual') : !FX.at ? t('fxNone') :
-            (FX.online ? t('fxOnline') + ' · ' + FX.source : t('fxStored')) + ' · ' + dmy(FX.at) +
-            (FX.at.length > 10 ? ' ' + (FX.online ? new Date(FX.at).toTimeString().slice(0, 5) : FX.at.slice(11, 16)) : '');
-          fxBox.appendChild(el('div', { class: 'field-hint' }, [el('b', { text: srcTxt }), el('span', { text: ' — ' + t('fxHint') })]));
+
+          dayValue = el('div', { class: 'fat-fx-cv', 'aria-live': 'polite' });
+          fxBox.appendChild(dayValue); drawDayValue();
+          statusBox = el('div', { class: 'field-hint', role: 'status' });
+          fxBox.appendChild(statusBox); drawRateStatus();
+          if (FX.selected && FX.snapshot?.date !== FX.date && !FX.busy) fxBox.appendChild(el('button', { class: 'btn small', type: 'button',
+            text: t('fxDateCancel'), onclick: function () {
+              FX.date = FX.snapshot?.date || st.date; FX.receipt = FX.snapshot?.receipt || null;
+              FX.selected = false; FX.missing = false; drawFx();
+            } }));
         }
-        loadFx().then(function () { if (!FX.online && !FX.manual && !FX.busy) drawFx(); });
+        var statusBox;
+        function drawRateStatus() {
+          if (!statusBox) return;
+          var active = FX.snapshot && FX.snapshot.date === FX.date;
+          var kind = active && FX.snapshot.kind;
+          var source = !active ? '' : kind === 'manual' ? t('fxManual') : kind === 'local' ? t('fxSameDay') : [FX.snapshot.source, kind === 'archive' ? t('fxArchive') : ''].filter(Boolean).join(' · ');
+          statusBox.textContent = FX.busy ? t('fxBusy') : FX.missing ? t('fxDateMissing') :
+            active ? t('fxRateSaved') + ' · ' + t('fxRatesFor', { d: dmy(FX.date) }) + ' · ' + source : t('fxHint');
+        }
         drawFx();
 
         // ---- kalemler ----
@@ -2995,7 +3142,7 @@
           totBox.appendChild(el('div', { class: 'g' }, [el('span', { text: t('grand') }), el('b', { dir: 'ltr', text: money(tt.total, c) })]));
           var mp = mkProfit(); if (mp.n) totBox.appendChild(el('div', { class: 'mk' }, [el('span', { text: t('mkTot') + ' (' + mp.n + ')' }), el('b', { dir: 'ltr', text: '+ ' + money(mp.a, c) })]));
           drawMkSum();
-          st._total = tt.total;
+          st._total = tt.total; lastTotal = tt.total; drawDayValue();
           if (payIn && !payTouched) payIn.value = tt.total ? String(tt.total) : '';
         }
         var prodLabel = function (p) { return (p.code ? p.code + ' · ' : '') + p.name + (p.sale_price != null ? ' · ' + money(p.sale_price, p.cost_currency || st.currency) : ''); };
@@ -3349,6 +3496,7 @@
             data._files = (st._files || []).concat(data._files || []);
             data.footer = appendInvoiceFooters(invoiceFooter.parts(), data.footer || []);
             data.meta.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
+            if (FX.snapshot) data.meta.fx_day = JSON.stringify(FX.snapshot);
             openEditor(inv, Object.assign({}, st, data, { meta: Object.assign({}, st.meta, data.meta || {}), cx: Object.assign({}, st.cx, data.cx || {}) }));
           }, { hasItems: hasItems, hasCust: !!String(st.customer || '').trim(), draft: Object.assign({}, st, { discount: discountFor(billableItems()) }), lockedCurrency: lockedCurrency });
         } });
@@ -3358,7 +3506,7 @@
         ].concat(custFields).concat([
           el('h3', { class: 'section-title span-2', text: t('secInfo') })
         ]).concat(metaFields).concat([
-          field(t('currency'), fxChoices), field(t('template'), tplSel), field(t('lang'), lgSel), fxBox,
+          field(t('fxInvoiceDate'), issueDate), field(t('currency'), fxChoices), field(t('template'), tplSel), field(t('lang'), lgSel), fxBox,
           field(t('signField'), sgBox, { span: 2, group: true, hint: t('signFieldHint') }),
           field(t('statusField'), sdBox, { span: 2, group: true, hint: t('statusFieldHint') }),
           field(t('vatField'), vtBox, { span: 2, group: true, hint: t('vatFieldHint') }),
@@ -3384,12 +3532,14 @@
         };
         var metaOut = function () {
           var o = {};
-          Object.keys(st.meta).forEach(function (k) { if (k !== 'fx_rate' && k !== 'fx_options' && String(st.meta[k] || '').trim()) o[k] = String(st.meta[k]).trim(); });
+          Object.keys(st.meta).forEach(function (k) { if (k !== 'fx_rate' && k !== 'fx_options' && k !== 'fx_day' && String(st.meta[k] || '').trim()) o[k] = String(st.meta[k]).trim(); });
           if (st.discFx) o.fx_discount = JSON.stringify(st.discFx);
           if (st.discountPct) o.discount_percent = String(st.discountPct);
           var footer = invoiceFooterParts(invoiceFooter.parts());
           if (footer.length) o.invoice_footer = JSON.stringify(footer);
           if (FX.manual || FX.live || FX.man.TRY || FX.man.SYP) o.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
+          if (FX.snapshot) o.fx_day = JSON.stringify(FX.snapshot);
+          if (FX.snapshot && !fxUsed().length) o.fx_rate = ['TRY', 'SYP'].filter(function (c) { return FX.snapshot.rates[c]; }).map(function (c) { return '1 USD = ' + FX.snapshot.rates[c] + ' ' + c; }).join(' · ');
           if (fxUsed().length) { var fxs = fxText() || st.meta.fx_rate; if (fxs) o.fx_rate = fxs; }
           Object.keys(st.cx).forEach(function (k) { if (String(st.cx[k] || '').trim()) o['c.' + k] = String(st.cx[k]).trim(); });
           return o;
@@ -3402,6 +3552,8 @@
         };
         var submit = function (withPdf, btn) {
           if (FX.busy || !validDiscount()) return;
+          if (!invoiceDay(st.date)) { issueDate.focus(); return; }
+          if (FX.selected && FX.snapshot?.date !== FX.date) { toast(t('fxDateWaitSave'), 'error'); return; }
           if (!String(st.customer).trim()) { toast(t('errCustomer'), 'error'); custIn.focus(); return; }
           var items = itemsOut();
           if (!items.length) { toast(t('errItems'), 'error'); return; }
@@ -3476,7 +3628,7 @@
           e.preventDefault(); try { tg.blur(); } catch (x) {}
           if (!b1.disabled) submit(false, b1);
         });
-        drawItems(); drawCash();
+        drawItems(); drawCash(); rememberReceiptDates();
         if (pre && pre._fromPdf) toast(t('pdfApplied'));
         setTimeout(function () { try { if (!st.customer) custIn.focus(); } catch (e) {} }, 30);
       });

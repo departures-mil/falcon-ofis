@@ -745,7 +745,8 @@
     var tick = function () { step('tick'); };
     step('online');
     var ticker = setInterval(tick, 250);
-    var aiP = viaAi(u8, mime).then(function (d) { st.on.done = Date.now(); st.on.ok = true; tick(); return { d: d }; },
+    var cloud = ro.localOnly ? Promise.reject(new Error('offline')) : viaAi(u8, mime);
+    var aiP = cloud.then(function (d) { st.on.done = Date.now(); st.on.ok = true; tick(); return { d: d }; },
       function (e) { st.on.done = Date.now(); st.on.no = true; tick(); return { e: e }; });
     var offP = cvP.then(function (cv) {
       step('offline');
