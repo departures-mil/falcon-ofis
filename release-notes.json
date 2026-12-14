@@ -1,5 +1,5 @@
 {
-  "tr": "Birden çok Sham Cash PDF’yi birlikte paylaşın. Falcon Ofis dekontları sırayla okur ve her kayıt için onayınızı ister. Kasaya ekleme varsayılan olarak kapalıdır.",
-  "en": "Share several Sham Cash PDFs together. Falcon Ofis reads them in order and asks you to review each receipt. Cash posting is off by default.",
-  "ar": "شارك عدة ملفات PDF لإيصالات شام كاش معاً. يقرأها Falcon Ofis بالترتيب ويطلب تأكيد كل إيصال. الترحيل إلى الصندوق غير مفعّل افتراضياً."
+  "tr": "Çoklu Sham Cash paylaşımında dekontlar sırayla onaya açılır. Sonraya bırakılan dekont, açık sıraya yeniden girmez ve inceleme yeniden açıldığında görünür. Kasaya ekleme varsayılan olarak kapalıdır.",
+  "en": "Review shared Sham Cash receipts in order. Deferred receipts stay out of the active queue and return when you reopen the review. Cash posting is off by default.",
+  "ar": "راجع إيصالات شام كاش المشتركة بالترتيب. تبقى الإيصالات المؤجلة خارج القائمة المفتوحة وتظهر عند إعادة فتح المراجعة. الترحيل إلى الصندوق غير مفعّل افتراضياً."
 }

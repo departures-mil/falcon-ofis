@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.22';
+  var VERSION = '1.90.23';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
@@ -88,7 +88,6 @@
         },
         shared: true,
         note: noteOf(it.text),
-        onDismiss: function () { shown.delete(it.path); },
         onSaved: function (r) {
           qDrop(it);
           S().remove(it.path);

@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.22';
+  var VERSION = '1.90.23';
 
   // ---------- dil ----------
   var TX = {
@@ -1513,7 +1513,6 @@
           advance(r.duplicate ? 'duplicate' : 'saved');
         },
         onDismiss: function () {
-          if (src.inbox) displayed.delete(src.inbox);
           if (src.onDismiss) src.onDismiss();
           advance('later');
         }
@@ -1733,8 +1732,7 @@
   }
   function inboxItem(name, file, bytes, result) {
     return { file: file, bytes: bytes, inbox: name, result: result, shared: true,
-      onSaved: function () { delete inboxReview[name]; },
-      onDismiss: function () { delete inboxReview[name]; delete seen[name]; }
+      onSaved: function () { delete inboxReview[name]; }
     };
   }
   function checkInbox() {

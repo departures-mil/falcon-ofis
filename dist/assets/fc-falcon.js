@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.23': {
+      tr: "Çoklu Sham Cash paylaşımında dekontlar sırayla onaya açılır. Sonraya bırakılan dekont, açık sıraya yeniden girmez ve inceleme yeniden açıldığında görünür. Kasaya ekleme varsayılan olarak kapalıdır.",
+      en: "Review shared Sham Cash receipts in order. Deferred receipts stay out of the active queue and return when you reopen the review. Cash posting is off by default.",
+      ar: "راجع إيصالات شام كاش المشتركة بالترتيب. تبقى الإيصالات المؤجلة خارج القائمة المفتوحة وتظهر عند إعادة فتح المراجعة. الترحيل إلى الصندوق غير مفعّل افتراضياً."
+    },
     '1.90.22': {
       tr: "Birden çok Sham Cash PDF’yi birlikte paylaşın. Falcon Ofis dekontları sırayla okur ve her kayıt için onayınızı ister. Kasaya ekleme varsayılan olarak kapalıdır.",
       en: "Share several Sham Cash PDFs together. Falcon Ofis reads them in order and asks you to review each receipt. Cash posting is off by default.",

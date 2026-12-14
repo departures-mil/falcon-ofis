@@ -1031,7 +1031,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   const vm = require('node:vm');
   const files = Array.from({ length: 5 }, (_, i) => ({ path: '/share/' + i, at: 1, mime: 'application/pdf', name: i + '.pdf', size: 1 }));
   const logs = new Map(), removed = [], jobs = [], progress = [], started = [];
-  let acknowledged = false, batch;
+  let acknowledged = false, batch, close;
   function element() { return { style: {}, appendChild() {}, setAttribute() {}, remove() {} }; }
   const document = { readyState: 'loading', documentElement: { lang: 'tr' }, body: element(), createElement: element, addEventListener() {} };
   const window = { falcon: { platform: 'android' }, FalconNative: {}, FalconShare: {
@@ -1046,10 +1046,10 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
     started.push(item.file.originalName);
     jobs.push({
       save(r) { item.onSaved(r); complete(r.duplicate ? 'duplicate' : 'saved'); },
-      defer() { item.onDismiss(); complete('later'); }
+      defer() { complete('later'); }
     });
   }, (counts, active) => progress.push({ ...counts, active }));
-  window.FalconShamDekont.open = (opts) => { batch = opts.items; review(batch); };
+  window.FalconShamDekont.open = (opts) => { batch = opts.items; close = opts.onClose; review(batch); };
   vm.runInContext(read('dist/assets/paylas-falcon.js'), ctx);
   window.FalconPaylas.run();
   assert.strictEqual(batch.length, 5);
@@ -1071,6 +1071,12 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   assert.deepStrictEqual(removed, ['/share/0', '/share/2', '/share/3', '/share/4']);
   assert.deepStrictEqual(JSON.parse(logs.get('paylas_queue')).map((item) => item.path), ['/share/1']);
   assert.deepStrictEqual(progress.at(-1), { total: 5, saved: 3, duplicate: 1, later: 1, active: false });
+  window.FalconPaylas.openPending();
+  assert.strictEqual(batch.length, 0, 'ertelenen dosya aynı incelemeye geri gelmez');
+  close();
+  window.FalconPaylas.openPending();
+  assert.deepStrictEqual(Array.from(batch, (item) => item.file.originalName), ['1.pdf']);
+  assert.strictEqual(started.at(-1), '1.pdf');
 });
 
 test('Telefonda dekont okuma (1.83.2): Sham Cash bölge OCR\'ı telefonda da, Tesseract.js telefona kopyalanır, tutar yoksa geç okuma beklenir', () => {
