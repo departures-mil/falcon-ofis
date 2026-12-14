@@ -1,46 +1,46 @@
 {
- "version": "1.90.17",
- "notes": "Falcon Ofis güncellemesinden sonra ilk açılışta ekranın ortasında bir kez 'merhaba' göster.",
+ "version": "1.90.19",
+ "notes": "Güncellemeden sonraki ilk açılışta “deneme” mesajı bir kez gösterilir.",
  "size": 16657663,
- "sha256": "d61120ffdd7c8cd03d99d0ca2c45fa81301b3659dd1239700ce18c3b81b48c21",
- "sig": "MEUCIQDrXM1ylGTUjPKGy99kxAmLIL0RbgNuN+qQTheyLSyquAIgaZ3fxYk/UIR6pjifjugKcFBzOgRWaTKQd+DXmC+dGu8=",
- "file": "telefon-1.90.17.fopk",
+ "sha256": "7d2750e44a2dc9815937919d95969b74a53c4d3f4c1523bb4552a69d69701fa5",
+ "sig": "MEYCIQDDkMtoTbgBHsfx6K2UYkoDkKCNdT5/ZuJrtMBtWo4FJAIhAPKx1B1uUxGMVQp417GV7i6iNv87KCv48Wo+t6b83pXe",
+ "file": "telefon-1.90.19.fopk",
  "minShell": 8,
- "publishedAt": "2026-12-13T18:57:56.469Z",
+ "publishedAt": "2026-12-14T14:47:19.788Z",
  "raw": {
-  "size": 27199911,
-  "sha256": "6b3e1e7b2acac8c76ad390938273686f764d75a409f66b035b0d29c8472ca708",
-  "sig": "MEUCIQD8rj39oPUb8APSlPMW7CJg7g/Chzthe2p1EEY+kE9VIQIgQHo9XGqPlZe/52rg84lUlfZ7xam3vKK3DnLN3Ph6njQ="
+  "size": 27199910,
+  "sha256": "427058899ef48d9f533e9fe56c0eb37259fc95860f3589c48fc445563e73e479",
+  "sig": "MEUCIQCoyAOYNYARU1/aJNlii5m5sJux+/WaveFolF9TfOfKSwIgKHRv8NCwZ6nn7Nym1fYzxwofkJZGmVB9aTEWGR1jrFE="
  },
  "patches": {
+  "1.90.17": {
+   "file": "telefon-yama-1.90.17-1.90.19.fopk",
+   "size": 107638,
+   "sha256": "6d7588a0129e68bc09858d3b45d8eddb5274ab8137e5cc391aceb51abb61483c",
+   "changed": 3
+  },
   "1.90.16": {
-   "file": "telefon-yama-1.90.16-1.90.17.fopk",
-   "size": 108442,
-   "sha256": "487002053a16b95b4b3e99d4f307683761aa6a0e0ca11ded6dd973af072fae24",
+   "file": "telefon-yama-1.90.16-1.90.19.fopk",
+   "size": 108441,
+   "sha256": "99265956aeda6e15937e5fedfdb6e78c440119e943f097d175cfc71023360832",
    "changed": 4
   },
   "1.90.15": {
-   "file": "telefon-yama-1.90.15-1.90.17.fopk",
-   "size": 163090,
-   "sha256": "3e81cbcbadf14776e476927b02f5bc4d1873ced0b9b5ccb827144ec6156d2c68",
+   "file": "telefon-yama-1.90.15-1.90.19.fopk",
+   "size": 163088,
+   "sha256": "f3ce0b176b35abc8456d6a2df8304e969361353afa5fa86029d531e8a6b25f3f",
    "changed": 6
   },
   "1.90.14": {
-   "file": "telefon-yama-1.90.14-1.90.17.fopk",
-   "size": 298088,
-   "sha256": "dd5e880a0251beb79a6acfd55f2c6576d8b1be997e51ec506167cc93832b1567",
+   "file": "telefon-yama-1.90.14-1.90.19.fopk",
+   "size": 298086,
+   "sha256": "6ef63891bac7af6a4a2ddfbaef619ddd4b49713576e248967a8d8bc91d0f6dd7",
    "changed": 7
   },
   "1.90.13": {
-   "file": "telefon-yama-1.90.13-1.90.17.fopk",
-   "size": 298088,
-   "sha256": "257d2ff7dbd9e35b34053c81633d2d50ffa83c1e5662f6bb4ccb416a364e563c",
-   "changed": 7
-  },
-  "1.90.12": {
-   "file": "telefon-yama-1.90.12-1.90.17.fopk",
-   "size": 298088,
-   "sha256": "fca1ff7b885bc75d6ba57a91266daad94633f1489ada44584f360dae0dd74468",
+   "file": "telefon-yama-1.90.13-1.90.19.fopk",
+   "size": 298086,
+   "sha256": "e892fed1a113c5cecc54fb05bb16c37034b1a2db319ad279538ec8b0582cd1fa",
    "changed": 7
   }
  },
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    607,
-   "e2f205ef31f3ee1e6b7ff51c8148820d263985242d4fc9f1dce181572e01a085"
+   "6768cf8b2612e1b03813629627fe14fad958e89c117b8b4845617832c296c604"
   ],
   [
    "assets/ai-models.js",
@@ -108,7 +108,7 @@
   [
    "assets/index-j5p7v7a8.js",
    385913,
-   "676fe15dae276e22b9cc10da7b4c0cda857a4846d088b6dc2e08610820e71b44"
+   "6ae1c1416626f1355f7a86ff15412d53d4b0dddae3c29bcabe89f4d2a75c06a5"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -392,8 +392,8 @@
   ],
   [
    "assets/karsilama-falcon.js",
-   1525,
-   "122d901a254c7959b740d9c8092a60f7a1204f17fe2bf6d792f32d0343d7ae7d"
+   1524,
+   "8ac1381bdc07989011867bda4132dcd5ad691b0e13765ee426edde25e8f31568"
   ],
   [
    "assets/kullanim-falcon.js",
@@ -771,10 +771,9 @@
    "c2cf1122c1fb866a19beba2aa6769217bfadc630d392e9e41c25501e32587648"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.17.apk",
- "apkVersion": "1.90.17",
+ "apkFile": "Falcon-Ofis-v1.90.19.apk",
+ "apkVersion": "1.90.19",
  "apkSize": 17726499,
- "apkSha256": "e295d9776a89ca8463065c65b1df72b7e36d8b758873aa9730b2ae3c156a3617",
- "apkSig": "MEYCIQDR9eaD0+0atWOG5fH1mDNwARRgGCUgDmt1jyx673wIqwIhAPTSRKRBhL50MNdr4ysB5GFprxUe9gWZrLWhpKeULbSN",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@4975f9b51d51f4933011150c6f3fa157b19757d6/guncelleme/"
+ "apkSha256": "f7724ca4b234672bbdd2655de1c7663fdc2cbf3fae2d3eab5639c337faff0582",
+ "apkSig": "MEYCIQDHOnFqoTMRK6OsvdcBmQK/sN93tSW2SAMrlPgEP+DqGAIhAJM2TxXAuwQFlyvZflbfheVGZjSgElWnzEAIxyFhNX1Q"
 }
