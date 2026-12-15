@@ -589,13 +589,13 @@ test('Sham Cash dekontu (1.65): giriş / çıkış, Arapça adlar aynen, aynı i
   const db = await openDb();
   const s = require('../electron/services').createServices(db);
   const usd = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1").id;
-  const doc = { kind: 'SEND', ref: '626382846', date: '26/11/2026', time: '19:03:45', from_name: 'متن ارجن جولر', from_account: '************0951',
+  const doc = { kind: 'SEND', ref: '626382846', date: '26/11/2026', time: '19:03:45', from_name: 'أحمد أمين علي', from_account: '************1739',
     to_name: 'خليل ابراهيم علاء الدين شنكحيا', to_account: '************5465', amount: '300', currency: 'USD', note: '-', file_name: 'sham_cash_receipt.pdf' };
   const r = s.call('importShamCashReceipt', { account_id: usd, direction: 'out', amount: 300, date: '2026-11-26', doc, receipt: { relPath: 'receipts/x.pdf', originalName: 'sham_cash_receipt.pdf', mime: 'application/pdf' } });
   let tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [r.id]);
   assert.strictEqual(tx.direction, 'out'); assert.strictEqual(tx.amount, 300); assert.strictEqual(tx.pay_method, 'shamcash');
   assert.strictEqual(tx.sc_name, 'خليل ابراهيم علاء الدين شنكحيا'); assert.strictEqual(tx.sc_account, '************5465'); assert.strictEqual(tx.sc_ref, '626382846');
-  assert.deepStrictEqual(JSON.parse(tx.sc_doc).from_name, 'متن ارجن جولر');
+  assert.deepStrictEqual(JSON.parse(tx.sc_doc).from_name, 'أحمد أمين علي');
   assert.strictEqual(db.get('SELECT original_name FROM receipts WHERE transaction_id = ?', [r.id]).original_name, 'sham_cash_receipt.pdf');
   const again = s.call('importShamCashReceipt', { account_id: usd, direction: 'out', amount: 300, date: '2026-11-26', doc });
   assert.deepStrictEqual(again, { id: r.id, duplicate: true });
@@ -605,7 +605,7 @@ test('Sham Cash dekontu (1.65): giriş / çıkış, Arapça adlar aynen, aynı i
   s.call('saveCashTx', { id: r.id, account_id: usd, direction: 'out', amount: 300, date: '2026-11-26', sc_on: false, sc_note: 'Ahmet', pay_method: 'cash' });
   tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [r.id]);
   assert.strictEqual(tx.pay_method, 'shamcash'); assert.strictEqual(tx.sc_note, 'Ahmet'); assert.strictEqual(tx.sc_name, 'خليل ابراهيم علاء الدين شنكحيا');
-  const inn = s.call('importShamCashReceipt', { account_id: usd, direction: 'in', amount: 50, date: '2026-11-27', note: 'kira', doc: Object.assign({}, doc, { ref: '700', from_name: 'باسل', to_name: 'متن ارجن جولر' }) });
+  const inn = s.call('importShamCashReceipt', { account_id: usd, direction: 'in', amount: 50, date: '2026-11-27', note: 'kira', doc: Object.assign({}, doc, { ref: '700', from_name: 'باسل', to_name: 'أحمد أمين علي' }) });
   tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [inn.id]);
   assert.strictEqual(tx.direction, 'in'); assert.strictEqual(tx.sc_name, 'باسل'); assert.strictEqual(tx.sc_note, 'kira'); assert.strictEqual(tx.pay_method, 'shamcash');
   assert.throws(() => s.call('importShamCashReceipt', { account_id: usd, direction: 'in', amount: 1, date: '2026-11-27', doc: {} }), /ERR_REQUIRED/);
@@ -621,6 +621,11 @@ test('Sham Cash onayı: kasaya işlemeden sakla, tekrar kayıt oluşturma ve kas
   assert.deepStrictEqual(db.get('SELECT account_id, amount, info_only, date FROM cash_transactions WHERE id=?', [entry.id]), { account_id: usd, amount: 125.5, info_only: 1, date: '2026-11-17' });
   assert.strictEqual(db.get("SELECT SUM(amount) AS total FROM cash_transactions WHERE account_id=? AND COALESCE(info_only,0)=0", [usd]).total, before);
   assert.strictEqual(s.call('importShamCashReceipt', { ...payload, account_id: usd, add_to_cash: true }).duplicate, true);
+  const correct = { from_name: 'سلمى إبراهيم أحمد', from_account: '************0826', to_name: 'أحمد أمين علي', to_account: '************1739' };
+  s.call('scDocFill', { id: entry.id, mode: 'confirm_parties', doc: correct });
+  const corrected = db.get('SELECT sc_name, sc_account, sc_ref, amount, info_only FROM cash_transactions WHERE id=?', [entry.id]);
+  assert.deepStrictEqual(corrected, { sc_name: correct.from_name, sc_account: correct.from_account, sc_ref: 'review-test', amount: 125.5, info_only: 1 });
+  assert.throws(() => s.call('scDocFill', { id: entry.id, mode: 'confirm_parties', doc: { ...correct, from_account: 'EEEEEEEX826' } }));
   const posted = s.call('importShamCashReceipt', { ...payload, account_id: usd, add_to_cash: true, doc: { ...payload.doc, ref: 'post-test' } });
   assert.strictEqual(db.get('SELECT info_only FROM cash_transactions WHERE id=?', [posted.id]).info_only, 0);
 });
@@ -661,11 +666,11 @@ test('Fatura tahsilatı Sham Cash (1.66): sc → hareketin sc_ref / sc_doc alanl
   const s = require('../electron/services').createServices(db);
   const usd = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1").id;
   const inv = s.call('saveInvoice', { date: '2026-11-27', customer: { name: 'Müşteri' }, currency: 'USD', items: [{ name: 'Hizmet', qty: 1, price: 2145.75 }], discount: 0, tax_rate: 0 });
-  const doc = { ref: '626382846', from_name: 'متن ارجن جولر', from_account: '************0951', amount: '1000', currency: 'USD', file_name: 'sham.pdf', read_by: 'ai' };
-  const p1 = s.call('addInvoicePayment', { invoice_id: inv.id, amount: 1000, date: '2026-11-27', account_id: usd, note: 'Sham Cash', sc: { ref: '626382846', name: 'متن ارجن جولر', account: '************0951', doc } });
+  const doc = { ref: '626382846', from_name: 'أحمد أمين علي', from_account: '************1739', amount: '1000', currency: 'USD', file_name: 'sham.pdf', read_by: 'ai' };
+  const p1 = s.call('addInvoicePayment', { invoice_id: inv.id, amount: 1000, date: '2026-11-27', account_id: usd, note: 'Sham Cash', sc: { ref: '626382846', name: 'أحمد أمين علي', account: '************1739', doc } });
   const tx = db.get('SELECT t.* FROM cash_transactions t JOIN invoice_payments p ON p.cash_transaction_id = t.id WHERE p.id = ?', [p1.id]);
-  assert.strictEqual(tx.direction, 'in'); assert.strictEqual(tx.sc_ref, '626382846'); assert.strictEqual(tx.pay_method, 'shamcash'); assert.strictEqual(tx.sc_name, 'متن ارجن جولر');
-  assert.strictEqual(JSON.parse(tx.sc_doc).from_name, 'متن ارجن جولر');
+  assert.strictEqual(tx.direction, 'in'); assert.strictEqual(tx.sc_ref, '626382846'); assert.strictEqual(tx.pay_method, 'shamcash'); assert.strictEqual(tx.sc_name, 'أحمد أمين علي');
+  assert.strictEqual(JSON.parse(tx.sc_doc).from_name, 'أحمد أمين علي');
   assert.throws(() => s.call('addInvoicePayment', { invoice_id: inv.id, amount: 10, account_id: usd, sc: { ref: '626382846' } }), /ERR_SC_DUPLICATE/);
   // Kasa → Sham Cash dekontu ile kaydedilmiş işlem no da tahsilatta tekrar kullanılamaz (ve tersi: importShamCashReceipt duplicate döner)
   s.call('importShamCashReceipt', { account_id: usd, direction: 'in', amount: 5, date: '2026-11-27', doc: { ref: '900' } });
@@ -921,7 +926,7 @@ test('Sham Cash dekontu (1.82): her alan saklanır, karşı taraf kişi olur, ge
   const acc = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1");
   // çevrimdışı okuma: kuruş kaybı + saat dosya adından
   const doc = { kind: 'RECEIVE', ref: '631922322', date: '29/11/2026', time: '10:55:47', time_src: 'file', from_name: 'MUSA IBRAHIM', from_account: '************0921',
-    to_name: 'متن ارجن جولر', to_account: '************0951', amount: '2,145', currency: 'USD', note: 'SW NUH CONNECTORS PROJECT', generated: '29/11/2026',
+    to_name: 'أحمد أمين علي', to_account: '************1739', amount: '2,145', currency: 'USD', note: 'SW NUH CONNECTORS PROJECT', generated: '29/11/2026',
     file_name: 'sham_cash_receipt_20261129_105547_x.pdf', extra: { FEE: '0.00 USD' } };
   const r = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'in', amount: 2145, date: '2026-11-29', doc, note: '' });
   let t = db.get('SELECT * FROM cash_transactions WHERE id = ?', [r.id]);
@@ -1009,6 +1014,9 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     const assets = path.join(w, 'assets');
     const bundle = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^index-.*\.js$/.test(f))), 'utf8');
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
+    assert.ok(bundle.includes("mode === 'confirm_parties'"));
+    const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
+    assert.ok(phoneUi.includes('D.editParties(t.id'));
     assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');
     const readFunction = (name) => { const i = bundle.indexOf('  function ' + name + '('); return bundle.slice(i, bundle.indexOf('\n  }', i) + 4); };
     const phoneMeta = require('node:vm').runInNewContext([readFunction('extraJson'), readFunction('metaJson'), 'metaJson'].join('\n'), { optText: (x) => x.trim() || null });
@@ -1050,7 +1058,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
     pending: () => !acknowledged, peek: () => JSON.stringify(files), ack() { acknowledged = true; },
     read: (path) => Buffer.from(path.slice(-1)).toString('base64'), remove: (path) => removed.push(path)
   } };
-  const ctx = vm.createContext({ window, document, console, clearTimeout, atob, setTimeout: (callback, delay) => { if (!delay) queueMicrotask(callback); }, localStorage: {
+  const ctx = vm.createContext({ window, document, console, clearTimeout, atob, setInterval, clearInterval, setTimeout: (callback, delay) => { if (!delay) queueMicrotask(callback); }, localStorage: {
     getItem: (key) => logs.get(key), setItem: (key, value) => logs.set(key, value)
   } });
   vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
@@ -1077,7 +1085,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   };
   await batch[0].readResult(await batch[0].loadBytes(), 'application/pdf', '0.pdf');
   let deadline, scanOptions;
-  ctx.setTimeout = (fn, ms) => { if (ms === 12000) deadline = fn; };
+  ctx.setTimeout = (fn, ms) => { if (ms === 20000) deadline = fn; };
   window.FalconShamDekont.read = (...args) => { scanOptions = args[5]; return new Promise(() => {}); };
   const stalled = batch[0].readResult(new Uint8Array([1]), 'application/pdf', '0.pdf');
   deadline();
@@ -1382,6 +1390,12 @@ test('Sham Cash PDF: transfer tutarı ve yönü İngilizce ve Arapça etiketlerd
   const ar = D.parseText('شام كاش\nنوع المعاملة: استلام\nرقم المعاملة: ٨٠٥١٢٣٤٥٧\nتاريخ المعاملة: ١٢/١٢/٢٠٢٦ ١١:٤٢:١٢\nالمرسل: أحمد أمين\n١٬٢٥٠٫٧٥ دولار المبلغ\nالحساب: ٠١٢٣');
   assert.deepStrictEqual([D.kindDir(ar.kind), ar.ref, ar.date, ar.time, D.amountNum(ar.amount), ar.currency, ar.from_name],
     ['in', '805123457', '12/12/2026', '11:42:12', 1250.75, 'USD', 'أحمد أمين']);
+  const damaged = D.parseText('SENDER NAME: EEEEEEEX39]\nSENDER ACCOUNT: EEEEEEEX39]\nRECIPIENT NAME: EEEEEEEX826\nRECIPIENT ACCOUNT: EEEEEEEX826');
+  assert.deepStrictEqual([damaged.from_name, damaged.from_account, damaged.to_name, damaged.to_account], ['', '', '', '']);
+  const original = D.parseText('SENDER NAME: أحمد أمين علي\nSENDER ACCOUNT: ************1739\nRECIPIENT NAME: سلمى إبراهيم أحمد\nRECIPIENT ACCOUNT: ************0826');
+  assert.equal(original.to_name, 'سلمى إبراهيم أحمد');
+  assert.equal(original.from_account, '************1739');
+  assert.equal(original.to_account, '************0826');
   const malformed = D.parseText('TRANSACTION: RECEIVE\nTRANSACTION DATE: 31/02/2026\nAMOUNT: 300 USD 50 USD\nFEE: 50 USD');
   assert.strictEqual(malformed.date, '');
   assert.strictEqual(malformed.amount, '');
@@ -1465,7 +1479,7 @@ test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle in
     }
   } };
   require('node:vm').runInNewContext(read('dist/assets/paylas-falcon.js'), {
-    window, document, console, atob, setTimeout() {}, clearTimeout, localStorage: {
+    window, document, console, atob, setTimeout() {}, clearTimeout, setInterval, clearInterval, localStorage: {
       getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)
     }
   });
@@ -1479,6 +1493,7 @@ test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle in
   share.run();
   await tick();
   assert.match(views[0].children[0].children[0].textContent, /1[/]2/);
+  assert.match(views[0].children[2].textContent, /Geçen \d+ sn · Tahmini kalan \d+ sn/);
   views[0].children[0].children[1].onclick();
   await tick();
   share.run();

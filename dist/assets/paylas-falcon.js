@@ -1,12 +1,12 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.25';
+  var VERSION = '1.90.26';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
-    tr: { reading: 'Dekont okunuyor · {n}/{total}', cancel: 'İptal et', cancelAll: 'Tümünü iptal et', got: 'Paylaşılan dekont alındı.', noreader: 'Paylaşılan dekont açılamadı. Dosyalar saklandı.', title: 'Paylaş ile dekont ekleme', desc: 'Sham Cash PDF veya görselini Paylaş → Falcon Ofis ile gönderin. Uygulama dekontu okur ve kasaya ekleme seçimini onayınıza sunar.', old: 'Paylaşım desteği için uygulamayı güncelleyin.', ready: 'Falcon Ofis paylaşım listesinde hazır.', last: 'Son paylaşılanlar', none: 'Henüz paylaşılan dekont yok.', big: 'Dosya 25 MB sınırını aşıyor: {n}', nofile: 'Paylaşımda okunabilir dosya yok.', notype: 'PDF veya görsel seçin: {n}', open: 'İncele' },
-    en: { reading: 'Reading receipt · {n}/{total}', cancel: 'Cancel', cancelAll: 'Cancel all', got: 'Shared receipt received.', noreader: 'Could not open the shared receipt. The files are kept.', title: 'Add receipts by sharing', desc: 'Send a Sham Cash PDF or image via Share → Falcon Ofis. Review the receipt and choose whether to post it to the cash box.', old: 'Update the app to enable sharing.', ready: 'Falcon Ofis is available in the share menu.', last: 'Recently shared', none: 'No receipts shared yet.', big: 'File exceeds the 25 MB limit: {n}', nofile: 'No readable file was shared.', notype: 'Choose a PDF or image: {n}', open: 'Review' },
-    ar: { reading: 'قراءة الإيصال · {n}/{total}', cancel: 'إلغاء', cancelAll: 'إلغاء الكل', got: 'تم استلام الإيصال.', noreader: 'تعذّر فتح الإيصال. حُفظت الملفات.', title: 'إضافة الإيصالات بالمشاركة', desc: 'أرسل إيصال شام كاش بصيغة PDF أو صورة عبر مشاركة ← Falcon Ofis. راجع الإيصال واختر ترحيله إلى الصندوق.', old: 'حدّث التطبيق لتفعيل المشاركة.', ready: 'Falcon Ofis متاح في قائمة المشاركة.', last: 'الإيصالات الأخيرة', none: 'لم تتم مشاركة أي إيصال بعد.', big: 'يتجاوز الملف 25 ميغابايت: {n}', nofile: 'لم تتم مشاركة ملف قابل للقراءة.', notype: 'اختر ملف PDF أو صورة: {n}', open: 'مراجعة' }
+    tr: { reading: 'Dekont okunuyor · {n}/{total}', timing: 'Geçen {elapsed} sn · Tahmini kalan {remaining} sn', cancel: 'İptal et', cancelAll: 'Tümünü iptal et', got: 'Paylaşılan dekont alındı.', noreader: 'Paylaşılan dekont açılamadı. Dosyalar saklandı.', title: 'Paylaş ile dekont ekleme', desc: 'Sham Cash PDF veya görselini Paylaş → Falcon Ofis ile gönderin. Uygulama dekontu okur ve kasaya ekleme seçimini onayınıza sunar.', old: 'Paylaşım desteği için uygulamayı güncelleyin.', ready: 'Falcon Ofis paylaşım listesinde hazır.', last: 'Son paylaşılanlar', none: 'Henüz paylaşılan dekont yok.', big: 'Dosya 25 MB sınırını aşıyor: {n}', nofile: 'Paylaşımda okunabilir dosya yok.', notype: 'PDF veya görsel seçin: {n}', open: 'İncele' },
+    en: { reading: 'Reading receipt · {n}/{total}', timing: 'Elapsed {elapsed} s · About {remaining} s left', cancel: 'Cancel', cancelAll: 'Cancel all', got: 'Shared receipt received.', noreader: 'Could not open the shared receipt. The files are kept.', title: 'Add receipts by sharing', desc: 'Send a Sham Cash PDF or image via Share → Falcon Ofis. Review the receipt and choose whether to post it to the cash box.', old: 'Update the app to enable sharing.', ready: 'Falcon Ofis is available in the share menu.', last: 'Recently shared', none: 'No receipts shared yet.', big: 'File exceeds the 25 MB limit: {n}', nofile: 'No readable file was shared.', notype: 'Choose a PDF or image: {n}', open: 'Review' },
+    ar: { reading: 'قراءة الإيصال · {n}/{total}', timing: 'المدة {elapsed} ث · المتبقي تقريبًا {remaining} ث', cancel: 'إلغاء', cancelAll: 'إلغاء الكل', got: 'تم استلام الإيصال.', noreader: 'تعذّر فتح الإيصال. حُفظت الملفات.', title: 'إضافة الإيصالات بالمشاركة', desc: 'أرسل إيصال شام كاش بصيغة PDF أو صورة عبر مشاركة ← Falcon Ofis. راجع الإيصال واختر ترحيله إلى الصندوق.', old: 'حدّث التطبيق لتفعيل المشاركة.', ready: 'Falcon Ofis متاح في قائمة المشاركة.', last: 'الإيصالات الأخيرة', none: 'لم تتم مشاركة أي إيصال بعد.', big: 'يتجاوز الملف 25 ميغابايت: {n}', nofile: 'لم تتم مشاركة ملف قابل للقراءة.', notype: 'اختر ملف PDF أو صورة: {n}', open: 'مراجعة' }
   };
   var ui = function () { var l = (document.documentElement.lang || 'tr').slice(0, 2); return TX[l] ? l : 'tr'; };
   var t = function (k, o) { var s = (TX[ui()] || TX.tr)[k] || TX.tr[k] || k; if (o) Object.keys(o).forEach(function (x) { s = s.split('{' + x + '}').join(o[x] == null ? '' : o[x]); }); return s; };
@@ -70,17 +70,19 @@
     if (!S() || typeof S().busy !== 'function') return;
     try { if (activeReads === 1 && change === 1) S().busy(true, ''); if (activeReads === 0) S().busy(false, ''); } catch (e) {}
   }
+  var READ_TIMEOUT = 20000;
   function scanReceipt(u8, mime, name, manual) {
     var reader = window.FalconShamDekont;
+    var started = Date.now();
     var options = { localOnly: true, shared: true }, timer;
     var fallback = function () { return { doc: {}, source: 'none', diffs: [], preview: options.preview }; };
     readProgress(1);
     var scan = Promise.resolve().then(function () {
       return reader.read(u8, mime, name, null, null, options);
     }).catch(fallback);
-    var deadline = new Promise(function (resolve) { timer = setTimeout(resolve, 12000); });
+    var deadline = new Promise(function (resolve) { timer = setTimeout(resolve, READ_TIMEOUT); });
     return Promise.race(manual ? [scan, manual, deadline] : [scan, deadline]).then(function (result) {
-      return result || fallback();
+      return Object.assign({}, result || fallback(), { readMs: Date.now() - started });
     }).finally(function () {
       options.stopped = true;
       clearTimeout(timer);
@@ -89,7 +91,7 @@
   }
 
   // Yalnız yeni paylaşımları tara. Kalıcı sıradaki eski dosyalar kullanıcıyı bekler.
-  var background = null, results = new Map();
+  var background = null, results = new Map(), averageRead = READ_TIMEOUT;
   function cancelBackground() {
     if (!background) return;
     background.cancelled = true;
@@ -131,6 +133,17 @@
     };
     items.forEach(job.add);
     cancel.onclick = cancelBackground;
+    var timing = el('div', { class: 'muted' });
+    bar.appendChild(timing);
+    job.started = Date.now();
+    job.updateTime = function () {
+      var now = Date.now();
+      var pending = job.items.slice(job.index + 1).filter(function (task) { return !task.cancelled; }).length;
+      var activeTime = job.active ? now - job.active.started : 0;
+      var remaining = Math.max(0, averageRead - activeTime) + pending * averageRead;
+      timing.textContent = t('timing', { elapsed: Math.floor((now - job.started) / 1000), remaining: Math.ceil(remaining / 1000) });
+    };
+    job.timer = setInterval(job.updateTime, 1000);
     document.body.appendChild(bar);
     processBatch(job);
   }
@@ -140,8 +153,10 @@
       for (; job.index < job.items.length && !job.cancelled; job.index++) {
         var task = job.items[job.index];
         if (task.cancelled) continue;
+        task.started = Date.now();
         job.active = task;
         job.update();
+        job.updateTime();
         var it = task.file;
         try {
           var bytes = await bytesOf(it, task);
@@ -150,6 +165,7 @@
           // Önizlemeyi incelerken üret, çok sayıda büyük tuvali bellekte tutma.
           if (task.cancelled) continue;
           if (result.source !== 'none') {
+            averageRead = Math.max(1000, 0.7 * (Date.now() - task.started) + 0.3 * averageRead);
             results.set(it.path, Object.assign({}, result, { preview: null, canvas: null }));
           }
         } catch (e) { /* Okunamayan asıl dosya elle inceleme için sırada kalır. */ }
@@ -160,6 +176,7 @@
         }
       }
     } finally {
+      clearInterval(job.timer);
       readProgress(-1);
       job.bar.remove();
       if (background === job) background = null;

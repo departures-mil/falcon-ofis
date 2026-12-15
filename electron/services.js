@@ -353,6 +353,20 @@ function createServices(db, { removeFile = () => {} } = {}) {
     let old = {};
     try { old = JSON.parse(t.sc_doc) || {}; } catch { old = {}; }
     const nd = scKeep(doc && typeof doc === 'object' ? doc : {});
+    if (mode === 'confirm_parties') {
+      const keys = ['from_name', 'from_account', 'to_name', 'to_account'];
+      const out = Object.assign({}, old);
+      for (const key of keys) {
+        const value = nd[key] || '';
+        if (key.endsWith('_name') && !/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(value)) throw new AppError('ERR_REQUIRED');
+        if (key.endsWith('_account') && value && !/^(?:\*{4,}\d{4}|\d{4,})$/.test(value)) throw new AppError('ERR_REQUIRED');
+        out[key] = value;
+      }
+      const other = scOther(t.direction, out);
+      db.run(`UPDATE cash_transactions SET sc_doc=?, sc_name=?, sc_account=?, updated_at=${now} WHERE id=?`,
+        [JSON.stringify(out), other.name || null, other.account || null, id]);
+      return { id, doc: out };
+    }
     const late = mode === 'late';
     const repair = mode === 'repair' && !!(doc && doc._amount_ok); // falcon-1821-guard
     const changed = [];

@@ -12,11 +12,12 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.25';
+  var VERSION = '1.90.26';
 
   // ---------- dil ----------
   var TX = {
     tr: {
+      editParties: "Adları ve hesapları düzelt", confirmParties: "Adları ve hesapları dekontla karşılaştırdım.", checkAccounts: "Hesap numarasını dekonttan kontrol edin.", readElapsed: "Okuma {s} sn", saveElapsed: "Kayıt tamamlandı · {s} sn", checkNames: "Gönderen ve alıcı adlarını dekonttan kontrol edin ve eksik adları girin.",
       btn: 'Sham Cash dekontu', btnTip: 'Sham Cash dekontunu (PDF ya da resim) okuyup kasaya giriş / çıkış olarak kaydeder',
       title: 'Sham Cash dekontları', pick: '📄 Dekont seç (PDF / resim)', drop: 'Dekontları buraya sürükleyin ya da seçin. Birden fazla olabilir.',
       inbox: '📁 Dekont klasörü', inboxTip: 'Bu klasöre konan dekontlar program açıkken kendiliğinden okunur',
@@ -57,6 +58,7 @@
       other_acc_in: 'Gönderen hesap', other_acc_out: 'Alıcı hesap', ocrSham: 'Sham Cash dekontu tanındı'
     },
     en: {
+      editParties: "Correct names and accounts", confirmParties: "I checked the names and accounts against the receipt.", checkAccounts: "Check the account number against the receipt.", readElapsed: "Read in {s} s", saveElapsed: "Saved in {s} s", checkNames: "Check the sender and recipient names against the receipt and enter any missing names.",
       btn: 'Sham Cash receipt', btnTip: 'Reads a Sham Cash receipt (PDF or image) and records it as cash in / cash out',
       title: 'Sham Cash receipts', pick: '📄 Choose receipt (PDF / image)', drop: 'Drag receipts here or choose them. You can add several.',
       inbox: '📁 Receipts folder', inboxTip: 'Receipts placed in this folder are read automatically while the program is open',
@@ -97,6 +99,7 @@
       other_acc_in: 'Sender account', other_acc_out: 'Recipient account', ocrSham: 'Sham Cash receipt recognised'
     },
     ar: {
+      editParties: "تصحيح الأسماء والحسابات", confirmParties: "قارنت الأسماء والحسابات بالإيصال.", checkAccounts: "تحقق من رقم الحساب في الإيصال.", readElapsed: "مدة القراءة {s} ث", saveElapsed: "تم الحفظ خلال {s} ث", checkNames: "تحقق من اسمي المرسل والمستلم في الإيصال وأدخل الأسماء الناقصة.",
       btn: 'إيصال شام كاش', btnTip: 'يقرأ إيصال شام كاش (PDF أو صورة) ويسجّله كإدخال أو إخراج في الصندوق',
       title: 'إيصالات شام كاش', pick: '📄 اختيار إيصال (PDF / صورة)', drop: 'اسحب الإيصالات إلى هنا أو اخترها. يمكن إضافة أكثر من إيصال.',
       inbox: '📁 مجلد الإيصالات', inboxTip: 'تُقرأ الإيصالات الموضوعة في هذا المجلد تلقائياً أثناء عمل البرنامج',
@@ -369,10 +372,28 @@
       });
     });
   }
+  var NAME_FIELDS = ['from_name', 'to_name'];
+  function receiptName(value) {
+    var name = clean(value).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+    if (!/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(name)) return '';
+    if (/(\p{L})\1{3,}/iu.test(name) || /\b(?:sender|recipient|account|transaction)\b/i.test(name)) return '';
+    return name;
+  }
+  function receiptAccount(value) {
+    var account = latinDigits(value).replace(/\s/g, '');
+    if (/^\*{4,}\d{4}$/.test(account)) return '************' + account.slice(-4);
+    return /^\d{4,}$/.test(account) ? account : '';
+  }
+  function matchingName(a, b) {
+    return a && b && clean(a).normalize('NFC') === clean(b).normalize('NFC') ? a : '';
+  }
+
   function normDoc(o) {
     o = o || {};
     var d = {};
     ['kind', 'ref', 'date', 'time', 'from_name', 'from_account', 'to_name', 'to_account', 'amount', 'currency', 'note', 'generated'].forEach(function (k) { d[k] = clean(o[k]); });
+    NAME_FIELDS.forEach(function (k) { d[k] = receiptName(d[k]); });
+    ['from_account', 'to_account'].forEach(function (k) { d[k] = receiptAccount(d[k]); });
     d.ref = latinDigits(d.ref).replace(/\s/g, '');
     if (d.currency) d.currency = curOf(d.currency) || d.currency.toUpperCase();
     if (!d.currency) d.currency = curOf(o.amount);
@@ -446,7 +467,7 @@
         return W.eng.recognize(cv, {}, { blocks: true });
       }).then(function (r) {
         var page = onPage ? onPage(r.data.text) : null;
-        if (page && r.data.confidence >= 92 && hasReceiptCore(page)) return page;
+        if (page && r.data.confidence >= 92 && hasReceiptCore(page) && page.from_name && page.to_name) return page;
         var lines = [];
         (r.data.blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { lines.push(l); }); }); });
         var pos = {};
@@ -472,10 +493,22 @@
                 if (mode !== 'name') return;
                 return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
                   .then(function () { return W.eng.recognize(c); }).then(function (x) {
-                    var tx = clean(x.data.text).replace(/[^A-Za-z .'\-]/g, '').trim();
-                    var arOk = /[\u0600-\u06FF]{2,}/.test(out[k].text) && !/\d/.test(out[k].text) && out[k].conf >= 60;
-                    if (/^[A-Za-z][A-Za-z .'\-]{2,}$/.test(tx) && x.data.confidence >= 60 && !arOk) out[k] = { text: tx, conf: x.data.confidence };
+                    var tx = receiptName(x.data.text);
+                    var arOk = /[\u0600-\u06FF]{2,}/.test(out[k].text) && !!receiptName(out[k].text);
+                    if (/^[A-Za-z][A-Za-z .'\-]{2,}$/.test(tx) && x.data.confidence >= 80 && !arOk && !/[\u0600-\u06FF]/.test(out[k].text)) out[k] = { text: tx, conf: x.data.confidence };
                   }, function () {});
+              }).then(function () {
+                if (mode !== 'name' || !receiptName(out[k].text) || out[k].conf < 80) return;
+                var arabic = /\p{Script=Arabic}/u.test(out[k].text);
+                var worker = arabic ? W.ara : W.eng;
+                var alternate = framed(crop(cv, x, Math.max(0, b.y0 - pad), xr - x,
+                  Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain'));
+                return worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1' })
+                  .then(function () { return worker.recognize(alternate, {}, { blocks: arabic }); })
+                  .then(function (r) {
+                    var name = arabic ? (spacedName(r.data, alternate.height) || r.data.text) : r.data.text;
+                    out[k].text = r.data.confidence >= 80 ? matchingName(receiptName(out[k].text), receiptName(name)) : '';
+                  }, function () { out[k].text = ''; });
               });
           });
         };
@@ -576,11 +609,11 @@
           if (whole.amount && amountNum(whole.amount) && Math.trunc(amountNum(whole.amount)) === Math.trunc(amountNum(d.amount) || -1) && /[.,]\d{1,2}$/.test(whole.amount) && !/[.,]\d{1,2}$/.test(d.amount)) d.amount = whole.amount;
           if (whole.extra) d.extra = whole.extra;
           ['from_account', 'to_account'].forEach(function (k) {
-            var l4 = function (v) { var m = /(\d{4})\D*$/.exec(String(v || '').replace(/\s/g, '')); return m ? m[1] : ''; };
+            var l4 = function (v) { var a = receiptAccount(v); return /^(?:\*{12})?\d{4}$/.test(a) ? a.slice(-4) : ''; };
             var c = [l4(d[k]), l4(out[k + '2'] && out[k + '2'].text), l4(out[k + '3'] && out[k + '3'].text), /\*{4,}\s*\d{4}\s*$/.test(whole[k] || '') ? l4(whole[k]) : ''].filter(Boolean), cnt = {};
             c.forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; });
             var best = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
-            if (best && cnt[best] >= 2) d[k] = '************' + best;
+            d[k] = best && cnt[best] >= 2 ? '************' + best : '';
           });
           return d;
         });
@@ -616,9 +649,11 @@
     d.date = iso ? dateFix(('0' + iso[3]).slice(-2) + '/' + ('0' + iso[2]).slice(-2) + '/' + iso[1]) : dateFix(dt.split(/\s-\s|\s+-|-\s+/)[0]);
     var gen = /(\d{1,2}[\/7\-.]+\d{1,2}[\/7\-.]+\d{4})/.exec(g('generated'));
     d.generated = gen ? dateFix(gen[1]) : '';
-    d.from_name = g('from_name'); d.to_name = g('to_name');
+    NAME_FIELDS.forEach(function (k) {
+      d[k] = o[k] && o[k].conf >= 80 ? receiptName(g(k)) : '';
+    });
     // Sham Cash hesapları maskeli yazılır: "************" + son 4 hane (yalnız son 4 hane okunur)
-    var acc = function (s) { var m = /(\d{4})\D*$/.exec(String(s).replace(/\s/g, '')); return m ? '************' + m[1] : ''; };
+    var acc = function (s) { var a = receiptAccount(s); return /^(?:\*{12})?\d{4}$/.test(a) ? '************' + a.slice(-4) : ''; };
     d.from_account = acc(digits('from_account')); d.to_account = acc(digits('to_account'));
     var am = /([\d.,]+)\s*([A-Z]{3})?/.exec(digits('amount').replace(/\s+(?=[\d])/g, ''));
     d.amount = am ? am[1] : ''; d.currency = curOf(g('amount')) || curOf(g('amount2')) || '';
@@ -721,7 +756,7 @@
       if (!text || ro.offFirst === false) return null;
       var pt = parseText(text);
       pt._text = true;
-      return hasReceiptCore(pt) && offTrusted(pt) ? pt : null;
+      return hasReceiptCore(pt) && pt.from_name && pt.to_name && offTrusted(pt) ? pt : null;
     };
     var cvP = toCanvas(u8, mime, exactText).catch(function () { return null; });
     if (mime !== 'application/pdf') return readCompared(u8, mime, name, cvP, onStep, ro);
@@ -733,7 +768,7 @@
       delete d._text;
       var checks = {};
       FIELDS.forEach(function (k) { if (d[k]) checks[k] = 'off'; });
-      return { doc: d, source: 'offline', offDoc: Object.assign({}, d), checks: checks, diffs: [], verified: true, offFirst: true, preview: null };
+      return { doc: d, source: 'offline', offDoc: Object.assign({}, d), checks: checks, diffs: [], verified: true, exactText: true, offFirst: true, preview: null };
     });
   }
   function readCompared(u8, mime, name, cvP, onStep, ro) {
@@ -754,7 +789,7 @@
       if (!cv || ro.stopped) return null;
       if (ro.shared) ro.preview = cv.canvas;
       var pt = cv.text ? parseText(cv.text) : null;
-      if (hasReceiptCore(pt)) { pt._text = true; return pt; }
+      if (hasReceiptCore(pt) && pt.from_name && pt.to_name) { pt._text = true; return pt; }
       if (pt) delete pt._text;
       return localScan(cv.canvas, ro).then(function (ocr) {
         if (!pt || !(pt.ref || pt.amount)) return ocr;
@@ -763,6 +798,7 @@
         var merged = Object.assign({}, ocr);
         FIELDS.forEach(function (k) { if (pt[k]) merged[k] = pt[k]; });
         if (pt.amount) delete merged._amountVoted;
+        NAME_FIELDS.forEach(function (k) { if (pt[k]) merged[k] = pt[k]; });
         return merged;
       });
     }).then(function (d) { return d || null; }, function () { return null; }).then(function (d) { st.off.done = Date.now(); st.off.ok = !!d; st.off.no = !d; tick(); return d; });
@@ -782,6 +818,11 @@
           if (!validDate(doc.date) && validDate(fn.date)) doc.date = fn.date;
           if (doc.time && fn.time && doc.date === fn.date && Math.abs(secs(doc.time) - secs(fn.time)) > 600 && source === 'offline') diffs.push('time');
         }
+        NAME_FIELDS.forEach(function (k) {
+          if (off && off._text && off[k]) doc[k] = off[k];
+          else if (ai && off && ai[k] && off[k]) doc[k] = matchingName(ai[k], off[k]);
+          else if (source === 'both') doc[k] = receiptName(doc[k] || off[k]);
+        });
         if (!doc.currency && off && off.currency) doc.currency = off.currency;
         // v1.82: iki okumadan biri tutarın kuruşlarını kaybetmişse (tam sayı kısmı aynı) kuruşlu olan esas
         var oth = ai ? off : ai;
@@ -791,7 +832,7 @@
         if (oth && !doc.amount && oth.amount) doc.amount = oth.amount;
         if (oth && !validDate(doc.date) && validDate(oth.date)) doc.date = oth.date;
         if (!doc.time && oth && oth.time) doc.time = oth.time;
-        ['note', 'generated', 'from_name', 'from_account', 'to_name', 'to_account', 'kind'].forEach(function (k) { if ((!doc[k] || doc[k] === '-') && oth && oth[k] && oth[k] !== '-' && !(oth._partial && PARTIAL_SKIP.indexOf(k) >= 0)) doc[k] = oth[k]; });
+        ['note', 'generated', 'from_account', 'to_account', 'kind'].forEach(function (k) { if ((!doc[k] || doc[k] === '-') && oth && oth[k] && oth[k] !== '-' && !(oth._partial && PARTIAL_SKIP.indexOf(k) >= 0)) doc[k] = oth[k]; });
         if (oth && oth.extra) doc.extra = Object.assign({}, oth.extra, doc.extra || {});
         if (doc.time) doc.time_src = 'doc';
         if (fn && !doc.time && fn.time && validDate(doc.date) && doc.date === fn.date) { doc.time = fn.time; doc.time_src = 'file'; }
@@ -856,16 +897,20 @@
     if (ro.stopped) return Promise.resolve(null);
     return limitedOcr(function () { return viaYz(canvas); }, ro.shared ? 3000 : 18000).then(function (model) {
       if (ro.stopped) return null;
-      if (hasReceiptCore(model)) return model;
+
       var page = null;
       var region = ocrAvailable() ? limitedOcr(function () { return viaOcr(canvas, function (text) {
         var d = parseText(text);
         if (!d.ref && !d.amount) return null;
+        NAME_FIELDS.forEach(function (k) { d[k] = ''; });
         page = d;
         return d;
-      }); }, ro.shared ? 5500 : 23000) : Promise.resolve(null);
+      }); }, ro.shared ? 14500 : 23000) : Promise.resolve(null);
       return region.then(function (precise) {
         var best = mergeOff(model, precise || page);
+        if (best && model) {
+          NAME_FIELDS.forEach(function (k) { if (!precise || !precise[k]) best[k] = ''; });
+        }
         if (ro.stopped || hasReceiptCore(best)) return best;
         return limitedOcr(function () { return textOcr(canvas); }, ro.shared ? 2000 : 7000).then(function (text) {
           return mergeOff(best, text);
@@ -929,7 +974,7 @@
         if (!/TRANSACTION|SENDER|RECIPIENT|AMOUNT|المرسل|المبلغ/i.test(txt)) return null;
         var d = parseText(txt);
         // hesaplar maskeli ("************" + son 4 hane); yıldızlarla karışan hane varsa güvenilmez → boş (Tesseract'ın son-4 okuması kullanılır)
-        ['from_account', 'to_account'].forEach(function (k) { var v = String(d[k] || '').replace(/[^*\d]/g, ''), m = /^\*{8,}(\d{4})$/.exec(v); d[k] = m ? '************' + m[1] : ''; });
+        ['from_account', 'to_account'].forEach(function (k) { var v = d[k] || '', m = /^\*{8,}(\d{4})$/.exec(v); d[k] = m ? '************' + m[1] : ''; });
         var g = /GENERATED[^\d]*(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/i.exec(txt);
         if (g) d.generated = ('0' + g[1]).slice(-2) + '/' + ('0' + g[2]).slice(-2) + '/' + g[3];
         if (!d.note || /^[-–—~_.]+$/.test(d.note)) d.note = '-';
@@ -945,6 +990,9 @@
     var out = Object.assign({}, y);
     if (y.ref && t.ref && y.ref !== t.ref) return y;
     FIELDS.forEach(function (k) { if (!out[k] && t[k]) out[k] = t[k]; });
+    NAME_FIELDS.forEach(function (k) {
+      if (y[k] && t[k]) out[k] = matchingName(y[k], t[k]);
+    });
     if (t.extra) out.extra = Object.assign({}, t.extra, out.extra || {});
     ['from_account', 'to_account'].forEach(function (k) { if (/^\*{12}\d{4}$/.test(t[k] || '') && !t._partial) out[k] = t[k]; });
     if (t._conf) out._conf = t._conf;
@@ -982,7 +1030,7 @@
     return Promise.resolve(FD.ocr(canvas)).then(function (txt) {
       if (!txt || !/TRANSACTION|SENDER|RECIPIENT|AMOUNT|المرسل|المبلغ/i.test(txt)) return null;
       var d = parseText(txt);
-      ['from_name', 'to_name'].forEach(function (k) { if (/[\u0600-\u06FF]/.test(d[k])) d[k] = clean(d[k].replace(/(^|\s)[A-Za-z][A-Za-z.]*(?=\s|$)/g, ' ')); });
+      NAME_FIELDS.forEach(function (k) { d[k] = ''; });
       ['from_account', 'to_account'].forEach(function (k) { d[k] = /\*{4,}\d{4}$/.test(d[k]) ? d[k] : ''; });
       if (d.note && /^[-–—~_.]+$/.test(d.note)) d.note = '-';
       d._partial = true;
@@ -1049,8 +1097,9 @@
     }
     var tm = (latinDigits(value.time) + ' ' + stamp).match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
     if (tm) d.time = tm[1].padStart(2, '0') + ':' + tm[2] + (tm[3] ? ':' + tm[3] : '');
-    ['from_name', 'to_name', 'note', 'generated'].forEach(function (k) { d[k] = value[k] || d[k]; });
-    ['from_account', 'to_account'].forEach(function (k) { d[k] = latinDigits(value[k]).replace(/\s/g, ''); });
+    NAME_FIELDS.forEach(function (k) { d[k] = receiptName(value[k]); });
+    ['note', 'generated'].forEach(function (k) { d[k] = value[k] || d[k]; });
+    ['from_account', 'to_account'].forEach(function (k) { d[k] = receiptAccount(value[k]); });
     d.amount = readMoney(value.amount);
     d.currency = curOf(value.currency) || curOf(value.amount);
     d.note = d.note || '-';
@@ -1587,6 +1636,7 @@
 
   // Tek dekont kartı. src: { file: {relPath, originalName, mime, side}, bytes?, inbox?, result? }
   function card(src, refresh) {
+    var readStarted = Date.now();
     var file = src.file || {}, st = el('div', { class: 'scd-st', text: t('reading') }), pv = el('div', { class: 'scd-pv', title: t('openOriginal') });
     var body = el('div'), c = el('div', { class: 'scd-card' }, [pv, el('div', {}, [el('div', { class: 'muted', text: file.originalName || '' }), st, body])]);
     pv.addEventListener('click', function () { if (file.relPath && F().files && F().files.open) F().files.open(file.relPath); });
@@ -1621,14 +1671,17 @@
     });
 
     function form(res, accs, cats, me, dup, u8) {
-      var d = res.doc;
+      var d = Object.assign({}, res.doc);
+      var confirmParties = src.shared && res.source !== 'side' && !res.exactText;
+      var checkedParties = el('input', { type: 'checkbox' });
       var SRC = { side: ['ok', 'readSide'], both: res.diffs.length ? ['warn', 'readDiff'] : ['ok', 'readBoth'], ai: ['ok', 'readAi'], offline: ['warn', 'readOff'], none: ['err', 'readNone'] }[res.source];
       st.className = 'scd-st ' + SRC[0]; st.textContent = t(SRC[1]) + (res.source === 'offline' && res.aiError && res.aiError !== 'fail' ? ' · ' + t('readNoAi') : '');
       if (dup) { st.className = 'scd-st warn'; st.textContent = t('dup'); }
+      st.textContent += ' · ' + t('readElapsed', { s: ((res.readMs ?? (Date.now() - readStarted)) / 1000).toFixed(1) });
       var inp = {};
       var fld = function (k, wide, ltr) {
         var i = el('input', { value: d[k] || '', dir: ltr ? 'ltr' : 'auto' });
-        i.addEventListener('input', function () { d[k] = i.value; if (k === 'from_name' || k === 'to_name' || /account/.test(k)) updDir(); if (k === 'currency') updAcc(); });
+        i.addEventListener('input', function () { d[k] = i.value; if (NAME_FIELDS.indexOf(k) >= 0 || /account/.test(k)) checkedParties.checked = false; if (k === 'from_name' || k === 'to_name' || /account/.test(k)) updDir(); if (k === 'currency') updAcc(); });
         inp[k] = i;
         return el('label', { class: (wide ? 'wide ' : '') + (res.diffs.indexOf(k) >= 0 ? 'diff' : ''), title: res.diffs.indexOf(k) >= 0 ? t('checkField') : null }, [el('span', { text: t(k) }), i]);
       };
@@ -1704,6 +1757,10 @@
       var skipBtn = el('button', { type: 'button', class: 'btn', text: t(src.review ? 'batchLater' : 'skip'), onclick: later });
       var act = el('div', { class: 'scd-act' }, [skipBtn, saveBtn]);
       body.appendChild(el('div', { class: 'scd-h', text: t('docInfo') })); body.appendChild(el('div', { class: 'scd-hint', text: t(src.review ? 'batchFields' : 'docHint') })); body.appendChild(g1);
+      if (NAME_FIELDS.some(function (k) { return !d[k] || res.diffs.indexOf(k) >= 0; })) {
+        body.appendChild(el('div', { class: 'scd-hint', text: t('checkNames') }));
+      }
+      if (confirmParties) body.appendChild(el('label', { class: 'scd-hint' }, [checkedParties, ' ', t('confirmParties')]));
       body.appendChild(el('div', { class: 'scd-h', text: t(src.review ? 'batchQuestion' : 'record') })); body.appendChild(g2); body.appendChild(act);
       Promise.all([setting('shamcash_cat_in'), setting('shamcash_cat_out')]).then(function (v) { catMemo.in = v[0] || 'other'; catMemo.out = v[1] || 'other'; if (dir) catSel.value = catFor(dir); else catSel.value = 'other'; });
       updAcc(); updDir();
@@ -1722,6 +1779,11 @@
       };
       saveBtn.onclick = function () {
         if (!dir) { toast(t('needDir')); return; }
+        var invalidName = NAME_FIELDS.find(function (k) { return !receiptName(d[k]); });
+        if (invalidName && src.shared) { inp[invalidName].focus(); toast(t('checkNames')); return; }
+        var invalidAccount = ['from_account', 'to_account'].find(function (k) { return d[k] && !receiptAccount(d[k]); });
+        if (invalidAccount) { inp[invalidAccount].focus(); toast(t('checkAccounts')); return; }
+        if (confirmParties && !checkedParties.checked) { checkedParties.focus(); toast(t('confirmParties')); return; }
         if (!amountNum(d.amount) || !clean(d.ref)) { toast(t('needAmount')); return; }
         if (!validDate(dateFix(latinDigits(d.date))) || !curOf(d.currency)) { toast(t('date') + ' / ' + t('currency')); return; }
         if (toCash.checked) {
@@ -1735,13 +1797,14 @@
         } else if (person.value) selectedPerson = { id: Number(person.value) };
         d.currency = curOf(d.currency) || d.currency;
         d.date = dateFix(latinDigits(d.date)) || d.date;
+        var saveStarted = Date.now();
         saveBtn.disabled = true;
         skipBtn.disabled = true;
         var saveFile = !file.relPath && src.shared
           ? Promise.resolve().then(function () { return F().files.saveReceipt(u8, file.originalName); }).then(unwrap).then(function (saved) { Object.assign(file, saved); })
           : Promise.resolve();
         saveFile.then(function () { return saveItem({ doc: d, direction: dir, account_id: toCash.checked ? accSel.value : null, category: catSel.value, description: desc.value, note: note.value, comment: comment.value, person: selectedPerson, add_to_cash: toCash.checked, file: file, source: res.source, model: d._model, inbox: src.inbox }); })
-          .then(function (r) { if (src.onSaved) src.onSaved(Object.assign({ ref: d.ref, currency: d.currency, amount: d.amount, direction: dir }, r)); finish(r, false); }, function (e) { saveBtn.disabled = false; skipBtn.disabled = false; toast(t('fileErr') + ' (' + (e && (e.code || e.message)) + ')'); });
+          .then(function (r) { if (!r.duplicate) toast(t('saveElapsed', { s: ((Date.now() - saveStarted) / 1000).toFixed(1) })); if (src.onSaved) src.onSaved(Object.assign({ ref: d.ref, currency: d.currency, amount: d.amount, direction: dir }, r)); finish(r, false); }, function (e) { saveBtn.disabled = false; skipBtn.disabled = false; toast(t('fileErr') + ' (' + (e && (e.code || e.message)) + ')'); });
       };
       if (dup && src.onSaved) { saveBtn.textContent = t('close'); saveBtn.onclick = function () { if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); src.onSaved({ duplicate: true, id: dup, ref: d.ref }); finish({ duplicate: true }, false); }; }
       else if (dup) { saveBtn.remove(); if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); }
@@ -1756,7 +1819,7 @@
     var sidecar = item.file.side;
     if (res.source !== 'side' || !sidecar) return Promise.resolve(null);
     var d = res.doc;
-    if (!amountNum(d.amount) || !d.ref || !validDate(d.date)) return Promise.resolve(null);
+    if (!amountNum(d.amount) || !d.ref || !validDate(d.date) || NAME_FIELDS.some(function (k) { return !receiptName(d[k]); })) return Promise.resolve(null);
     return Promise.all([getMe(), accounts(), dupOf(d.ref)]).then(function (r) {
       var side = item.file.side || {};
       if (side.me_name || side.me_account) return addMe(side.me_name, side.me_account).then(function (me) { return [me, r[1], r[2]]; });
@@ -1896,6 +1959,7 @@
   function fill(id, d, mode, x) {
     if (!id || !d) return Promise.resolve(null);
     var doc = Object.assign({}, d); delete doc._conf; delete doc._model; delete doc._partial; delete doc._yz; delete doc._amountVoted; delete doc._text;
+    NAME_FIELDS.concat(['from_account', 'to_account']).forEach(function (k) { delete doc[k]; });
     if (x && x.source) doc.read_by = x.source + (x.model ? ':' + x.model : '');
     return call('scDocFill', { id: id, doc: doc, mode: mode }).then(function (r) {
       var rf = window.__falconScRefresh || window.__falconLanRefresh;
@@ -1941,6 +2005,52 @@
   }
   if (isDesk()) setTimeout(function () { rereadOld(40); }, 45000);
 
+  function editParties(id, doc, onSaved) {
+    css();
+    var inputs = {};
+    var keys = ['from_name', 'from_account', 'to_name', 'to_account'];
+    var fields = keys.map(function (key) {
+      var account = /account/.test(key);
+      var input = inputs[key] = el('input', { type: 'text', dir: account ? 'ltr' : 'auto', value: doc[key] || '' });
+      return el('label', { class: 'wide' }, [el('span', { text: t(key) }), input]);
+    });
+    var close = el('button', { type: 'button', class: 'btn', text: t('close') });
+    var original = el('button', { type: 'button', class: 'btn', text: t('openOriginal'), onclick: function () { openOriginal(id); } });
+    var save = el('button', { type: 'submit', class: 'btn primary', text: t('save') });
+    var form = el('form', { class: 'modal', role: 'dialog', 'aria-label': t('editParties') }, [
+      el('div', { class: 'scd-h', text: t('editParties') }),
+      el('div', { class: 'scd-g' }, fields),
+      el('div', { class: 'scd-act' }, [original, close, save])
+    ]);
+    var overlay = el('div', { class: 'modal-backdrop scd-modal' }, [form]);
+    close.onclick = function () { overlay.remove(); };
+    overlay.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !save.disabled) { event.stopPropagation(); overlay.remove(); }
+    });
+    form.onsubmit = function (event) {
+      event.preventDefault();
+      var corrected = {};
+      for (var key of keys) {
+        var input = inputs[key], account = /account/.test(key);
+        corrected[key] = account ? receiptAccount(input.value) : receiptName(input.value);
+        if (!corrected[key] && (!account || clean(input.value))) {
+          input.focus();
+          toast(t(account ? 'checkAccounts' : 'checkNames'));
+          return;
+        }
+      }
+      save.disabled = close.disabled = true;
+      var started = Date.now();
+      call('scDocFill', { id: id, doc: corrected, mode: 'confirm_parties' }).then(function (r) {
+        overlay.remove();
+        onSaved(r.doc);
+        toast(t('saveElapsed', { s: ((Date.now() - started) / 1000).toFixed(1) }));
+      }, function () { save.disabled = close.disabled = false; toast(t('fileErr')); });
+    };
+    document.body.appendChild(overlay);
+    inputs.from_name.focus();
+  }
+
   // Kayıttaki orijinal dekontu açar (dosyaya dokunmadan)
   function openOriginal(txId) {
     // v1.67: elle girilen kayda eklenen dekontun yolu sc_doc.file_path'te (kayıtta başka belgeler de olabilir)
@@ -1953,6 +2063,6 @@
   }
 
   try { css(); } catch (e) {}
-  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
+  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, editParties: editParties, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
     _test: { normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();

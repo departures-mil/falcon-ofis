@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.26': {
+      tr: "Dekonttaki adlar ve hesaplar için daha sıkı okuma kontrolleri, görsel dekontlarda doğrulama ve eski kayıtları düzeltme. Bildirimde geçen ve tahmini kalan okuma süresi, kayıttan sonra kayıt süresi görünür.",
+      en: "Stricter checks for receipt names and accounts, confirmation for scanned receipts, and corrections for existing records. See elapsed and estimated remaining reading time, then the time it took to save.",
+      ar: "تحقق أدق من الأسماء والحسابات، وتأكيد بيانات الإيصالات المصورة، وتصحيح السجلات السابقة. يظهر الوقت المنقضي والمتبقي تقريبًا ومدة الحفظ."
+    },
     '1.90.25': {
       tr: "Paylaşılan Sham Cash dekontları arka planda okunur. Bildirimden tek bir okumayı veya tüm sırayı iptal edebilirsiniz. Bekleyen dekontları istediğiniz zaman açıp inceleyebilirsiniz.",
       en: "Shared Sham Cash receipts are read in the background. Cancel one receipt or the entire queue from the notification. Open pending receipts for review whenever you are ready.",
