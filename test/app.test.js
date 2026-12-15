@@ -1064,6 +1064,8 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   window.FalconShamDekont.open = (opts) => { batch = opts.items; close = opts.onClose; review(batch); };
   vm.runInContext(read('dist/assets/paylas-falcon.js'), ctx);
   window.FalconPaylas.run();
+  assert.strictEqual(batch, undefined);
+  window.FalconPaylas.openPending();
   assert.strictEqual(batch.length, 5);
   assert.strictEqual(acknowledged, true);
   assert.deepStrictEqual(started, ['0.pdf']);
@@ -1441,4 +1443,69 @@ test('kabuk 7 (1.89.1): paylaşım işlenirken ön plan servisi', () => {
   assert.ok(j('ShareActivity.java').includes('FalconWork.start(this'));
   const sh = read('araclar/kabuk7/build-apk.sh');
   assert.ok(sh.includes('FOREGROUND_SERVICE_DATA_SYNC') && sh.includes('foregroundServiceType="dataSync"') && sh.includes('SHELL:I = 0x7') && sh.includes('rm -rf "$W/dec/smali_classes3"'));
+});
+
+test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle inceleme', async () => {
+  const make = n => ({ path: '/' + n, name: n + '.pdf', size: 1, mime: 'application/pdf', at: n });
+  const storage = new Map([['paylas_queue', JSON.stringify([make(0)])]]);
+  const scans = [], service = [], views = [];
+  let pending = [], batch;
+  function element() {
+    return { style: {}, children: [], setAttribute() {}, appendChild(x) { this.children.push(x); }, remove() { this.removed = true; } };
+  }
+  const document = { readyState: 'loading', documentElement: { lang: 'tr' }, body: { appendChild(x) { views.push(x); } }, createElement: element, addEventListener() {} };
+  const window = { FalconNative: {}, FalconShare: {
+    pending: () => pending.length, peek: () => JSON.stringify(pending), ack() { pending = []; },
+    recover: () => JSON.stringify([make(1)]), read: () => 'YQ==', busy: on => service.push(on)
+  }, FalconShamDekont: {
+    open(opts) { batch = opts.items; },
+    read(bytes, mime, name, side, step, options) {
+      scans.push({ name, options });
+      return ['2.pdf', '6.pdf'].includes(name) ? new Promise(() => {}) : Promise.resolve({ source: 'offline', doc: { ref: name }, preview: {} });
+    }
+  } };
+  require('node:vm').runInNewContext(read('dist/assets/paylas-falcon.js'), {
+    window, document, console, atob, setTimeout() {}, clearTimeout, localStorage: {
+      getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)
+    }
+  });
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  const share = window.FalconPaylas;
+  share.run();
+  await tick();
+  assert.equal(views.length, 0);
+  assert.equal(scans.length, 0);
+  pending = [make(2), make(3)];
+  share.run();
+  await tick();
+  assert.match(views[0].children[0].children[0].textContent, /1[/]2/);
+  views[0].children[0].children[1].onclick();
+  await tick();
+  share.run();
+  await tick();
+  assert.equal(scans[0].options.stopped, true);
+  assert.equal(scans.length, 1);
+  assert.equal(views.length, 1);
+  assert.ok(views[0].removed);
+  assert.equal(service.at(-1), false);
+  assert.equal(share._test.qGet().length, 4);
+  pending = [make(6), make(7), make(8)];
+  share.run();
+  await tick();
+  const rows = views.at(-1).children[1].children;
+  rows[1].children[1].onclick();
+  rows[0].children[1].onclick();
+  await tick();
+  assert.equal(scans[1].options.stopped, true);
+  assert.deepEqual(scans.map(x => x.name), ['2.pdf', '6.pdf', '8.pdf']);
+
+  pending = [make(4), make(5)];
+  share.run();
+  await tick();
+  assert.deepEqual(scans.map(x => x.name), ['2.pdf', '6.pdf', '8.pdf', '4.pdf', '5.pdf']);
+  assert.equal(batch, undefined);
+  views.at(-1).children[1].onclick();
+  assert.equal(batch.length, 9);
+  assert.equal(batch[7].result.doc.ref, '4.pdf');
+  assert.equal(batch[7].result.preview, null);
 });

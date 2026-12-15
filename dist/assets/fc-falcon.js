@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.25': {
+      tr: "Paylaşılan Sham Cash dekontları arka planda okunur. Bildirimden tek bir okumayı veya tüm sırayı iptal edebilirsiniz. Bekleyen dekontları istediğiniz zaman açıp inceleyebilirsiniz.",
+      en: "Shared Sham Cash receipts are read in the background. Cancel one receipt or the entire queue from the notification. Open pending receipts for review whenever you are ready.",
+      ar: "تُقرأ إيصالات شام كاش المشتركة في الخلفية. يمكنك إلغاء قراءة إيصال واحد أو القائمة كلها من الإشعار. افتح الإيصالات المعلّقة للمراجعة في أي وقت."
+    },
     '1.90.24': {
       tr: "Paylaşılan Sham Cash dekontlarında okumayı beklemeden elle girişe geçebilirsiniz. Kayıtlı bir kişi seçebilir veya yeni bir kişi ekleyebilirsiniz. Yorumunuz ek notla birlikte kaydedilir.",
       en: "Switch to manual entry while a shared Sham Cash receipt is being read. Select an existing person or add a new one. Your comment is saved with the extra note.",

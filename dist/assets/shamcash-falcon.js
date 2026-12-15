@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.24';
+  var VERSION = '1.90.25';
 
   // ---------- dil ----------
   var TX = {
@@ -1384,7 +1384,7 @@
       '.scd-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.scd-drop{flex:1;min-width:220px;border:2px dashed var(--border,#3a4458);border-radius:12px;padding:12px;opacity:.85;font-size:13px;text-align:center}' +
       '.scd-drop.over{border-color:#0ea5e9;background:#0ea5e914}.scd-list{display:flex;flex-direction:column;gap:12px}' +
       '.scd-card{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:14px;border:1px solid var(--border,#ffffff1f);border-radius:14px;padding:12px}' +
-      '@media(max-width:720px){.scd-card{grid-template-columns:1fr}}.scd-pv{background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in;align-self:start}.scd-pv img{width:100%;display:block}' +
+      '@media(max-width:720px){.scd-card{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}}.scd-pv{background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in;align-self:start}.scd-pv img{width:100%;display:block}' +
       '.scd-st{font-weight:600;margin-bottom:6px}.scd-st.ok{color:#22c55e}.scd-st.warn{color:#f59e0b}.scd-st.err{color:#ef4444}' +
       '.scd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.scd-g label{display:flex;flex-direction:column;gap:2px;font-size:12px}.scd-g label span{opacity:.7}' +
       '.scd-g input,.scd-g textarea,.scd-g select{width:100%}.scd-g .wide{grid-column:1/-1}.scd-g .diff input{outline:2px solid #f59e0b}.scd-h{font-weight:700;margin:10px 0 4px;font-size:13px}' +
@@ -1612,8 +1612,8 @@
       var u8 = r[0], accs = r[1], cats = r[2], me = r[3], res = r[4];
       var appendPreview = function (cv) { if (cv && pv.isConnected) pv.appendChild(el('img', { src: cv.toDataURL('image/jpeg', 0.85), alt: '' })); };
       if (res.preview) appendPreview(res.preview);
-      else if (res.offFirst && mimeOf(file.originalName, file.mime) === 'application/pdf') {
-        toCanvas(u8, 'application/pdf').then(function (cv) { appendPreview(cv.canvas); }).catch(function () {});
+      else if ((src.shared && src.result) || (res.offFirst && mimeOf(file.originalName, file.mime) === 'application/pdf')) {
+        toCanvas(u8, mimeOf(file.originalName, file.mime)).then(function (cv) { appendPreview(cv.canvas); }).catch(function () {});
       }
       return dupOf(res.doc.ref).then(function (dup) { if (c.isConnected) { controls.remove(); form(res, accs, cats, me, dup, u8); } });
     }).catch(function (e) { controls.remove(); st.className = 'scd-st err'; st.textContent = t('fileErr') + (e && e.message ? ' (' + e.message + ')' : '');
