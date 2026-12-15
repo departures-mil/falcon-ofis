@@ -470,10 +470,28 @@
     if (la && latin.conf >= 76 && (!ar || latin.conf >= arabic.conf + 12)) return la;
     return '';
   }
+  function trimNameLine(canvas) {
+    var w = canvas.width, h = canvas.height;
+    var ctx = canvas.getContext('2d'), pixels = ctx.getImageData(0, 0, w, h).data;
+    var left = w, right = -1, top = h, bottom = -1;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (pixels[(y * w + x) * 4] > 0) continue;
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+    }
+    if (right < left || bottom < top) return null;
+    var line = document.createElement('canvas');
+    line.width = right - left + 1; line.height = bottom - top + 1;
+    line.getContext('2d').drawImage(canvas, left, top, line.width, line.height, 0, 0, line.width, line.height);
+    return framed(line);
+  }
   function readNameRegion(cv, box, W) {
-    var line = framed(crop(cv, box.x, box.y, box.w, box.h, 'name', { thr: 155 }));
-    var scan = function (worker, arabic) {
-      return worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
+    var line = trimNameLine(crop(cv, box.x, box.y, box.w, box.h, 'name', { thr: 155 }));
+    if (!line) return Promise.resolve('');
+    var scan = function (worker, arabic, mode) {
+      return worker.setParameters({ tessedit_pageseg_mode: mode, tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
         .then(function () { return worker.recognize(line, {}, { blocks: arabic }); })
         .then(function (r) {
           var raw = receiptName(r.data.text);
@@ -483,9 +501,12 @@
           return { text: text, conf: r.data.confidence };
         }, function () { return { text: '', conf: 0 }; });
     };
-    return Promise.all([scan(W.ara, true), scan(W.latin, false)]).then(function (reads) {
-      return selectRegionName(reads[0], reads[1]);
-    });
+    var read = function (mode) {
+      return Promise.all([scan(W.ara, true, mode), scan(W.latin, false, mode)]).then(function (reads) {
+        return selectRegionName(reads[0], reads[1]);
+      });
+    };
+    return read('7').then(function (name) { return name || read('13'); });
   }
   function viaOcr(cv, onPage, partial, ro) {
     return ocrWorkers().then(function (W) {
