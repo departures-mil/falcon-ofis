@@ -944,6 +944,18 @@ test('Sham Cash dekontu (1.82): her alan saklanır, karşı taraf kişi olur, ge
   const r3 = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'out', amount: 5, date: '2026-11-29', doc: Object.assign({}, doc, { ref: '631922400', kind: 'SEND', to_name: 'أحمد سعادة', to_account: '************1111' }) });
   const r4 = s.call('importShamCashReceipt', { account_id: acc.id, direction: 'out', amount: 6, date: '2026-11-29', doc: Object.assign({}, doc, { ref: '631922401', kind: 'SEND', to_name: 'احمد سعاده', to_account: '************1111' }) });
   assert.strictEqual(db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [r3.id]).person_id, db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [r4.id]).person_id);
+  // Ek kişi, karşı taraf, yorum ve ek not aynı kayıtta kalır.
+  const saveWithPerson = (ref, person) => s.call('importShamCashReceipt', {
+    doc: { ...doc, ref }, person, note: 'kira · Aralık', add_to_cash: false,
+    direction: 'in', amount: 10, date: '2026-11-29'
+  });
+  const added = saveWithPerson('631922402', { name: 'Deniz Test' });
+  const row = db.get('SELECT person_id, people_ids, sc_note FROM cash_transactions WHERE id = ?', [added.id]);
+  assert.strictEqual(row.sc_note, 'kira · Aralık');
+  assert.strictEqual(db.get('SELECT name FROM people WHERE id = ?', [row.person_id]).name, 'Deniz Test');
+  assert.deepStrictEqual(JSON.parse(row.people_ids), [row.person_id, p.id]);
+  const linked = saveWithPerson('631922403', { id: row.person_id });
+  assert.strictEqual(db.get('SELECT person_id FROM cash_transactions WHERE id = ?', [linked.id]).person_id, row.person_id);
   // kullanıcının değiştirdiği tutar yeniden okumada ezilmez
   db.run('UPDATE cash_transactions SET amount = 9 WHERE id = ?', [r2.id]);
   s.call('scDocFill', { id: r2.id, mode: 'reread', doc: Object.assign({}, doc, { ref: '631922399', amount: '2,145.75' }) });

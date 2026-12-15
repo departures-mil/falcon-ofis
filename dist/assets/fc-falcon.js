@@ -16,9 +16,9 @@
 
   var NEWS = {
     '1.90.24': {
-      tr: "Paylaşılan Sham Cash dekontlarında okumayı beklemeden elle girişe geçebilirsiniz. Yorumunuz ek notla birlikte kaydedilir.",
-      en: "Switch to manual entry while a shared Sham Cash receipt is being read. Your comment is saved with the extra note.",
-      ar: "يمكنك إدخال بيانات إيصال شام كاش المشترك يدوياً دون انتظار القراءة. يُحفظ تعليقك مع الملاحظة الإضافية."
+      tr: "Paylaşılan Sham Cash dekontlarında okumayı beklemeden elle girişe geçebilirsiniz. Kayıtlı bir kişi seçebilir veya yeni bir kişi ekleyebilirsiniz. Yorumunuz ek notla birlikte kaydedilir.",
+      en: "Switch to manual entry while a shared Sham Cash receipt is being read. Select an existing person or add a new one. Your comment is saved with the extra note.",
+      ar: "يمكنك إدخال بيانات إيصال شام كاش المشترك يدوياً دون انتظار القراءة. اختر شخصاً مسجلاً أو أضف شخصاً جديداً. يُحفظ تعليقك مع الملاحظة الإضافية."
     },
     '1.90.23': {
       tr: "Çoklu Sham Cash paylaşımında dekontlar sırayla onaya açılır. Sonraya bırakılan dekont, açık sıraya yeniden girmez ve inceleme yeniden açıldığında görünür. Kasaya ekleme varsayılan olarak kapalıdır.",
