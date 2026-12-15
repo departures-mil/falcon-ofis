@@ -446,7 +446,7 @@
     return '';
   }
   var UNIT_RE = /^(adet|ad\.?|pcs\.?|pc\.?|piece|pieces|ea|each|unit|units|set|sets|takım|kg|gr|g|ton|lt|l|litre|liter|m|mt|metre|meter|m2|m²|m3|paket|pk|kutu|box|rulo|roll|çift|pair|top|koli|saat|hour|gün|day|ay|month)$/i;
-  var G_END = /(ara\s*toplam|sub\s*-?\s*total|genel\s*toplam|grand\s*total|total\s*list\s*price|total\s*net\s*amount|toplam\s*tutar|bugünkü\s*fatura|kdv\s*\(|vat\s*\(|^total\b|^toplam\b|^discount\b|^iskonto\b|^page\s*\d|^sayfa\s*\d|teklife\s*ilişkin|^not\s*:|^notes?\s*:)/;
+  var G_END = /(ara\s*toplam|sub\s*-?\s*total|genel\s*toplam|grand\s*total|total\s*list\s*price|total\s*net\s*amount|toplam\s*tutar|bugünkü\s*fatura|kdv\s*\(|vat\s*\(|^lines\s*[·•|:-]\s*total\s*quantity\b|^kalem\s*[·•|:-]\s*toplam\s*(?:miktar|adet)\b|^total\b|^toplam\b|^discount\b|^iskonto\b|^page\s*\d|^sayfa\s*\d|teklife\s*ilişkin|^not\s*:|^notes?\s*:)/;
   function gGroups(l) {
     var gs = [];
     l.items.forEach(function (it) {
@@ -1124,7 +1124,8 @@
     try { a = normalize(Object.assign(parseLayout(output.pages), { footer: output.footer })); } catch (e) { a = null; }
     try { b = normalize(Object.assign(parseGeneric(output.pages), { footer: output.footer })); } catch (e) { b = null; }
     if (!a) return b; if (!b) return a;
-    var score = function (x) { return (selfCheck(x) === true ? 1000 : 0) + x.items.length * 10 + (x.buyer.name ? 2 : 0) + (x.seller.name ? 2 : 0) + (x.totals.total != null ? 1 : 0); };
+    var printedText = output.pages.every(function (page) { return page.items.every(function (item) { return item.conf == null; }); });
+    var score = function (x) { return (selfCheck(x, printedText) === true ? 1000 : 0) + x.items.length * 10 + (x.buyer.name ? 2 : 0) + (x.seller.name ? 2 : 0) + (x.totals.total != null ? 1 : 0); };
     var r = score(b) > score(a) ? b : a, o = r === a ? b : a;
     // Tabloyu bulamayan okuyucu ürün listesini satıcı adresi sanabilir.
     if (r.items.length && !o.items.length && o.warnings.indexOf('no-table') >= 0) return r;
@@ -1470,20 +1471,28 @@
   // Çevrimdışı okuma PDF'teki yazıyı olduğu gibi alır (rakamlarda tahmin yok); yapay zeka okumasını onunla karşılaştırırız.
   // Yüzde toleransı büyük tutarlarda yüzlerce liralık hatayı gizleyebilir.
   function near(a, b) { return Math.round(a * 100) === Math.round(b * 100); }
+  // Yazılı birim fiyat ve satır toplamı farklı adımlarda kuruşa yuvarlanabilir.
+  function printedLineMatches(item) {
+    var allowance = (Math.abs(item.qty) + 1) * 0.005;
+    return Math.abs(item.qty * item.price - item.amount) <= allowance + 1e-8;
+  }
   function itemsSum(x) { return x.items.reduce(function (a, i) { return a + (i.amount != null ? i.amount : (i.qty || 0) * (i.price || 0)); }, 0); }
   // kendi içinde tutarlı mı: kalemler toplamı = ara toplam (ya da ara toplam − iskonto); ara toplam − iskonto + KDV = genel toplam
-  function selfCheck(x) {
+  function selfCheck(x, printedText) {
     if (!x || !x.items.length) return false;
     if (x.mixedCurrencies || x.items.some(function (it) {
-      return it.amount != null && it.qty != null && it.price != null && !it.disc_amount && !it.disc_rate && !near(it.qty * it.price, it.amount);
+      return it.amount != null && it.qty != null && it.price != null && !it.disc_amount && !it.disc_rate && !(printedText ? printedLineMatches(it) : near(it.qty * it.price, it.amount));
     })) return false;
     var t = x.totals || {}, s = itemsSum(x), ok = null;
-    if (t.subtotal != null) ok = near(s, t.subtotal) || (t.discount != null && near(s, t.subtotal - t.discount));
+    var sumMatches = function (total) {
+      return near(s, total);
+    };
+    if (t.subtotal != null) ok = sumMatches(t.subtotal) || (t.discount != null && sumMatches(t.subtotal - t.discount));
     else if (t.vat != null && (t.total != null || t.payable != null)) {
       var due = t.total ?? t.payable;
-      ok = near(s + t.vat, due) || (t.discount != null && near(s - t.discount + t.vat, due));
+      ok = sumMatches(due - t.vat) || (t.discount != null && sumMatches(due + t.discount - t.vat));
     }
-    else if (t.total != null) ok = near(s, t.total) || (t.discount != null && near(s - t.discount, t.total));
+    else if (t.total != null) ok = sumMatches(t.total) || (t.discount != null && sumMatches(t.total + t.discount));
     if (ok !== false && t.subtotal != null && t.vat != null && t.total != null) ok = near(t.subtotal - (t.discount || 0) + t.vat, t.total) || near(t.subtotal + t.vat, t.total);
     return ok;
   }
@@ -1499,6 +1508,7 @@
       ['qty', 'amount', 'vat'].forEach(function (k) { numD('item', i, k, p[k], q[k]); });
       // birim fiyat: satır iskontosu varsa ikisi farklı yorumlanabilir — tutar zaten karşılaştırılıyor
       if (!(p.disc_amount || p.disc_rate || q.disc_amount || q.disc_rate)) numD('item', i, 'price', p.price, q.price);
+      if (clean(p.name) && clean(q.name) && clean(p.name) !== clean(q.name)) d.push({ f: 'item', i: i, k: 'name', a: p.name, b: q.name });
       if (normS(p.code) && normS(q.code) && normS(p.code) !== normS(q.code)) d.push({ f: 'item', i: i, k: 'code', a: p.code, b: q.code });
     }
     ['subtotal', 'discount', 'vat', 'total', 'payable'].forEach(function (k) { numD('total', null, k, a.totals[k], b.totals[k]); });
@@ -1514,7 +1524,7 @@
     var usable = off && (off.items.length || off.totals.total != null || off.totals.payable != null);
     if (!usable) { ai.check = { status: 'none', why: off && off.warnings.indexOf('scanned') >= 0 ? 'scanned' : 'unreadable', diffs: [] }; return ai; }
     if (off.mixedCurrencies) { off.alt = ai; return off; }
-    var diffs = compare(ai, off), okAi = selfCheck(ai), okOff = selfCheck(off);
+    var diffs = compare(ai, off), okAi = selfCheck(ai), okOff = selfCheck(off, !off.ocr && !off.scanned);
     if (!diffs.length) { ai.check = { status: 'match', diffs: [], okAi: okAi, okOff: okOff }; ai.alt = off; return ai; }
     var res;
     var sameRows = ai.items.length === off.items.length && ai.items.every(function (it, i) {
@@ -1530,6 +1540,7 @@
         var o = off.items[i];
         ['qty', 'price', 'amount', 'vat', 'vat_amount', 'disc_rate', 'disc_amount'].forEach(function (k) { if (o[k] != null) it[k] = o[k]; });
         if (o.code) it.code = o.code;
+        if (o.name) it.name = o.name;
         if (!it.unit && o.unit) it.unit = o.unit;
       });
       ['subtotal', 'discount', 'vat', 'total', 'payable'].forEach(function (k) { if (off.totals[k] != null) res.totals[k] = off.totals[k]; });
@@ -1539,7 +1550,7 @@
       res.alt = ai;
       return res;
     }
-    if (okOff === true && (okAi !== true || (off.currency && off.currency !== ai.currency))) {
+    if (okOff === true && (okAi !== true || (off.currency && off.currency !== ai.currency) || diffs.some(function (d) { return d.k === 'name' || d.k === 'count'; }))) {
       // satır sayısı bile farklı ve yalnız çevrimdışı okuma tutarlı: çevrimdışı sonuç kullanılır, yapay zeka okuması yedekte
       res = clone(off); if (!res.footer?.length && ai.footer?.length) res.footer = ai.footer;
       res.source = 'offline'; res.model = ai.model; res.verifiedBy = 'ai';
@@ -1678,7 +1689,7 @@
           }
           var r = parsed;
           if (r && !r.items.length && !r.buyer.name) r.warnings.push('unreadable');
-          var textConsistent = r && r.items.length && selfCheck(r) !== false && !r.warnings.some(function (w) { return w.startsWith('check:'); });
+          var textConsistent = r && r.items.length && selfCheck(r, true) !== false && !r.warnings.some(function (w) { return w.startsWith('check:'); });
           if (pages.length > 4 || textConsistent || (opts.footerOnly && r?.footer?.length) || !(D() && D().docOcr)) return r;
           return Promise.all(pages.map(function (_, i) { return renderPage(buf, i + 1, 4.2); })).then(function (canvases) {
             return ocrRead(canvases, step, opts);
@@ -1713,8 +1724,8 @@
         }, offline);
       }
       return textP.then(function (text) {
-        var verified = text && selfCheck(text) === true && text.items.every(function (it) {
-          return it.name && it.qty != null && it.price != null && it.amount != null && near(it.qty * it.price, it.amount);
+        var verified = text && selfCheck(text, true) === true && text.items.every(function (it) {
+          return it.name && it.qty != null && it.price != null && it.amount != null && printedLineMatches(it);
         }) && !text.warnings.some(function (w) { return w.startsWith('check:'); });
         if ((verified || (opts.footerOnly && text?.footer?.length)) && !opts.forceAi) { step('offline'); text.localVerified = true; return fin(text); }
         return cloudRead();

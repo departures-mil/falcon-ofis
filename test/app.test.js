@@ -302,6 +302,41 @@ test('PDF aktarımı belge para biriminde kalır, kuruş farkları teyit edilmez
 });
 
 
+test('PDF tablo sayacı kalem olmaz ve orijinal marka adları ile tutarlar korunur', () => {
+  const P = require('../dist/assets/fatura-pdf.js');
+  const rows = [
+    [40, [20, 'Invoice No: TEST-1']],
+    [100, [20, 'Goods / Services'], [285, 'Quantity'], [365, 'Unit Price'], [490, 'Amount']],
+    [125, [20, 'FortiGate FG-50G UTM License'], [285, '1'], [365, '4,000.00 USD'], [490, '4,000.00 USD']],
+    [145, [20, 'HPE 10G SFP+ Module'], [285, '1'], [365, '300.00 USD'], [490, '300.00 USD']],
+    [165, [265, 'Lines · Total quantity'], [490, '2 · 2']],
+    [185, [290, 'Grand Total'], [490, '4,300.00 USD']]
+  ];
+  const doc = P.parseBest([{ width: 595, height: 842, items: rows.flatMap(([y, ...x]) =>
+    x.map(([p, str]) => ({ x: p, y, str, w: 6 * str.length, h: 10 }))) }]);
+  assert.equal(doc.totals.total, 4300);
+  assert.deepEqual(doc.items.map(x => [x.name, x.price]), [['FortiGate FG-50G UTM License', 4000], ['HPE 10G SFP+ Module', 300]]);
+  const changed = structuredClone(doc);
+  changed.items[0].name = 'Invented security product';
+  assert.equal(P.verify(changed, doc).items[0].name, 'FortiGate FG-50G UTM License');
+});
+
+test('İngilizce fatura miktarında AD ve Adet, ürün çevirisi açık olmasa da pcs görünür', () => {
+  const vm = require('node:vm');
+  const window = {};
+  vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const inv = { lang: 'en', currency_code: 'USD', template: 'falcon', items: JSON.stringify([
+    { name: 'Module', qty: 1, unit: 'AD', price: 200 },
+    { name: 'Router', qty: 2, unit: 'Adet', price: 300 },
+    { name: 'Patch cable', qty: 3, unit: 'm', price: 10 }
+  ]), total: 830 };
+  const html = window.FalconFatura.html(inv, { company: {} }, true);
+  assert.match(html, /\b1 pcs\b/);
+  assert.match(html, /\b2 pcs\b/);
+  assert.match(html, /\b3 m\b/);
+  assert.match(window.FalconFatura.html({ ...inv, lang: 'tr' }, { company: {} }, true), /\b1 AD\b/);
+});
+
 test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>
@@ -1657,6 +1692,19 @@ test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimle
   const sameCurrencyAppend = mergeInvoiceDraft([mixed], 'USD');
   assert.strictEqual(sameCurrencyAppend.items[1].x._invoice_merge_source, mixed.items[1].x._invoice_merge_source);
   assert.strictEqual(sameCurrencyAppend.discount, mixed.discount);
+  window.FalconSozluk = require('../dist/assets/sozluk-falcon.js');
+  const technical = ['FortiGate FG-50G 1 Yıllık UTM Lisansı', 'Ruijie RG-RAP2260 Wi-Fi 6 Kurumsal Erişim Noktası',
+    '10 Gbps Simetrik Metro Ethernet İnternet Hizmeti', 'HPE 10G SFP+ Optik Modül'];
+  window.FalconFaturaPdf = { translate: () => { throw Error('Technical names should use the glossary'); } };
+  const en = await translateNames(technical, 'en', null, true);
+  assert.deepStrictEqual(technical.map(x => en.map[x]), [
+    'FortiGate FG-50G 1-Year UTM License', 'Ruijie RG-RAP2260 Wi-Fi 6 Enterprise Access Point',
+    '10 Gbps Symmetric Metro Ethernet Internet Service', 'HPE 10G SFP+ Optical Transceiver'
+  ]);
+  const ar = await translateNames(technical, 'ar', null, true);
+  ['FortiGate FG-50G', 'RG-RAP2260 Wi-Fi 6', '10 Gbps', 'HPE 10G SFP+'].forEach((value, i) =>
+    assert.ok(ar.map[technical[i]].includes(value)));
+  delete window.FalconFaturaPdf;
   const translated = await translateNames(['Fiber Optic Patch Cord'], 'tr', null, true);
   assert.match(translated.map['Fiber Optic Patch Cord'], /fiber optik/i);
 });

@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.32': {
+      "tr": "Metinli faturalarda ürün özeti kaleme dönüşmez. Kaynak ürün adları ile fiyatlar korunur ve doğrulanmış metin doğrudan okunur. Teknik adlar denetimli sözlükle çevrilir. İngilizce faturalarda AD ve Adet, pcs görünür.",
+      "en": "Text invoices retain original items and prices and exclude the line-count summary. Verified text imports directly. Technical names use a controlled glossary. English quantities display AD and Adet as pcs.",
+      "ar": "تُستورد أسماء وأسعار بنود الفواتير النصية كما هي مع استبعاد سطر عدد البنود. تُترجم المصطلحات التقنية بقاموس معتمد. تعرض الفواتير الإنجليزية AD وAdet بصيغة pcs."
+    },
     '1.90.31': {
       "tr": "Farklı para birimindeki faturaları kur girmeden birleştirin. Ürünlerin kaynak fiyatları korunur ve seçilen günün kuru ya da elle girilen kur satır bazında veya topluca uygulanır.",
       "en": "Merge invoices in different currencies before setting exchange rates. Original prices are preserved and can be converted individually or in bulk using dated or manually entered rates.",

@@ -388,6 +388,22 @@ hafıza kartı | Memory Card | بطاقة ذاكرة
 usb bellek | USB Flash Drive | ذاكرة فلاش USB
 flaş bellek | Flash Drive | ذاكرة فلاش
 
+## İnternet hizmetleri ve lisanslar
+kurumsal erişim noktası | Enterprise Access Point | نقطة وصول للمؤسسات
+kurumsal internet erişimi | Enterprise Internet Access | وصول المؤسسات إلى الإنترنت
+simetrik metro ethernet internet hizmeti | Symmetric Metro Ethernet Internet Service | خدمة إنترنت متماثلة عبر Metro Ethernet
+simetrik bağlantı | Symmetric Connection | اتصال متماثل
+simetrik | Symmetric | متماثل
+uydu internet hizmeti | Satellite Internet Service | خدمة إنترنت عبر الأقمار الصناعية
+fiber internet hizmeti | Fiber Internet Service | خدمة إنترنت عبر الألياف الضوئية
+internet hizmeti | Internet Service | خدمة إنترنت
+internet erişimi | Internet Access | الوصول إلى الإنترنت
+internet | Internet | إنترنت
+1 yıllık utm lisansı | 1-Year UTM License | ترخيص UTM لمدة 1 سنة
+utm lisansı | UTM License | ترخيص UTM
+yıllık güvenlik lisansı | Annual Security License | ترخيص أمني سنوي
+zararlı yazılım koruması | Malware Protection | الحماية من البرمجيات الضارة
+
 ## Hizmet / garanti / fatura ifadeleri
 ürün | Product | منتج
 ürün destek hizmeti | Product Support Service | خدمة دعم المنتج
