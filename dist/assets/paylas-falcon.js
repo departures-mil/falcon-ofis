@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.26';
+  var VERSION = '1.90.27';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
@@ -70,7 +70,7 @@
     if (!S() || typeof S().busy !== 'function') return;
     try { if (activeReads === 1 && change === 1) S().busy(true, ''); if (activeReads === 0) S().busy(false, ''); } catch (e) {}
   }
-  var READ_TIMEOUT = 20000;
+  var READ_TIMEOUT = 27000;
   function scanReceipt(u8, mime, name, manual) {
     var reader = window.FalconShamDekont;
     var started = Date.now();

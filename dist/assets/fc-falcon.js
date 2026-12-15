@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.27': {
+      tr: "Görüntü tabanlı Sham Cash dekontlarında gönderen ve alıcı adları Arapça, Türkçe ve İngilizce satır okumalarıyla doldurulur. Taramada doğrulanan ad ve hesaplar, diğer alanların okuması uzarsa da korunur.",
+      en: "Image-based Sham Cash receipts use Arabic, Turkish and English recognition for sender and recipient names. Recognized names and accounts are kept even if other fields take longer to read.",
+      ar: "يُقرأ اسما المرسل والمستلم في إيصالات شام كاش المصوّرة بالعربية والتركية والإنجليزية. تُحفظ الأسماء والحسابات المقروءة حتى عندما تستغرق الحقول الأخرى وقتًا أطول."
+    },
     '1.90.26': {
       tr: "Dekonttaki adlar ve hesaplar için daha sıkı okuma kontrolleri, görsel dekontlarda doğrulama ve eski kayıtları düzeltme. Bildirimde geçen ve tahmini kalan okuma süresi, kayıttan sonra kayıt süresi görünür.",
       en: "Stricter checks for receipt names and accounts, confirmation for scanned receipts, and corrections for existing records. See elapsed and estimated remaining reading time, then the time it took to save.",

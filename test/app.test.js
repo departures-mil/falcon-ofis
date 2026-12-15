@@ -1085,7 +1085,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   };
   await batch[0].readResult(await batch[0].loadBytes(), 'application/pdf', '0.pdf');
   let deadline, scanOptions;
-  ctx.setTimeout = (fn, ms) => { if (ms === 20000) deadline = fn; };
+  ctx.setTimeout = (fn, ms) => { if (ms === 27000) deadline = fn; };
   window.FalconShamDekont.read = (...args) => { scanOptions = args[5]; return new Promise(() => {}); };
   const stalled = batch[0].readResult(new Uint8Array([1]), 'application/pdf', '0.pdf');
   deadline();
@@ -1257,6 +1257,8 @@ test('Sham Cash dekontlu hareketi düzenlemek telefonda kararmaz + kalkan + son 
     const r = cp.spawnSync('python3', [path.join(__dirname, '..', 'araclar', 'patch-ui-187.py'), mp], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr + r.stdout);
   }
+  const correction = cp.spawnSync('python3', ['araclar/patch-sc-parties.py', mp], { cwd: ROOT, encoding: 'utf8' });
+  assert.strictEqual(correction.status, 0, correction.stderr + correction.stdout);
   const phone = fs.readFileSync(mp, 'utf8');
   for (const js of [desk, phone]) {
     assert.ok(js.includes('falcon-187-scdoc') && js.includes('falcon-187-kalkan') && js.includes('falcon-187-sonhareket'));
@@ -1390,6 +1392,12 @@ test('Sham Cash PDF: transfer tutarı ve yönü İngilizce ve Arapça etiketlerd
   const ar = D.parseText('شام كاش\nنوع المعاملة: استلام\nرقم المعاملة: ٨٠٥١٢٣٤٥٧\nتاريخ المعاملة: ١٢/١٢/٢٠٢٦ ١١:٤٢:١٢\nالمرسل: أحمد أمين\n١٬٢٥٠٫٧٥ دولار المبلغ\nالحساب: ٠١٢٣');
   assert.deepStrictEqual([D.kindDir(ar.kind), ar.ref, ar.date, ar.time, D.amountNum(ar.amount), ar.currency, ar.from_name],
     ['in', '805123457', '12/12/2026', '11:42:12', 1250.75, 'USD', 'أحمد أمين']);
+  const pickName = D._test.selectRegionName;
+  const candidate = (text, conf) => ({ text, conf });
+  assert.equal(pickName(candidate('سامر خليل', 89), candidate('Soler Khol', 40)), 'سامر خليل');
+  assert.equal(pickName(candidate('123 456', 80), candidate('Çağrı Öztürk', 96)), 'Çağrı Öztürk');
+  assert.equal(pickName(candidate('', 0), candidate('Alice Thompson', 94)), 'Alice Thompson');
+  assert.equal(pickName(candidate('123 456', 90), candidate('EEEEEEEX826', 90)), '');
   const damaged = D.parseText('SENDER NAME: EEEEEEEX39]\nSENDER ACCOUNT: EEEEEEEX39]\nRECIPIENT NAME: EEEEEEEX826\nRECIPIENT ACCOUNT: EEEEEEEX826');
   assert.deepStrictEqual([damaged.from_name, damaged.from_account, damaged.to_name, damaged.to_account], ['', '', '', '']);
   const original = D.parseText('SENDER NAME: أحمد أمين علي\nSENDER ACCOUNT: ************1739\nRECIPIENT NAME: سلمى إبراهيم أحمد\nRECIPIENT ACCOUNT: ************0826');

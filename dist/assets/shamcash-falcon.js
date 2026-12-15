@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.26';
+  var VERSION = '1.90.27';
 
   // ---------- dil ----------
   var TX = {
@@ -419,8 +419,8 @@
     if (!ocrP) {
       ocrP = (window.Tesseract ? Promise.resolve() : loadScript(absBase() + 'ocr/tesseract.min.js')).then(function () {
         var B = absBase(), o = { workerPath: B + 'ocr/worker.min.js', corePath: B + 'ocr/tesseract-core-simd-lstm.wasm.js', langPath: isDesk() ? 'falcon://app/ocr' : B + 'ocr', workerBlobURL: false, cacheMethod: 'none', gzip: true };
-        return Promise.all([window.Tesseract.createWorker('eng', 1, o), window.Tesseract.createWorker('ara', 1, o)]);
-      }).then(function (w) { return { eng: w[0], ara: w[1] }; });
+        return Promise.all([window.Tesseract.createWorker('eng', 1, o), window.Tesseract.createWorker('ara', 1, o), window.Tesseract.createWorker(['tur', 'eng'], 1, o)]);
+      }).then(function (w) { return { eng: w[0], ara: w[1], latin: w[2] }; });
       ocrP.catch(function () { ocrP = null; });
     }
     return ocrP;
@@ -429,7 +429,8 @@
   // ayrı okunur. Rakamlar nokta vuruşlu (dot-matrix) yazı olduğundan bölge bulanıklaştırılıp eşiklenir.
   var LABELS = [
     ['kind', /^TRANSACTION\s*$|^TRANSACTION\s+(?!NUMBER|DATE)/], ['ref', /TRANSACTION\s*NUMB/], ['date', /TRANSACTION\s*(DATE|\d)/],
-    ['from_name', /SENDER\s*NAME/], ['from_account', /SENDER\s*[AR]CC/], ['to_name', /RECIPIENT\s*NAME/], ['to_account', /RECIPIENT\s*[AR]CC/],
+    ['from_name', /SENDER\s*NAME|G[ÖO]NDEREN\s*AD[Iİ]/], ['from_account', /SENDER\s*[AR]CC|G[ÖO]NDEREN\s*HESAB/],
+    ['to_name', /RECIPIENT\s*NAME|AL[Iİ]C[Iİ]\s*AD[Iİ]/], ['to_account', /RECIPIENT\s*[AR]CC|AL[Iİ]C[Iİ]\s*HESAB/],
     ['amount', /^AMOUNT/], ['note', /^NOTE/], ['generated', /GENERATED/]
   ];
   // Örnek dekonttaki satır yükseklikleri (sayfa yüksekliğine oran) — etiket bulunamazsa
@@ -460,14 +461,40 @@
   // Sham Cash tutar biçimi: 1,234 · 1,234.5 · 1,234.56 · 300 · 0.50
   var AMT_FMT = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/;
   function amtPart(t) { var m = /([\d][\d.,]*)/.exec(String(t || '').replace(/\s+(?=[\d.,])/g, '').replace(/([\d.,])\s+(?=\d)/g, '$1')); return m ? m[1].replace(/[.,]+$/, '') : ''; }
-  function viaOcr(cv, onPage) {
+  function selectRegionName(arabic, latin) {
+    var ar = receiptName(arabic.text), la = receiptName(latin.text);
+    if (!/\p{Script=Arabic}{2,}/u.test(ar) || /\p{Script=Latin}/u.test(ar)) ar = '';
+    if (!/\p{Script=Latin}{2,}/u.test(la) || /\p{Script=Arabic}/u.test(la)) la = '';
+    // Tek satırlık OCR sonucu formda gösterilir ve kayıttan önce kullanıcı doğrular.
+    if (ar && arabic.conf >= 62 && (!la || arabic.conf >= latin.conf - 8)) return ar;
+    if (la && latin.conf >= 76 && (!ar || latin.conf >= arabic.conf + 12)) return la;
+    return '';
+  }
+  function readNameRegion(cv, box, W) {
+    var line = framed(crop(cv, box.x, box.y, box.w, box.h, 'name', { thr: 155 }));
+    var scan = function (worker, arabic) {
+      return worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
+        .then(function () { return worker.recognize(line, {}, { blocks: arabic }); })
+        .then(function (r) {
+          var raw = receiptName(r.data.text);
+          var spaced = arabic && raw && receiptName(spacedName(r.data, line.height));
+          // Sembol kutuları sadece boşluk eklemek için kullanılır. Harf sırası motorun ham metninden gelir.
+          var text = spaced && spaced.replace(/\s/g, '') === raw.replace(/\s/g, '') ? spaced : raw;
+          return { text: text, conf: r.data.confidence };
+        }, function () { return { text: '', conf: 0 }; });
+    };
+    return Promise.all([scan(W.ara, true), scan(W.latin, false)]).then(function (reads) {
+      return selectRegionName(reads[0], reads[1]);
+    });
+  }
+  function viaOcr(cv, onPage, partial, ro) {
     return ocrWorkers().then(function (W) {
       var H = cv.height, Wd = cv.width;
       return W.eng.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '', user_defined_dpi: '300' }).then(function () {
         return W.eng.recognize(cv, {}, { blocks: true });
       }).then(function (r) {
         var page = onPage ? onPage(r.data.text) : null;
-        if (page && r.data.confidence >= 92 && hasReceiptCore(page) && page.from_name && page.to_name) return page;
+        if (page) Object.assign(partial, page);
         var lines = [];
         (r.data.blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) { lines.push(l); }); }); });
         var pos = {};
@@ -476,53 +503,46 @@
         });
         var y = function (k) { var b = pos[k]; if (b) return { y0: b.y0, y1: b.y1 }; var c = ROWS[k] * H; return { y0: c - 0.012 * H, y1: c + 0.012 * H }; };
         // değerler sağa yaslı: satırın sağ ucu (etiket satırının kutusu değeri de kapsar)
-        var right = function (k) { var b = pos[k]; return b && b.x1 > Wd * 0.8 ? Math.min(Wd, b.x1 + Math.round(Wd * 0.01)) : Math.round(Wd * 0.955); };
+        var right = function (k) { var b = pos[k]; return b && b.x1 > Wd * 0.8 ? Math.min(Wd, b.x1 + Math.round(Wd * 0.01)) : Math.round(Wd * 0.985); };
         var out = {}, seq = Promise.resolve();
         var field = function (k, mode, x0) {
           seq = seq.then(function () {
-            var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * x0), xr = right(k);
-            // hesap no: yalnız son 4 hane okunur (yıldızlar rakam sanılmasın); bir karakter ≈ satır yüksekliğinin 1,2 katı
-            if (mode === 'last4') { x = Math.max(0, xr - Math.round((b.y1 - b.y0) * 1.25 * 6.6)); }
-            var c = crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), mode === 'last4' ? 'digits' : mode);
-            var w = mode === 'name' ? W.ara : W.eng;
-            var prm = mode === 'name' ? { tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' } : { tessedit_pageseg_mode: '7', tessedit_char_whitelist: mode === 'last4' ? '0123456789*' : mode === 'digits' ? '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '' };
-            prm.user_defined_dpi = '300';
-            return w.setParameters(prm).then(function () { return w.recognize(c, {}, { blocks: mode === 'name' }); }).then(function (x) { out[k] = { text: mode === 'name' ? (spacedName(x.data, c.height) || clean(x.data.text)) : clean(x.data.text), conf: x.data.confidence }; })
-              .then(function () {
-                // v1.82: Latin harfli ad (MUSA IBRAHIM) Arapça motorla okunamaz → İngilizce motorla da okunur
-                if (mode !== 'name') return;
-                return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1', user_defined_dpi: '300' })
-                  .then(function () { return W.eng.recognize(c); }).then(function (x) {
-                    var tx = receiptName(x.data.text);
-                    var arOk = /[\u0600-\u06FF]{2,}/.test(out[k].text) && !!receiptName(out[k].text);
-                    if (/^[A-Za-z][A-Za-z .'\-]{2,}$/.test(tx) && x.data.confidence >= 80 && !arOk && !/[\u0600-\u06FF]/.test(out[k].text)) out[k] = { text: tx, conf: x.data.confidence };
-                  }, function () {});
-              }).then(function () {
-                if (mode !== 'name' || !receiptName(out[k].text) || out[k].conf < 80) return;
-                var arabic = /\p{Script=Arabic}/u.test(out[k].text);
-                var worker = arabic ? W.ara : W.eng;
-                var alternate = framed(crop(cv, x, Math.max(0, b.y0 - pad), xr - x,
-                  Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain'));
-                return worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '', preserve_interword_spaces: '1' })
-                  .then(function () { return worker.recognize(alternate, {}, { blocks: arabic }); })
-                  .then(function (r) {
-                    var name = arabic ? (spacedName(r.data, alternate.height) || r.data.text) : r.data.text;
-                    out[k].text = r.data.confidence >= 80 ? matchingName(receiptName(out[k].text), receiptName(name)) : '';
-                  }, function () { out[k].text = ''; });
+            if (ro.stopped) return;
+            var b = y(k), height = Math.max(b.y1 - b.y0, H * 0.014);
+            var pad = Math.round(height * (mode === 'name' ? 0.9 : 0.45)), x = Math.round(Wd * x0), xr = mode === 'name' ? Wd : right(k);
+            var top = Math.max(0, b.y0 - pad), h = Math.min(H, b.y1 + pad) - top;
+            if (mode === 'name') {
+              return readNameRegion(cv, { x: x, y: top, w: xr - x, h: h }, W).then(function (name) {
+                if (name) partial[k] = name;
               });
+            }
+            if (mode === 'last4') x = Math.max(0, xr - Math.round(height * 8));
+            var c = framed(crop(cv, x, top, xr - x, h, 'digits'));
+            return W.eng.setParameters({ tessedit_pageseg_mode: '7',
+              tessedit_char_whitelist: mode === 'last4' ? '0123456789*' : '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+              user_defined_dpi: '300'
+            }).then(function () { return W.eng.recognize(c); }).then(function (r) {
+              out[k] = { text: clean(r.data.text), conf: r.data.confidence };
+              if (mode === 'last4' && r.data.confidence >= 80) {
+                var masked = /^\*{4,}(\d{4})$/.exec(latinDigits(out[k].text).replace(/\s/g, ''));
+                if (masked) partial[k] = '************' + masked[1];
+              }
+            });
           });
         };
+        field('from_name', 'name', 0.38); field('to_name', 'name', 0.38);
+        field('from_account', 'last4', 0.42); field('to_account', 'last4', 0.42);
         field('kind', 'digits', 0.55); field('ref', 'digits', 0.55); field('date', 'digits', 0.42);
-        field('from_name', 'name', 0.40); field('from_account', 'last4', 0.42); field('to_name', 'name', 0.40); field('to_account', 'last4', 0.42);
         // v1.82.1: gerçek dekontlarda (nokta vuruşlu yazı) tek okuma virgül / nokta / rakamı karıştırıyordu: 1,234.56 → 1.234.556, 12,500 → 12.500 (= 12.5!).
         // Tutar birkaç ön işlemle okunur; Sham Cash biçimine (1,234.56) uyan en sık okuma seçilir.
         var rec = function (w, c, prm) { prm.user_defined_dpi = '300'; return w.setParameters(prm).then(function () { return w.recognize(c); }); };
         var box = function (k, x0) { var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * x0), xr = right(k); return { x: x, y: Math.max(0, b.y0 - pad), w: xr - x, h: Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad) }; };
         seq = seq.then(function () {
+          if (ro.stopped) return;
           var r = box('amount', 0.55), V = [[3, 200, 1], [2, 200, 1], [3, 215, 1], [2, 200, 0.5], [3, 200, 0.5], [4, 220, 0.5]], res = [];
           var vote = function () { var cnt = {}; res.forEach(function (q) { var a = amtPart(q.text); if (AMT_FMT.test(a)) cnt[a] = (cnt[a] || 0) + 1 + q.conf / 1000; }); return cnt; };
           var one = function (i) {
-            if (i >= V.length) return null;
+            if (ro.stopped || i >= V.length) return null;
             var c = crop(cv, r.x, r.y, r.w, r.h, 'digits', { blur: V[i][0], thr: V[i][1], scale: V[i][2] });
             return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZ' }).then(function (x) {
               res.push({ text: clean(x.data.text), conf: x.data.confidence });
@@ -540,6 +560,7 @@
         });
         // v1.82.1: NOT yeni dekontlarda etiketin ALTINDAKİ satır(lar)da, sola yaslı (birden çok satır olabilir); eski dekontlarda etiketin sağında
         seq = seq.then(function () {
+          if (ro.stopped) return;
           var nb = pos.note, gb = pos.generated, lh = nb ? nb.y1 - nb.y0 : Math.round(0.024 * H);
           var top = (nb ? nb.y1 : Math.round(ROWS.note * H + 0.012 * H)) + Math.round(lh * 0.3);
           var bot = (gb ? gb.y0 : Math.round(ROWS.generated * H - 0.012 * H)) - Math.round(lh * 1.6); // alttaki çizgi dahil değil
@@ -569,9 +590,10 @@
         });
         // v1.82.1: GENERATED BY tarihi (29-11-2626 gibi yanlış yıl okunuyordu) — geçerli tarih çıkana kadar birkaç ön işlem
         seq = seq.then(function () {
+          if (ro.stopped) return;
           var r = box('generated', 0.55), V = [[3, 200, 1], [2, 200, 1], [3, 200, 0.5], [2, 215, 0.5], [4, 220, 0.5]], first = null;
           var one = function (i) {
-            if (i >= V.length) { out.generated = first || { text: '', conf: 0 }; return null; }
+            if (ro.stopped || i >= V.length) { out.generated = first || { text: '', conf: 0 }; return null; }
             var c = crop(cv, r.x, r.y, r.w, r.h, 'digits', { blur: V[i][0], thr: V[i][1], scale: V[i][2] });
             return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789/:-*. ABCDEFGHIJKLMNOPQRSTUVWXYZ' }).then(function (x) {
               var q = { text: clean(x.data.text), conf: x.data.confidence }; if (!first) first = q;
@@ -584,6 +606,7 @@
         });
         // v1.82: tutar bulanıklaştırmadan da okunur (küçük ondalık noktası bulanıklıkta kaybolabiliyor: 2,145.75 → 2,145)
         seq = seq.then(function () {
+          if (ro.stopped) return;
           var b = y('amount'), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * 0.55), xr = right('amount');
           var c = crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain');
           return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,ABCDEFGHIJKLMNOPQRSTUVWXYZ ', user_defined_dpi: '300' })
@@ -592,6 +615,7 @@
         // v1.82: hesapların son 4 hanesi bulanıklaştırmadan da okunur; bulanık / düz / tam sayfa okumalarından en az ikisi aynıysa o
         ['from_account', 'to_account'].forEach(function (k) {
           seq = seq.then(function () {
+            if (ro.stopped) return;
             var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), xr = right(k), x = Math.max(0, xr - Math.round((b.y1 - b.y0) * 1.25 * 4.2));
             var c = framed(crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain'));
             return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789', user_defined_dpi: '300' })
@@ -603,7 +627,9 @@
           });
         });
         return seq.then(function () {
+          if (ro.stopped) return null;
           var d = parseOcr(out);
+          NAME_FIELDS.forEach(function (k) { d[k] = partial[k] || ''; });
           var whole = parseText(lines.map(function (l) { return l.text; }).join('\n'));
           ['kind', 'ref', 'date', 'time', 'amount', 'currency', 'note'].forEach(function (k) { if ((!d[k] || d[k] === '-') && whole[k] && whole[k] !== '-') d[k] = whole[k]; });
           if (whole.amount && amountNum(whole.amount) && Math.trunc(amountNum(whole.amount)) === Math.trunc(amountNum(d.amount) || -1) && /[.,]\d{1,2}$/.test(whole.amount) && !/[.,]\d{1,2}$/.test(d.amount)) d.amount = whole.amount;
@@ -613,7 +639,7 @@
             var c = [l4(d[k]), l4(out[k + '2'] && out[k + '2'].text), l4(out[k + '3'] && out[k + '3'].text), /\*{4,}\s*\d{4}\s*$/.test(whole[k] || '') ? l4(whole[k]) : ''].filter(Boolean), cnt = {};
             c.forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; });
             var best = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
-            d[k] = best && cnt[best] >= 2 ? '************' + best : '';
+            d[k] = best && cnt[best] >= 2 ? '************' + best : partial[k] || '';
           });
           return d;
         });
@@ -895,29 +921,37 @@
   }
   function localScan(canvas, ro) {
     if (ro.stopped) return Promise.resolve(null);
-    return limitedOcr(function () { return viaYz(canvas); }, ro.shared ? 3000 : 18000).then(function (model) {
-      if (ro.stopped) return null;
-
-      var page = null;
-      var region = ocrAvailable() ? limitedOcr(function () { return viaOcr(canvas, function (text) {
-        var d = parseText(text);
-        if (!d.ref && !d.amount) return null;
-        NAME_FIELDS.forEach(function (k) { d[k] = ''; });
-        page = d;
-        return d;
-      }); }, ro.shared ? 14500 : 23000) : Promise.resolve(null);
-      return region.then(function (precise) {
-        var best = mergeOff(model, precise || page);
-        if (best && model) {
-          NAME_FIELDS.forEach(function (k) { if (!precise || !precise[k]) best[k] = ''; });
-        }
-        if (ro.stopped || hasReceiptCore(best)) return best;
-        return limitedOcr(function () { return textOcr(canvas); }, ro.shared ? 2000 : 7000).then(function (text) {
-          return mergeOff(best, text);
-        });
+    var partial = {};
+    var model = limitedOcr(function () { return viaYz(canvas); }, ro.shared ? 3000 : 18000);
+    var regionalOptions = Object.create(ro);
+    var region = ocrAvailable() ? limitedOcr(function () {
+      var run = ocrRegionQueue.then(function () {
+        if (regionalOptions.stopped) return null;
+        return viaOcr(canvas, function (text) {
+          var d = parseText(text);
+          if (!d.ref && !d.amount) return null;
+          // Tam sayfayı İngilizce motorla okumak Arapça adlarda Latin harfli hatalar üretir.
+          NAME_FIELDS.forEach(function (k) { d[k] = ''; });
+          return d;
+        }, partial, regionalOptions);
+      });
+      ocrRegionQueue = run.catch(function () {});
+      return run;
+    }, ro.shared ? 22000 : 26000) : Promise.resolve(null);
+    return Promise.all([model, region]).then(function (r) {
+      regionalOptions.stopped = true;
+      var precise = r[1] || (Object.keys(partial).length ? partial : null);
+      var best = mergeOff(r[0], precise);
+      if (best) {
+        NAME_FIELDS.forEach(function (k) { best[k] = precise && precise[k] || ''; });
+      }
+      if (ro.stopped || hasReceiptCore(best)) return best;
+      return limitedOcr(function () { return textOcr(canvas); }, ro.shared ? 2000 : 7000).then(function (text) {
+        return mergeOff(best, text);
       });
     });
   }
+  var ocrRegionQueue = Promise.resolve();
   // ---------- v1.89: çevrimdışı okuma kalitesi (çevrimiçiyle sürekli kıyaslama) ----------
   // Her dekontta iki okuma da bittiğinde ana alanlar karşılaştırılır; son 30 kıyaslama `localStorage.sc_offq` (bu cihaz).
   // Çevrimdışı okuma «güvenilir» = kendi denetiminden geçti (tutar > 0 ve Sham Cash biçiminde, işlem no, geçerli tarih, para birimi;
@@ -2064,5 +2098,5 @@
 
   try { css(); } catch (e) {}
   window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, editParties: editParties, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
-    _test: { normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
+    _test: { selectRegionName: selectRegionName, normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();
