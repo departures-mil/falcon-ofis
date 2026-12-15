@@ -775,5 +775,6 @@
  "apkVersion": "1.90.26",
  "apkSize": 17734691,
  "apkSha256": "e55e3582fb7db8902501068ad19d86936222d99aa5362cb660529043443e1f4f",
- "apkSig": "MEUCIQCZUokrA36ZqrpI50d5hSBfztHUXzxi9BKXS8IBixzd1AIgNP2LiCGSIGhMayR76IMK5Ojjz1wYAsWTFx0Q8Ddy0ZE="
+ "apkSig": "MEUCIQCZUokrA36ZqrpI50d5hSBfztHUXzxi9BKXS8IBixzd1AIgNP2LiCGSIGhMayR76IMK5Ojjz1wYAsWTFx0Q8Ddy0ZE=",
+ "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@8ca97b46e533399a62666716ed8388defd61a70c/guncelleme/"
 }
