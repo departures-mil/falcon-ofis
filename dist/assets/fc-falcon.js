@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.31': {
+      "tr": "Farklı para birimindeki faturaları kur girmeden birleştirin. Ürünlerin kaynak fiyatları korunur ve seçilen günün kuru ya da elle girilen kur satır bazında veya topluca uygulanır.",
+      "en": "Merge invoices in different currencies before setting exchange rates. Original prices are preserved and can be converted individually or in bulk using dated or manually entered rates.",
+      "ar": "ادمج الفواتير بعملات مختلفة قبل تحديد أسعار الصرف. تُحفظ الأسعار الأصلية ويمكن تحويلها بشكل فردي أو جماعي بسعر تاريخ محدد أو بسعر يدوي."
+    },
     '1.90.30': {
       tr: "Seçili faturaları düzenlenebilir bir taslakta birleştirin veya mevcut faturaya dışarıdan fatura ekleyin. Ürün adlarını özgün dilleriyle alın, tek tek ya da toplu çevirin.",
       en: "Merge selected invoices into an editable draft or add an external invoice to an existing invoice. Keep original item names and translate them individually or in bulk.",

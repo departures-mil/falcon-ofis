@@ -361,8 +361,9 @@ test('Fatura kuru arşivde tam tarihle eşleşir; güncel kura ve farklı güne 
 
 test('İki adımlı fatura dönüşümü ara fiyatı, ilk fiyatı ve kurları kayıtta korur', async () => {
   const code = read('dist/assets/fatura-falcon.js');
-  const convert = require('node:vm').runInNewContext(code.slice(code.indexOf('  function invoiceFxValue('), code.indexOf('  function q(sql,')) +
-    '\ninvoiceFxDraft', { DEC: { TRY: 2, USD: 2, SYP: 2 }, num: Number });
+  const window = {};
+  require('node:vm').runInNewContext(code, { window, document: { addEventListener() {} } });
+  const convert = window.FalconFatura.invoiceFxDraft;
   const doc = { items: [{ name: 'Ürün', qty: 3, price: 800 }], discount: 40, pay_amount: 80 };
   const usd = convert(doc, 'TRY', 'USD', { TRY: 40, USD: 1 });
   const syp = convert(usd, 'USD', 'SYP', { TRY: 50, USD: 1, SYP: 100 });
@@ -1620,13 +1621,19 @@ test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimle
   const vm = require('node:vm');
   const window = { falcon: { settings: { get: async () => null, set: async () => {} } } };
   vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} }, console, setTimeout, clearTimeout });
-  const { mergeInvoiceDraft, translateNames } = window.FalconFatura;
+  const { mergeInvoiceDraft, applyMergedRates, translateNames } = window.FalconFatura;
   const sources = [
     { customer: 'Ada', currency: 'USD', items: [{ name: 'شبكة', qty: 2, price: 20, vat: 18 }], discount: 4 },
     { customer: 'Bora', currency: 'TRY', items: [{ name: 'Fiber optik', qty: 1, price: 500 }], tax_rate: 20, discount: 50 },
     { customer: 'Ada', currency: 'USD', items: [{ name: 'Server', qty: 3, price: 5, vat: 18 }], vatOn: false }
   ];
-  assert.throws(() => mergeInvoiceDraft(sources, 'USD', {}), /mergeRate/);
+  const pending = mergeInvoiceDraft(sources, 'USD', {});
+  assert.strictEqual(pending.items[1].price, '');
+  assert.strictEqual(pending.discount, 4);
+  const afterRate = applyMergedRates(pending, [pending.items[1]], { TRY: { k: 0.02, date: '2026-12-12', kind: 'archive' } });
+  assert.strictEqual(afterRate.items[1].price, 10);
+  assert.strictEqual(afterRate.discount, 5);
+  assert.strictEqual(pending.items[1].price, '');
   const draft = mergeInvoiceDraft(sources, 'USD', { TRY: 0.02 });
   assert.strictEqual(draft.customer, 'Ada / Bora');
   assert.strictEqual(draft.discount, 5);
@@ -1634,6 +1641,22 @@ test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimle
     [['شبكة', 20, 18], ['Fiber optik', 10, 20], ['Server', 5, 0]]);
   assert.strictEqual(draft.items[1].fx.p, 500);
   assert.strictEqual(sources[1].items[0].price, 500);
+  const restored = Object.assign({}, draft, JSON.parse(JSON.stringify(afterRate)));
+  const rerated = applyMergedRates(restored, [restored.items[1]], { TRY: { k: 0.03 } });
+  assert.strictEqual(rerated.items[1].price, 15);
+  assert.strictEqual(rerated.discount, 5.5);
+  const mixed = mergeInvoiceDraft([{ currency: 'TRY', discount: 30, items: [
+    { name: 'A', qty: 1, price: 100 }, { name: 'B', qty: 1, price: 200 }
+  ] }, { currency: 'SYP', items: [{ name: 'C', qty: 1, price: 10000 }] }], 'USD');
+  Object.assign(mixed, applyMergedRates(mixed, [mixed.items[0]], { TRY: { k: 0.02 } }));
+  assert.deepStrictEqual(Array.from(mixed.items, (row) => row.price), [2, '', '']);
+  assert.strictEqual(mixed.discount, 0.2);
+  Object.assign(mixed, applyMergedRates(mixed, mixed.items, { TRY: { k: 0.025 }, SYP: { k: 0.0001 } }));
+  assert.deepStrictEqual(Array.from(mixed.items, (row) => row.price), [2.5, 5, 1]);
+  assert.strictEqual(mixed.discount, 0.75);
+  const sameCurrencyAppend = mergeInvoiceDraft([mixed], 'USD');
+  assert.strictEqual(sameCurrencyAppend.items[1].x._invoice_merge_source, mixed.items[1].x._invoice_merge_source);
+  assert.strictEqual(sameCurrencyAppend.discount, mixed.discount);
   const translated = await translateNames(['Fiber Optic Patch Cord'], 'tr', null, true);
   assert.match(translated.map['Fiber Optic Patch Cord'], /fiber optik/i);
 });
