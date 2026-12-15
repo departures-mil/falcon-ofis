@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.23';
+  var VERSION = '1.90.24';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
@@ -23,8 +23,9 @@
     d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:99999;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center';
     var s = document.createElement('span'); s.style.flex = '1'; s.textContent = msg; d.appendChild(s);
     if (act) { var b = document.createElement('button'); b.className = 'btn small primary'; b.textContent = act.label; b.onclick = function () { d.remove(); act.fn(); }; d.appendChild(b); }
+    if (!act) d.style.pointerEvents = 'none';
     document.body.appendChild(d);
-    setTimeout(function () { d.remove(); }, act ? 9000 : 6000);
+    setTimeout(function () { d.remove(); }, act ? 9000 : 2200);
     return d;
   }
   function notice(title, body) { try { if (window.FalconNative && window.FalconNative.showNotice && document.hidden) window.FalconNative.showNotice(title, body); } catch (e) {} }
@@ -32,21 +33,19 @@
 
   // ---------- dosyayı parça parça oku ----------
   function bytesOf(it) {
-    var CH = 1536 * 1024, size = Number(it.size) || 0, parts = [], got = 0;
+    var CH = 512 * 1024, size = Number(it.size), got = 0;
     return new Promise(function (resolve, reject) {
-      var step = function () {
-        if (got >= size) {
-          var u8 = new Uint8Array(got), o = 0;
-          parts.forEach(function (p) { u8.set(p, o); o += p.length; });
-          return resolve(u8);
-        }
-        var b64 = S().read(it.path, got, CH);
-        if (!b64) return reject(new Error('read'));
-        var bin = atob(b64), p = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) p[i] = bin.charCodeAt(i);
-        parts.push(p); got += p.length;
-        setTimeout(step, 0);
-      };
+      if (!Number.isSafeInteger(size) || size <= 0 || size > 25 * 1024 * 1024) return reject(new Error('read'));
+      var bytes = new Uint8Array(size);
+      function step() {
+        try {
+          var bin = atob(S().read(it.path, got, Math.min(CH, size - got)) || '');
+          if (!bin.length || got + bin.length > size) return reject(new Error('read'));
+          for (var i = 0; i < bin.length; i++) bytes[got++] = bin.charCodeAt(i);
+          if (got === size) resolve(bytes);
+          else setTimeout(step, 0);
+        } catch (e) { reject(e); }
+      }
       step();
     });
   }
@@ -80,11 +79,21 @@
       return {
         file: { originalName: it.name || 'dekont', mime: it.mime },
         loadBytes: function () { return bytesOf(it); },
-        readResult: function (u8, mime, name) {
+        readResult: function (u8, mime, name, manual) {
+          var options = { localOnly: true, shared: true }, timer;
+          var fallback = function () { return { doc: {}, source: 'none', diffs: [], preview: options.preview }; };
           readProgress(1);
-          return Promise.resolve().then(function () {
-            return reader.read(u8, mime, name, null, null, { localOnly: true });
-          }).finally(function () { readProgress(-1); });
+          var scan = Promise.resolve().then(function () {
+            return reader.read(u8, mime, name, null, null, options);
+          }).catch(fallback);
+          var deadline = new Promise(function (resolve) { timer = setTimeout(resolve, 12000); });
+          return Promise.race(manual ? [scan, manual, deadline] : [scan, deadline]).then(function (result) {
+            return result || fallback();
+          }).finally(function () {
+            options.stopped = true;
+            clearTimeout(timer);
+            readProgress(-1);
+          });
         },
         shared: true,
         note: noteOf(it.text),

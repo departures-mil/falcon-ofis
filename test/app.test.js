@@ -1038,7 +1038,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
     pending: () => !acknowledged, peek: () => JSON.stringify(files), ack() { acknowledged = true; },
     read: (path) => Buffer.from(path.slice(-1)).toString('base64'), remove: (path) => removed.push(path)
   } };
-  const ctx = vm.createContext({ window, document, console, atob, setTimeout: (callback, delay) => { if (!delay) queueMicrotask(callback); }, localStorage: {
+  const ctx = vm.createContext({ window, document, console, clearTimeout, atob, setTimeout: (callback, delay) => { if (!delay) queueMicrotask(callback); }, localStorage: {
     getItem: (key) => logs.get(key), setItem: (key, value) => logs.set(key, value)
   } });
   vm.runInContext(read('dist/assets/shamcash-falcon.js'), ctx);
@@ -1062,6 +1062,16 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
     return { doc: {} };
   };
   await batch[0].readResult(await batch[0].loadBytes(), 'application/pdf', '0.pdf');
+  let deadline, scanOptions;
+  ctx.setTimeout = (fn, ms) => { if (ms === 12000) deadline = fn; };
+  window.FalconShamDekont.read = (...args) => { scanOptions = args[5]; return new Promise(() => {}); };
+  const stalled = batch[0].readResult(new Uint8Array([1]), 'application/pdf', '0.pdf');
+  deadline();
+  assert.strictEqual((await stalled).source, 'none');
+  assert.strictEqual(scanOptions.stopped, true);
+  const manual = await batch[0].readResult(new Uint8Array([1]), 'application/pdf', '0.pdf', Promise.resolve());
+  assert.strictEqual(manual.source, 'none');
+
   jobs[0].save({ id: 1 });
   jobs[1].defer();
   jobs[2].save({ id: 2, duplicate: true });

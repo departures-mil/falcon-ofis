@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.24': {
+      tr: "Paylaşılan Sham Cash dekontlarında okumayı beklemeden elle girişe geçebilirsiniz. Yorumunuz ek notla birlikte kaydedilir.",
+      en: "Switch to manual entry while a shared Sham Cash receipt is being read. Your comment is saved with the extra note.",
+      ar: "يمكنك إدخال بيانات إيصال شام كاش المشترك يدوياً دون انتظار القراءة. يُحفظ تعليقك مع الملاحظة الإضافية."
+    },
     '1.90.23': {
       tr: "Çoklu Sham Cash paylaşımında dekontlar sırayla onaya açılır. Sonraya bırakılan dekont, açık sıraya yeniden girmez ve inceleme yeniden açıldığında görünür. Kasaya ekleme varsayılan olarak kapalıdır.",
       en: "Review shared Sham Cash receipts in order. Deferred receipts stay out of the active queue and return when you reopen the review. Cash posting is off by default.",
