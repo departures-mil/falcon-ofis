@@ -719,6 +719,188 @@
       return { rates: rates, source: data.source, date: date || today(), kind: date ? 'archive' : 'live' };
     } finally { clearTimeout(timer); }
   }
+  async function findDayRates(date, refresh) {
+    if (!invoiceDay(date) || date > today()) return null;
+    var saved = jparse(await sget('invoice_rate_day_' + date), null);
+    if (!refresh && saved?.date === date && invoiceRateMap(saved.rates)) return saved;
+    if (navigator.onLine !== false) {
+      try { return await invoiceMarketRates(date); } catch (e) { /* yerel aynı gün */ }
+      if (date === today()) {
+        try {
+          var live = await invoiceMarketRates();
+          if (live.date === date) return live;
+        } catch (e) { /* yerel aynı gün */ }
+      }
+    }
+    var rows = await q("SELECT currency_code AS c, rate FROM exchange_rates WHERE substr(created_at,1,10)=? AND currency_code IN ('TRY','SYP') ORDER BY id DESC", [date]).catch(function () { return []; });
+    var values = {};
+    rows.forEach(function (row) { if (values[row.c] == null) values[row.c] = row.rate; });
+    var rates = invoiceRateMap(values);
+    return rates ? { date: date, rates: rates, kind: 'local', source: '' } : saved?.date === date && invoiceRateMap(saved.rates) ? saved : null;
+  }
+  function fxConvert(value, from, to, rates) {
+    if (from === to) return num(value);
+    var a = from === 'USD' ? 1 : Number(rates?.[from]), b = to === 'USD' ? 1 : Number(rates?.[to]);
+    return a > 0 && b > 0 && Number.isFinite(a) && Number.isFinite(b) ? num(value) / a * b : null;
+  }
+  function fxSource(snapshot) {
+    if (!snapshot?.date) return '';
+    return dmy(snapshot.date) + ' · ' + (snapshot.source || t(snapshot.kind === 'manual' ? 'mergeManualRate' : 'fxSameDay'));
+  }
+  function rateInputs(onChange) {
+    var inputs = {};
+    var box = el('div', { class: 'form' }, ['TRY', 'SYP'].map(function (c) {
+      inputs[c] = el('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', dir: 'ltr', oninput: onChange });
+      return field('1 USD = … ' + c, inputs[c]);
+    }));
+    return {
+      node: box,
+      values: function () { return invoiceRateMap({ TRY: inputs.TRY.value, SYP: inputs.SYP.value }); },
+      set: function (rates) { Object.keys(inputs).forEach(function (c) { inputs[c].value = rates?.[c] || ''; }); },
+      valid: function () { return Object.values(inputs).every(function (input) { return input.validity.valid && (input.value === '' || Number(input.value) > 0); }); }
+    };
+  }
+  function parseExchangeQuestion(text, base, range) {
+    var plain = String(text || '').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i')
+      .replace(/[٠-٩۰-۹]/g, function (c) { return String(c.charCodeAt(0) & 15); }).replace(/٫/g, '.').replace(/٬/g, ',');
+    var codes = { usd: 'USD', dolar: 'USD', dollar: 'USD', dollars: 'USD', 'دولار': 'USD', try: 'TRY', tl: 'TRY', 'turk lirasi': 'TRY', 'turkish lira': 'TRY', syp: 'SYP', 'suriye lirasi': 'SYP', 'syrian pound': 'SYP', 'ليرة سورية': 'SYP', '$': 'USD', '₺': 'TRY' };
+    var words = 'suriye lirasi|turk lirasi|syrian pound|turkish lira|ليرة سورية|dollars?|dolar|دولار|usd|try|syp|tl';
+    var found = new RegExp('(?:^|[^\\p{L}\\d])([+−-]?\\d[\\d., \\u00a0]*?)\\s*(' + words + '|\\$|₺)(?=$|[^\\p{L}])', 'u').exec(plain);
+    if (!found) return null;
+    var from = codes[found[2]], rest = plain.slice(found.index + found[0].length) + ' ' + plain.slice(0, found.index);
+    var target = Array.from(rest.matchAll(new RegExp('(?:^|[^\\p{L}])(' + words + '|\\$|₺)(?=$|[^\\p{L}])', 'gu'))).find(function (m) { return codes[m[1]] !== from; });
+    if (!target || !/(kac|ne kadar|yapiyor|karsilig|cevir|convert|how much|equivalent|كم|حول|=|→)/u.test(plain)) return null;
+    var raw = found[1].replace(/\s/g, '').replace('−', '-');
+    if (/\.\d{3}(?:\.\d{3})*(?:,\d+)?$/.test(raw) && (raw.includes(',') || (raw.match(/\./g) || []).length > 1 || !/\b(?:convert|how much|dollars?)\b/.test(plain))) raw = raw.replace(/\./g, '').replace(',', '.');
+    else if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) raw = raw.replace(/,/g, '');
+    else raw = raw.replace(',', '.');
+    var amount = Number(raw);
+    if (!Number.isFinite(amount)) return null;
+    var iso = /\b(\d{4}-\d{2}-\d{2})\b/.exec(plain), numeric = /\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b/.exec(plain);
+    var months = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
+    var english = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    var wordDate = new RegExp('\\b(\\d{1,2})\\s+(' + months.concat(english).join('|') + ')(?:\\s+(\\d{4}))?\\b').exec(plain);
+    var z2 = function (n) { return String(n).padStart(2, '0'); };
+    var date = iso ? iso[1] : numeric ? numeric[3] + '-' + z2(numeric[2]) + '-' + z2(numeric[1]) : '';
+    if (wordDate) {
+      var mi = Math.max(months.indexOf(wordDate[2]), english.indexOf(wordDate[2])) + 1;
+      var y = Number(wordDate[3] || base.slice(0, 4));
+      var md = '-' + z2(mi) + '-' + z2(wordDate[1]);
+      date = y + md;
+      if (!wordDate[3] && date > base) date = (y - 1) + md;
+    }
+    if (!date && /\b(dun|yesterday)\b/.test(plain)) date = new Date(Date.parse(base + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+    return { from: from, to: codes[target[1]], date: date || range?.from || range?.to || base, amount: amount };
+  }
+  async function answerExchangeQuestion(text, ctx, range) {
+    var request = parseExchangeQuestion(text, ctx?.today || today(), range);
+    if (!request) return null;
+    var snapshot = await new Promise(function (resolve) {
+      var timer = setTimeout(function () { resolve(null); }, 12000);
+      findDayRates(request.date).then(resolve, function () { resolve(null); }).finally(function () { clearTimeout(timer); });
+    });
+    var converted = fxConvert(request.amount, request.from, request.to, snapshot?.rates);
+    if (converted == null) return { text: (invoiceDay(request.date) ? dmy(request.date) + ' · ' + t('fxDateMissing') : t('fxDateChoose')) };
+    var pair = fxConvert(1, request.from, request.to, snapshot.rates);
+    var detail = '';
+    if (/^(sp-today\.com|sp\.today)$/.test(snapshot.source || '') && request.from === 'SYP') {
+      var unit = { tr: ['yeni SYP', 'eski SYP'], en: ['new SYP', 'old SYP'], ar: ['ليرة جديدة', 'ليرة قديمة'] }[lang()];
+      var oldUnits = snapshot.rates.SYP > 2000, alt = oldUnits ? converted * 100 : converted / 100;
+      detail = '\n' + unit[oldUnits ? 1 : 0] + ': ' + money(converted, request.to) +
+        ' · ' + unit[oldUnits ? 0 : 1] + ': ' + money(alt, request.to);
+    }
+    return { text: '**' + money(request.amount, request.from) + ' ≈ ' + money(converted, request.to) + '**\n' +
+      fxSource(snapshot) + '\n1 ' + request.from + ' = ' + pair.toLocaleString(lang(), { maximumSignificantDigits: 8 }) + ' ' + request.to + detail };
+  }
+  function mountRates(root, app) {
+    style();
+    var selected = null, sequence = 0, alive = true;
+    var host = el('div', { class: 'fat-rates-page' });
+    root.appendChild(host);
+    function render() {
+      sequence++;
+      host.replaceChildren();
+      var date = el('input', { type: 'date', max: today(), value: today(), onchange: function () { load(false); } });
+      var from = el('select', null, CUR.map(function (c) { return opt(c, curLbl(c), c === 'SYP'); }));
+      var to = el('select', null, CUR.map(function (c) { return opt(c, curLbl(c), c === 'USD'); }));
+      var amount = el('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: '1', dir: 'ltr' });
+      var output = el('strong', { dir: 'ltr' }), rateLine = el('div', { class: 'muted small', dir: 'auto' });
+      var status = el('div', { class: 'field-hint', role: 'status' });
+      var journal = el('div', { class: 'fat-pays' });
+      var fields = rateInputs(function () {
+        sequence++;
+        selected = { date: date.value, rates: fields.values(), kind: 'manual' };
+        status.textContent = '';
+        drawResult();
+      });
+      function drawResult() {
+        var rate = fields.valid() && fxConvert(1, from.value, to.value, fields.values());
+        var value = amount.validity.valid && amount.value !== '' && rate ? num(amount.value) * rate : null;
+        output.textContent = Number.isFinite(value) ? money(value, to.value) : '—';
+        rateLine.textContent = rate ? '1 ' + from.value + ' = ' + rate.toLocaleString(lang(), { maximumSignificantDigits: 8 }) + ' ' + to.value : t('rateUnavailable');
+      }
+      [from, to, amount].forEach(function (input) { input.addEventListener('input', drawResult); });
+      async function load(refresh) {
+        var day = invoiceDay(date.value), my = ++sequence;
+        selected = null; fields.set(null); drawResult();
+        if (!day || day > today()) { status.textContent = t('fxDateChoose'); return; }
+        status.textContent = t('fxBusy');
+        var quote = await findDayRates(day, refresh).catch(function () { return null; });
+        if (!alive || my !== sequence) return;
+        selected = quote;
+        fields.set(quote?.rates);
+        status.textContent = quote ? fxSource(quote) : t('fxDateMissing');
+        drawResult();
+      }
+      async function history() {
+        var rows = await Promise.all([
+          q("SELECT value FROM settings WHERE key LIKE 'invoice_rate_day_%' ORDER BY key DESC LIMIT 180").catch(function () { return []; }),
+          q("SELECT substr(created_at,1,10) AS day,currency_code,rate FROM exchange_rates WHERE currency_code IN ('TRY','SYP') GROUP BY substr(created_at,1,10),currency_code HAVING id=MAX(id) ORDER BY day DESC LIMIT 360").catch(function () { return []; })
+        ]);
+        if (!alive || !journal.isConnected) return;
+        var dates = {};
+        rows[1].forEach(function (r) {
+          if (!invoiceDay(r.day) || !(Number(r.rate) > 0)) return;
+          var item = dates[r.day] || (dates[r.day] = { date: r.day, rates: { USD: 1 }, kind: 'local' });
+          item.rates[r.currency_code] = Number(r.rate);
+        });
+        rows[0].forEach(function (r) { var item = jparse(r.value, null); if (invoiceDay(item?.date) && invoiceRateMap(item.rates)) dates[item.date] = item; });
+        journal.replaceChildren();
+        Object.keys(dates).sort().reverse().slice(0, 180).forEach(function (day) {
+          var quote = dates[day];
+          if (!quote || !invoiceDay(quote.date) || !invoiceRateMap(quote.rates)) return;
+          journal.appendChild(el('div', { class: 'row' }, [
+            el('div', null, [el('b', { text: fxSource(quote) }), el('div', { class: 'muted small', dir: 'ltr', text: ['TRY', 'SYP'].filter(function (c) { return quote.rates[c]; }).map(function (c) { return '1 USD = ' + quote.rates[c] + ' ' + c; }).join(' · ') })]),
+            el('button', { type: 'button', class: 'btn small', text: t('rateUse'), onclick: function () { sequence++; selected = quote; date.value = quote.date; fields.set(quote.rates); status.textContent = fxSource(quote); drawResult(); } })
+          ]));
+        });
+        if (!journal.childElementCount) journal.appendChild(el('div', { class: 'muted', text: t('rateEmpty') }));
+      }
+      var fetchBtn = el('button', { type: 'button', class: 'btn', text: t('rateLoad'), onclick: function () { load(true); } });
+      var saveBtn = el('button', { type: 'button', class: 'btn primary', text: t('rateSave'), onclick: async function () {
+        var day = invoiceDay(date.value), rates = fields.values();
+        if (!day || day > today() || !rates || !fields.valid()) { status.textContent = t('rateUnavailable'); return; }
+        var quote = Object.assign({}, selected || { kind: 'manual' }, { date: day, rates: rates });
+        saveBtn.disabled = true;
+        try { await sset('invoice_rate_day_' + day, JSON.stringify(quote)); if (alive) { status.textContent = t('rateSavedMsg'); history(); } }
+        catch (e) { status.textContent = String(e.message || e); }
+        finally { saveBtn.disabled = false; }
+      } });
+      host.append(
+        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateIntro') }), el('div', { class: 'form' }, [field(t('fxDate'), date), fields.node]),
+          el('div', { class: 'actions' }, [fetchBtn, saveBtn]), status]),
+        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateResult') }), el('div', { class: 'form' }, [
+          field(t('rateFrom'), from), field(t('rateTo'), to), field(t('payAmount'), amount), field(t('rateResult'), output, { group: true })
+        ]), el('div', { class: 'actions' }, [el('button', { type: 'button', class: 'btn', text: '⇄ ' + t('rateSwap'), onclick: function () { var c = from.value; from.value = to.value; to.value = c; drawResult(); } }), rateLine])]),
+        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateJournal') }), journal])
+      );
+      load(false); history();
+    }
+    var observer = new MutationObserver(render);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    render();
+    return function () { alive = false; observer.disconnect(); };
+  }
   // Fiyatın ilk halini ve varsa ara adımı sakla. Geri dönüşte yeniden kur uygulanmaz.
   function invoiceFxValue(value, origin, from, to, rates, digits, allowZero) {
     if (value === '' || value == null) return { value: value, origin: null };
@@ -1474,6 +1656,9 @@
   Object.assign(TX.tr, { lineTotalUpdated: 'Hesaba işlendi' });
   Object.assign(TX.en, { lineTotalUpdated: 'Included in total' });
   Object.assign(TX.ar, { lineTotalUpdated: 'أُضيف إلى الحساب' });
+  Object.assign(TX.tr, {"ratePage":"Kurlar","rateIntro":"Suriye piyasası · USD, TRY ve SYP","rateLoad":"Seçilen tarihin kurunu getir","rateSave":"Kuru ajandaya kaydet","rateJournal":"Kur ajandası","rateEmpty":"Ajandada kayıtlı kur yok.","rateSwap":"Yönü değiştir","rateFrom":"Kaynak para birimi","rateTo":"Hedef para birimi","rateResult":"Karşılığı","rateUnavailable":"Bu hesap için kur eksik.","rateUse":"Bu kuru kullan","payCurrency":"Ödeme para birimi","payApplied":"Faturaya işlenecek","payFxMissing":"Tahsilatı kaydetmek için iki para biriminin kurunu tamamlayın.","paySnapshot":"Tahsilat kuru","invoiceUsd":"USD karşılığı","rateSavedMsg":"Kur ajandaya kaydedildi."});
+  Object.assign(TX.en, {"ratePage":"Exchange rates","rateIntro":"Syrian market · USD, TRY and SYP","rateLoad":"Fetch rates for this date","rateSave":"Save to rate journal","rateJournal":"Exchange-rate journal","rateEmpty":"The journal has no saved rates.","rateSwap":"Swap currencies","rateFrom":"From currency","rateTo":"To currency","rateResult":"Equivalent","rateUnavailable":"A rate is missing for this conversion.","rateUse":"Use these rates","payCurrency":"Payment currency","payApplied":"Applied to invoice","payFxMissing":"Enter the rates for both currencies before saving payment.","paySnapshot":"Payment exchange rate","invoiceUsd":"USD equivalent","rateSavedMsg":"Rates saved to the journal."});
+  Object.assign(TX.ar, {"ratePage":"أسعار الصرف","rateIntro":"السوق السورية · USD وTRY وSYP","rateLoad":"جلب أسعار التاريخ المحدد","rateSave":"حفظ السعر في السجل","rateJournal":"سجل أسعار الصرف","rateEmpty":"لا توجد أسعار محفوظة.","rateSwap":"عكس الاتجاه","rateFrom":"العملة الأصلية","rateTo":"العملة الهدف","rateResult":"القيمة المكافئة","rateUnavailable":"سعر الصرف المطلوب غير متوفر.","rateUse":"استخدام هذا السعر","payCurrency":"عملة الدفعة","payApplied":"المبلغ المقيّد في الفاتورة","payFxMissing":"أكمل أسعار العملتين قبل حفظ الدفعة.","paySnapshot":"سعر صرف الدفعة","invoiceUsd":"القيمة بالدولار","rateSavedMsg":"حُفظ السعر في السجل."});
   var originalNameKey = '_original_invoice_name';
   function joinInvoiceNames(names) {
     return Array.from(new Set(names.map(function (n) { return String(n || '').trim(); }).filter(Boolean))).join(' / ');
@@ -1644,6 +1829,7 @@
       '.fat-num{font-variant-numeric:tabular-nums;white-space:nowrap}.fat-no{font-weight:700;white-space:nowrap}' +
       '.fat-seg{display:flex;gap:4px;padding:4px;border:1px solid var(--border,#3a4458);border-radius:10px}.fat-seg button{flex:1;border:0;background:none;color:inherit;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;opacity:.75}.fat-seg button.on{background:#0ea5e926;color:#38bdf8;font-weight:700;opacity:1}.fat-pv-sg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fat-items{width:100%;border-collapse:collapse}.fat-items th{font-size:12px;text-align:start;opacity:.75;padding:4px 4px;font-weight:600}' +
       '.fat-items td{padding:3px 4px;vertical-align:top}.fat-items td.l{padding-top:12px}.fat-items td:last-child{padding-top:6px}.fat-items .nmc{position:relative}.fat-items textarea.nm{width:100%;min-width:0;display:block;resize:none;overflow:hidden;line-height:1.4;min-height:38px;padding-inline-end:26px;white-space:pre-wrap;font:inherit}.fat-sug-b{position:absolute;inset-inline-end:10px;top:11px;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:12px;padding:2px}.fat-sug-b:hover{opacity:1}.fat-sug{position:absolute;z-index:30;inset-inline:4px;top:calc(100% - 2px);max-height:240px;overflow:auto;background:var(--surface,var(--card,#1b2333));border:1px solid var(--border,#3a4458);border-radius:8px;box-shadow:0 8px 24px #0006;padding:4px}.fat-sug[hidden]{display:none}.fat-sug .o{padding:6px 10px;border-radius:6px;cursor:pointer;white-space:pre-line;font-size:13.5px}.fat-sug .o:hover{background:#ffffff14}.fat-items input{width:100%;min-width:0}.fat-items .q{width:76px}.fat-items .u{width:80px}.fat-items .p{width:120px}.fat-items .l{width:120px;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+      '.fat-rates-page{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}.fat-rate-card{padding:16px}.fat-rate-card h2{font-size:16px;margin:0 0 12px}.fat-rate-card>.actions{margin-top:10px}.fat-rate-card:last-child{grid-column:1/-1}.fat-usd-equivalent{display:block;margin-top:3px;color:var(--muted,#8c9bb0);font-size:11px;font-weight:400;line-height:1.2}.fat-pay-fx{grid-column:1/-1}.fat-pay-fx>.actions{margin:8px 0}' +
       '.fat-tot{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}.fat-tot div{display:flex;gap:18px;justify-content:space-between;min-width:260px}.fat-tot .g{font-weight:800;font-size:16px;border-top:1px solid var(--border,#334);padding-top:6px}' +
       '.fat-edit-num{display:inline-flex;align-items:center;gap:4px}.fat-edit-check{color:var(--good,#22a06b);font-weight:800;min-width:0.9em;font-size:13px}.fat-edit-check[hidden]{display:none}.fat-editor-total{display:flex;flex:1 1 190px;align-items:center;gap:8px;margin-inline-end:auto;font-size:13px}.fat-editor-total strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
       '.fat-cash{border:1px solid var(--border,#334);border-radius:12px;padding:12px 14px}.fat-cash .segmented{margin:6px 0 8px;flex-wrap:wrap}.fat-cash .segmented button{flex:1;min-width:140px}' +
@@ -1772,22 +1958,6 @@
       mergeButton.disabled = mergeSelected.size < 2;
       mergeButton.textContent = t('mergeInvoices') + (mergeSelected.size ? ' (' + mergeSelected.size + ')' : '');
     }
-    async function findDayRates(date) {
-      if (navigator.onLine !== false) {
-        try { return await invoiceMarketRates(date); } catch (e) { /* yerel aynı gün */ }
-        if (date === today()) {
-          try {
-            var live = await invoiceMarketRates();
-            if (live.date === date) return live;
-          } catch (e) { /* yerel aynı gün */ }
-        }
-      }
-      var rows = await q("SELECT currency_code AS c, rate FROM exchange_rates WHERE substr(created_at,1,10)=? AND currency_code IN ('TRY','SYP') ORDER BY id DESC", [date]).catch(function () { return []; });
-      var values = {};
-      rows.forEach(function (row) { if (values[row.c] == null) values[row.c] = row.rate; });
-      var rates = invoiceRateMap(values);
-      return rates ? { date: date, rates: rates, kind: 'local', source: '' } : null;
-    }
     function openMergeRates(codes, currency, done, allowLater, initialDate) {
       var dateInput = el('input', { type: 'date', max: today(), value: initialDate || '' });
       var status = el('div', { class: 'field-hint', role: 'status', text: t('mergeRateHint') });
@@ -1888,9 +2058,39 @@
           .catch(function () { return q('SELECT * FROM invoices' + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY date DESC, id DESC' + (dq ? '' : ' LIMIT 1000'), p); })
           .then(function (rows) { return dq ? DS.rows(rows, dq, 'invoices').slice(0, 1000) : rows; }),
         q('SELECT COUNT(*) AS n FROM invoices'),
-        q('SELECT invoice_id AS id, COUNT(*) AS n FROM invoice_files GROUP BY invoice_id').catch(function () { return []; })
-      ]).then(function (r) { if (!alive || my !== seq) return; var pf = {}; r[2].forEach(function (x) { pf[x.id] = x.n; }); drawSum(r[0]); drawList(r[0], r[1][0] ? r[1][0].n : 0, pf); })
+        q('SELECT invoice_id AS id, COUNT(*) AS n FROM invoice_files GROUP BY invoice_id').catch(function () { return []; }),
+        loadUsdQuotes()
+      ]).then(function (r) {
+        if (!alive || my !== seq) return;
+        usdQuotes = r[3];
+        var pf = {}; r[2].forEach(function (x) { pf[x.id] = x.n; });
+        function draw() { drawSum(r[0]); drawList(r[0], r[1][0] ? r[1][0].n : 0, pf); }
+        draw();
+        if (!usdQuotes.latest && r[0].some(function (row) { return row.currency_code === 'SYP' && !invoiceUsdQuote(row); })) {
+          invoiceMarketRates().then(function (quote) { if (alive && my === seq) { usdQuotes.latest = quote; draw(); } }, function () {});
+        }
+      })
         .catch(function (e) { listBox.textContent = String(e && e.message || e); });
+    }
+    var usdQuotes = {};
+    function usdSub(amount, quote) {
+      var n = fxConvert(amount, 'SYP', 'USD', quote?.rates);
+      return n == null ? null : el('small', { class: 'fat-usd-equivalent', dir: 'ltr', title: t('invoiceUsd') + ' · ' + fxSource(quote), text: '≈ ' + money(n, 'USD') });
+    }
+    function invoiceUsdQuote(row) {
+      var pinned = jparse((jparse(row.meta, {}) || {}).fx_day, null);
+      return pinned?.rates?.SYP ? pinned : usdQuotes[row.date] || usdQuotes.latest;
+    }
+    async function loadUsdQuotes() {
+      var quotes = {};
+      var found = await Promise.all([
+        q("SELECT substr(created_at,1,10) AS day, rate FROM exchange_rates WHERE currency_code='SYP' GROUP BY substr(created_at,1,10) HAVING id=MAX(id) ORDER BY day DESC LIMIT 1000").catch(function () { return []; }),
+        q("SELECT value FROM settings WHERE key LIKE 'invoice_rate_day_%'").catch(function () { return []; })
+      ]);
+      found[0].forEach(function (r) { if (Number(r.rate) > 0) quotes[r.day] = { date: r.day, rates: { USD: 1, SYP: Number(r.rate) }, kind: 'local' }; });
+      found[1].forEach(function (r) { var q0 = jparse(r.value, null); if (q0?.rates?.SYP && invoiceDay(q0.date)) quotes[q0.date] = q0; });
+      quotes.latest = quotes[Object.keys(quotes).sort().at(-1)];
+      return quotes;
     }
     function drawSum(rows) {
       sumBox.innerHTML = '';
@@ -1913,6 +2113,7 @@
       var td = today();
       var tb = el('tbody', null, rows.map(function (r) {
         var rem = rnd(r.total - r.paid, r.currency_code);
+        var quote = r.currency_code === 'SYP' ? invoiceUsdQuote(r) : null;
         var over = r.due_date && r.due_date < td && (r.status === 'pending' || r.status === 'partial');
         var acts = [
           el('button', { type: 'button', class: 'btn', title: t('preview'), text: '👁', onclick: function () { openPreview(r); } }),
@@ -1937,9 +2138,9 @@
             return d && invoiceDay(d.date) ? el('small', { class: 'muted', style: 'display:block', text: t('fxDate') + ' · ' + dmy(d.date) }) : null;
           })()]),
           el('td', { text: r.customer_name }),
-          el('td', { class: 'num fat-num', dir: 'ltr', text: money(r.total, r.currency_code) }),
-          el('td', { class: 'num fat-num hide-m', dir: 'ltr', text: money(r.paid, r.currency_code) }),
-          el('td', { class: 'num fat-num', dir: 'ltr', text: r.status === 'cancelled' ? '—' : money(rem, r.currency_code) }),
+          el('td', { class: 'num fat-num', dir: 'ltr', text: money(r.total, r.currency_code) }, [quote ? usdSub(r.total, quote) : null]),
+          el('td', { class: 'num fat-num hide-m', dir: 'ltr', text: money(r.paid, r.currency_code) }, [quote ? usdSub(r.paid, quote) : null]),
+          el('td', { class: 'num fat-num', dir: 'ltr', text: r.status === 'cancelled' ? '—' : money(rem, r.currency_code) }, [quote && r.status !== 'cancelled' ? usdSub(rem, quote) : null]),
           el('td', null, [el('span', { class: 'fat-st ' + r.status, text: t('st_' + r.status) })]),
           el('td', null, [el('div', { class: 'fat-acts' }, acts)])
         ]);
@@ -2383,6 +2584,7 @@
         };
         var foot = [el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { flush(); m.close(); } })];
         var m;
+        if (inv.id && !opts.extra && inv.status !== 'cancelled') foot.push(el('button', { type: 'button', class: 'btn', text: t('payments'), onclick: function () { flush(); m.close(); openPay(inv); } }));
         if (opts.extra) foot = foot.concat(opts.extra(function () { flush(); return m; }, cur));
         else foot.push(el('button', { type: 'button', class: 'btn primary', text: '⬇ ' + t('pvPdf'), onclick: function (e) {
           var b = e.target; b.disabled = true;
@@ -2441,16 +2643,23 @@
       return jpg();
     }
     function openPay(inv) {
-      Promise.all([accountsFor(inv.currency_code),
+      Promise.all([q("SELECT id, name, currency_code FROM cash_accounts WHERE COALESCE(hidden,0)=0 ORDER BY id"),
         q('SELECT p.*, a.name AS account_name, (SELECT r.file_path FROM receipts r WHERE r.transaction_id = p.cash_transaction_id ORDER BY r.id LIMIT 1) AS receipt, (SELECT c.related_type FROM cash_transactions c WHERE c.id = p.cash_transaction_id) AS tx_rt FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id])
           .catch(function () { return q('SELECT p.*, a.name AS account_name FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id]); }),
         q('SELECT * FROM invoices WHERE id = ?', [inv.id])]).then(function (r) {
         var accs = r[0], pays = r[1], cur = r[2][0] || inv, C = cur.currency_code;
         var rem = rnd(cur.total - cur.paid, C);
         var openFile = function (rel) { try { F().files.open(rel); } catch (e) { toast(String(e && e.message || e), 'error'); } };
+
         var list = el('div', { class: 'fat-pays' }, pays.length ? pays.map(function (p) {
+          var fx = jparse(p.fx, null), usd = fxConvert(fx?.amount ?? p.amount, fx?.currency || C, 'USD', fx?.rates);
+          var caption = fx ? t('paySnapshot') + ' · ' + fxSource(fx) +
+            (fx.currency !== C ? ' · ' + money(fx.amount, fx.currency) + ' → ' + money(p.amount, C) : '') +
+            (fx.rates?.SYP && (fx.currency === 'SYP' || C === 'SYP') ? ' · 1 USD = ' + fmt(fx.rates.SYP, 'SYP') + ' SYP' : '') +
+            (usd != null && fx.currency !== 'USD' && C !== 'USD' ? ' · ≈ ' + money(usd, 'USD') : '') : '';
           return el('div', { class: 'row' }, [
             el('div', null, [el('b', { dir: 'ltr', text: money(p.amount, C) }), el('div', { class: 'muted small', text: dmy(p.date) + (p.account_name ? ' · ' + p.account_name : '') + (p.note ? ' · ' + p.note : '') }),
+              caption ? el('div', { class: 'muted small', dir: 'auto', text: caption }) : null,
               !p.cash_transaction_id ? el('span', { class: 'fat-st paid fat-nocash', text: '✓ ' + t('payNoCashTag') }) : null,
               p.cash_transaction_id && p.tx_rt !== undefined && p.tx_rt !== 'invoice' ? el('span', { class: 'fat-st paid fat-nocash', text: '🔗 ' + t('payLinkTag') }) : null]),
             el('div', { class: 'fat-pay-act' }, [
@@ -2463,17 +2672,64 @@
         }) : [el('div', { class: 'muted', text: t('payNone') })]);
         var kids = [list];
         var foot = [el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } })];
-        var m;
+        var m, initRate;
         if (rem <= 0) kids.push(el('div', { class: 'notice', text: '✓ ' + t('payDone') }));
         else {
           // v1.72: «Tahsil edildi (kasaya eklenmez)» — kasa yoksa yalnız bu yol
-          var pm0 = payMode(), mode = !accs.length ? 'nocash' : pm0 === 'manual' ? 'manual' : 'sham';
+          var paymentCurrency = C;
+          var pm0 = payMode(), mode = !accs.some(function (a) { return a.currency_code === C; }) ? 'nocash' : pm0 === 'manual' ? 'manual' : 'sham';
           if (!accs.length) kids.push(el('div', { class: 'notice error', text: t('noAccount') }));
           var rc = null; // okunan / eklenen dekont
           var amt = el('input', { type: 'number', step: 'any', min: '0', value: String(rem), dir: 'ltr' });
           var dt = el('input', { type: 'date', value: today() });
-          var shamAcc = accs.filter(function (a) { return SHAM_RE.test(a.name); })[0];
-          var ac = el('select', null, accs.map(function (a) { return opt(a.id, a.name, mode === 'sham' && shamAcc && a.id === shamAcc.id); }));
+          var shamAcc;
+          var ac = el('select');
+          var currencies = Array.from(new Set([C].concat(CUR)));
+          var payCur = el('select', null, currencies.map(function (c) { return opt(c, curLbl(c), c === C); }));
+          var rateDate = el('input', { type: 'date', max: today(), value: dt.value });
+          var fxStatus = el('div', { class: 'field-hint', role: 'status' });
+          var applied = el('b', { dir: 'ltr' });
+          var fxSeq = 0, quote = null;
+          var fxFields = rateInputs(function () {
+            fxSeq++;
+            quote = { date: rateDate.value, rates: fxFields.values(), kind: 'manual' };
+            drawQuote();
+          });
+          function drawAccounts() {
+            var choices = accs.filter(function (a) { return a.currency_code === paymentCurrency; });
+            shamAcc = choices.find(function (a) { return SHAM_RE.test(a.name); });
+            var keep = ac.value;
+            ac.replaceChildren.apply(ac, choices.map(function (a) { return opt(a.id, a.name, String(a.id) === keep); }));
+            if (!choices.some(function (a) { return String(a.id) === keep; }) && mode === 'sham' && shamAcc) ac.value = String(shamAcc.id);
+            if (!choices.length) mode = 'nocash';
+          }
+          function drawQuote() {
+            var value = fxConvert(amt.value, paymentCurrency, C, fxFields.valid() ? fxFields.values() : null);
+            var usable = value != null && (paymentCurrency === C || fxFields.valid());
+            applied.textContent = usable ? money(rnd(value, C), C) + ' / ' + money(rem, C) : '—';
+            fxStatus.textContent = quote ? fxSource(quote) : paymentCurrency === C ? '' : t('rateUnavailable');
+          }
+          async function lookupRate(refresh) {
+            var day = invoiceDay(rateDate.value), my = ++fxSeq;
+            quote = null; fxFields.set(null); drawQuote();
+            if (!day || day > today()) { fxStatus.textContent = t('fxDateChoose'); return; }
+            fxStatus.textContent = t('fxBusy');
+            var found = await findDayRates(day, refresh).catch(function () { return null; });
+            if (my !== fxSeq || !m?.box.isConnected) return;
+            quote = found; fxFields.set(found?.rates); drawQuote();
+            if (!found) fxStatus.textContent = t('fxDateMissing');
+          }
+          function setPaymentCurrency(currency, reset) {
+            paymentCurrency = currency;
+            payCur.value = currency;
+            if (reset) amt.value = '';
+            drawAccounts(); drawSeg(); drawZone(); drawQuote();
+          }
+          payCur.addEventListener('change', function () { setPaymentCurrency(payCur.value, true); });
+          rateDate.addEventListener('change', function () { lookupRate(false); });
+          dt.addEventListener('change', function () { rateDate.value = dt.value; lookupRate(false); });
+          amt.addEventListener('input', drawQuote);
+          drawAccounts();
           var snd = el('input', { value: '' });
           var ref = el('input', { value: '', dir: 'ltr' });
           var nt = el('input', { value: '' });
@@ -2486,7 +2742,7 @@
           var drawSeg = function () {
             seg.innerHTML = '';
             [['sham', '💳 ' + t('payModeSham')], ['manual', '✍ ' + t('payModeManual')], ['nocash', '✓ ' + t('payModeNoCash')]].forEach(function (x) {
-              seg.appendChild(el('button', { type: 'button', class: mode === x[0] ? 'on' : '', disabled: !accs.length && x[0] !== 'nocash' ? 'disabled' : null, text: x[1], onclick: function () {
+              seg.appendChild(el('button', { type: 'button', class: mode === x[0] ? 'on' : '', disabled: !ac.options.length && x[0] !== 'nocash' ? 'disabled' : null, text: x[1], onclick: function () {
                 if (mode === x[0]) return; mode = x[0]; if (mode !== 'nocash') payMode(mode); drawSeg(); drawZone();
                 if (mode === 'sham' && shamAcc && !rc) ac.value = String(shamAcc.id);
               } }));
@@ -2537,14 +2793,18 @@
               } else flag('warn', t('rcNoCheck'));
             }
             if (x.amount != null) {
-              if (x.currency && x.currency !== C) { flag('warn', t('rcCurDiff', { a: x.currency, b: C })); mark(amt, true); }
-              else {
-                var a = rnd(x.amount, C);
-                if (a > rem + 0.004) { flag('warn', t('rcOver', { a: money(a, C), x: money(rnd(a - rem, C), C), b: money(rem, C) })); amt.value = String(rem); mark(amt, true); }
-                else { amt.value = String(a); if (a < rem - 0.004) flag('new', t('rcLess')); }
+              if (x.currency && currencies.includes(x.currency)) setPaymentCurrency(x.currency, false);
+              var a = rnd(x.amount, paymentCurrency);
+              if (paymentCurrency === C && a > rem + 0.004) {
+                flag('warn', t('rcOver', { a: money(a, C), x: money(rnd(a - rem, C), C), b: money(rem, C) }));
+                amt.value = String(rem); mark(amt, true);
+              } else {
+                amt.value = String(a);
+                if (paymentCurrency === C && a < rem - 0.004) flag('new', t('rcLess'));
               }
             } else { flag('warn', t('rcNothing')); mark(amt, true); }
-            if (x.date) dt.value = x.date;
+            if (invoiceDay(x.date)) { dt.value = x.date; rateDate.value = x.date; lookupRate(false); }
+            else drawQuote();
             if (x.ref) ref.value = x.ref;
             if (x.sender) snd.value = x.sender;
             if (x.status && /fail|reject|cancel|pending|فشل|مرفوض|ملغ|معلق|قيد|başarısız|iptal|bekl/i.test(x.status)) flag('warn', t('rcStatusBad', { s: x.status }));
@@ -2644,16 +2904,29 @@
           var ncHint = el('div', { class: 'notice', text: 'ⓘ ' + t('payNoCashHint') });
           drawSeg(); drawZone();
           kids.push(seg, ncHint, zone, flags, el('div', { class: 'form' }, [
-            field(t('payAmount') + ' (' + t('remaining') + ': ' + money(rem, C) + ')', amt, { hint: t('payAmountHint') }), field(t('payDate'), dt),
-            fAcc, fSnd, fRef, field(t('payNote'), nt)
+            field(t('payAmount'), amt, { hint: t('payAmountHint') }), field(t('payDate'), dt),
+            field(t('payCurrency'), payCur), fAcc, fSnd, fRef, field(t('payNote'), nt),
+            el('div', { class: 'fat-pay-fx' }, [
+              el('div', { class: 'form' }, [field(t('fxDate'), rateDate), field(t('payApplied'), applied, { group: true })]),
+              fxFields.node,
+              el('div', { class: 'actions' }, [el('button', { class: 'btn small', type: 'button', text: t('rateLoad'), onclick: function () { lookupRate(true); } }), fxStatus])
+            ])
           ]), attachRow);
+          function finishPayment() { m.close(); load(); openPay(inv); }
           var save = function (btn) {
+            var values = fxFields.values(), fxDay = invoiceDay(rateDate.value);
+            var appliedAmount = fxConvert(amt.value, paymentCurrency, C, values);
+            if (!invoiceDay(dt.value) || !amt.validity.valid || !(num(amt.value) > 0)) { toast(t('payAmount'), 'error'); return; }
+            if (!fxFields.valid() || (paymentCurrency !== C && (appliedAmount == null || !fxDay || fxDay > today()))) { toast(t('payFxMissing'), 'error'); return; }
+            if (rnd(appliedAmount, C) > rem + 0.004) { toast(t('rcOver', { a: money(rnd(appliedAmount, C), C), x: money(rnd(appliedAmount - rem, C), C), b: money(rem, C) }), 'error'); return; }
+            if (mode !== 'nocash' && !ac.value) { toast(t('noAccount'), 'error'); return; }
+            var fx = values && fxDay && fxDay <= today() ? Object.assign({}, quote || { kind: 'manual' }, { date: fxDay, rates: values }) : null;
             if (mode === 'nocash') {
               var a0 = num(amt.value);
               if (!(a0 > 0)) { toast(t('payAmount'), 'error'); mark(amt, true); return; }
               btn.disabled = true;
-              return run('addInvoicePayment', { invoice_id: inv.id, amount: a0, date: dt.value, note: String(nt.value || '').trim(), no_cash: true }, t('saved'))
-                .then(function () { m.close(); load(); }, function () { btn.disabled = false; });
+              return run('addInvoicePayment', { invoice_id: inv.id, amount: a0, date: dt.value, note: String(nt.value || '').trim(), no_cash: true, payment_currency: paymentCurrency, fx: fx }, t('saved'))
+                .then(finishPayment, function () { btn.disabled = false; });
             }
             var refV = String(ref.value || '').trim(), sndV = String(snd.value || '').trim(), accName = (accs.filter(function (a) { return String(a.id) === String(ac.value); })[0] || {}).name || '';
             var parts = [];
@@ -2670,10 +2943,10 @@
               if (d.length) {
                 var x = d[0];
                 // v1.88: dekont kasada zaten varsa (Paylaş / Telegram / elle) kasaya ikinci kez yazılmaz — bu faturaya bağlanabilir
-                if (x.id && x.direction === 'in' && !x.related_type && !x.info_only && !x.linked && (!x.c || x.c === C)) {
+                if (x.id && x.direction === 'in' && !x.related_type && !x.info_only && !x.linked && (!x.c || x.c === paymentCurrency)) {
                   return confirmBox(t('rcDupLink', { r: refV, d: dmy(x.date) + ' · ' + fmt(x.amount, x.c || C) + (x.c ? ' ' + x.c : '') })).then(function (ok) {
                     if (!ok) { mark(ref, true); btn.disabled = false; return; }
-                    return run('linkInvoicePayment', { invoice_id: inv.id, tx_id: x.id }, t('linked')).then(function () { m.close(); load(); }, function () { btn.disabled = false; });
+                    return run('linkInvoicePayment', { invoice_id: inv.id, tx_id: x.id, fx: fx }, t('linked')).then(finishPayment, function () { btn.disabled = false; });
                   });
                 }
                 toast(t('rcDup', { r: refV, d: dmy(x.date) + ' · ' + fmt(x.amount, x.c || C) + (x.c ? ' ' + x.c : '') + (x.description ? ' · ' + x.description : '') }), 'error');
@@ -2687,8 +2960,8 @@
                 doc.ref = refV; doc.file_name = rc.name || ''; doc.read_by = rc.source === 'ai' ? 'ai' : 'offline';
                 sc = { ref: refV, name: sndV || doc.from_name || '', account: rc.sender_account || doc.from_account || '', doc: doc };
               }
-              return run('addInvoicePayment', { invoice_id: inv.id, amount: num(amt.value), date: dt.value, account_id: Number(ac.value), note: note, sc: sc }, t('saved')).then(function (res) {
-                var fin = function () { m.close(); load(); };
+              return run('addInvoicePayment', { invoice_id: inv.id, amount: num(amt.value), date: dt.value, account_id: Number(ac.value), note: note, sc: sc, payment_currency: paymentCurrency, fx: fx }, t('saved')).then(function (res) {
+                var fin = finishPayment;
                 if (!rc) return fin();
                 var payId = res && res.id;
                 return q('SELECT cash_transaction_id AS tx FROM invoice_payments WHERE id = ?', [payId]).then(function (rr) {
@@ -2701,8 +2974,10 @@
           };
           payBtn = el('button', { type: 'button', class: 'btn primary', text: mode === 'nocash' ? t('payNoCashBtn') : t('pay'), onclick: function (e) { save(e.currentTarget); } });
           foot.push(payBtn);
+          initRate = function () { lookupRate(false); };
         }
         m = modal(t('payTitle') + ' · ' + cur.number, kids, foot, '');
+        if (initRate) initRate();
       });
     }
 
@@ -3872,6 +4147,7 @@
           el('div', { class: 'span-2' }, [totBox]),
           field(t('note'), inpS('note', { tag: 'textarea', rows: 2 }), { span: 2 }),
           footerBox,
+          inv && inv.status !== 'cancelled' ? el('div', { class: 'span-2 actions' }, [el('button', { type: 'button', class: 'btn', text: t('payments'), onclick: function () { openPay(inv); } })]) : null,
           cashBox
         ]).concat(dls));
         var itemsOut = function () {
@@ -4900,5 +5176,5 @@
   }
 
   if (document.head) style(); else document.addEventListener('DOMContentLoaded', style);
-  window.FalconFatura = { mount: mount, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
+  window.FalconFatura = { mount: mount, mountRates: mountRates, answerExchangeQuestion: answerExchangeQuestion, parseExchangeQuestion: parseExchangeQuestion, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
 })();

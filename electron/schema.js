@@ -1025,3 +1025,9 @@ migrations.push({
     );
   `,
 });
+
+migrations.push({
+  version: 34,
+  name: 'invoice-payment-exchange-rates',
+  sql: 'ALTER TABLE invoice_payments ADD COLUMN fx TEXT;',
+});

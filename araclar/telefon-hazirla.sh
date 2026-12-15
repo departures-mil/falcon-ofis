@@ -69,5 +69,7 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-internet-colors.py "$f"
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-material-colors.py "$f"; done
 # v1.83.1: eklentiler + index.html etiketleri burada da (APK'ya gömülen www eksiksiz olsun; telefon-yayinla.js aynı işi tekrar yapar, zararsız)
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-shamcash-review.py "$f"; done
+python3 araclar/patch-invoice-rates.py service "$W"/assets/index-*.js
+python3 araclar/patch-invoice-rates.py ui "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"

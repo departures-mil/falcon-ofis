@@ -6,7 +6,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, protocol, net, Notification,
 const softwareGraphics = process.platform === 'win32';
 if (softwareGraphics) app.disableHardwareAcceleration();
 const fs = require('fs');
-const { readLocalInvoice } = require('./invoice-local');
+const { readLocalInvoice, answerLocalAssistant } = require('./invoice-local');
 const path = require('path');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
@@ -818,15 +818,17 @@ function registerIpc() {
     }
   });
 
-  handle('ai:invoiceLocal', (_event, input) => {
+  function studioConfig() {
     if (process.platform !== 'win32') return null;
     try {
       const file = path.join(app.getPath('appData'), 'FalconCekirdek', 'lm-studio.json');
-      return readLocalInvoice(JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')), input);
+      return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     } catch (_) {
       return null;
     }
-  });
+  }
+  handle('ai:invoiceLocal', (_event, input) => readLocalInvoice(studioConfig(), input));
+  handle('ai:assistantLocal', (_event, input) => answerLocalAssistant(studioConfig(), input));
   ipcMain.handle('settings:get', (_e, key) => {
     if (!OPEN_SETTINGS.includes(key)) locked();
     return database.get('SELECT value FROM settings WHERE key = ?', [key])?.value ?? null;

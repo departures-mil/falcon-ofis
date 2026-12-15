@@ -730,7 +730,7 @@ test('Fatura tahsilatı dekontu (1.66): Sham Cash / banka dekontu çevrimdışı
   assert.ok(read('dist/assets/dekont-falcon.js').includes("ocr/tesseract-core-simd-lstm.wasm.js"), 'Kasa okuyucusuyla aynı çekirdek dosyası');
   // sunucu: sc (Sham Cash dekontu) → sc_ref / sc_doc, aynı işlem no ikinci kez yazılmaz; telefon yaması hazırlamada
   const srv = read('electron/services.js');
-  assert.ok(srv.includes("function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash })") && srv.includes("throw new AppError('ERR_SC_DUPLICATE')"));
+  assert.ok(srv.includes("function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx })") && srv.includes("throw new AppError('ERR_SC_DUPLICATE')"));
   assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-srv-166.py'));
 });
 
@@ -1739,4 +1739,51 @@ test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimle
   delete window.FalconFaturaPdf;
   const translated = await translateNames(['Fiber Optic Patch Cord'], 'tr', null, true);
   assert.match(translated.map['Fiber Optic Patch Cord'], /fiber optik/i);
+});
+
+test('Tarihli tahsilat özgün dövizi, sabit kuru ve fatura bakiyesini birlikte saklar', async () => {
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const invoice = api.call('saveInvoice', { customer: 'Test', date: '2026-01-01', currency: 'SYP',
+    items: [{ name: 'Test', qty: 1, price: 24000 }] });
+  const usdCash = db.run("INSERT INTO cash_accounts (name, currency_code) VALUES ('Test USD','USD')").lastInsertRowid;
+  const fxA = { date: '2026-01-01', rates: { SYP: 120, TRY: 40 }, kind: 'archive', source: 'sp-today.com' };
+  const fxB = { date: '2026-01-02', rates: { SYP: 150, TRY: 40 }, kind: 'manual' };
+  const a = api.call('addInvoicePayment', { invoice_id: invoice.id, payment_currency: 'USD', date: fxA.date, amount: 100, account_id: usdCash, fx: fxA });
+  const b = api.call('addInvoicePayment', { invoice_id: invoice.id, payment_currency: 'USD', date: fxB.date, amount: 50, no_cash: true, fx: fxB });
+  const rows = db.all('SELECT * FROM invoice_payments WHERE invoice_id = ? ORDER BY date', [invoice.id]);
+  assert.deepEqual(rows.map(r => r.amount), [12000, 7500]);
+  assert.equal(db.get('SELECT amount FROM cash_transactions WHERE id=?', [rows[0].cash_transaction_id]).amount, 100);
+  assert.deepEqual(JSON.parse(rows[0].fx), { ...fxA, rates: { USD: 1, TRY: 40, SYP: 120 }, currency: 'USD', amount: 100 });
+  assert.equal(JSON.parse(rows[1].fx).rates.SYP, 150);
+  assert.deepEqual(db.get('SELECT paid,status FROM invoices WHERE id=?', [invoice.id]), { paid: 19500, status: 'partial' });
+  assert.throws(() => api.call('addInvoicePayment', { invoice_id: invoice.id, payment_currency: 'USD', amount: 100, no_cash: true, fx: fxB }), /ERR_INVOICE_OVERPAY/);
+  assert.equal(db.all('SELECT id FROM invoice_payments').length, 2);
+  api.call('deleteInvoicePayment', { id: b.id });
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?', [invoice.id]).paid, 12000);
+  api.call('deleteInvoicePayment', { id: a.id });
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?', [invoice.id]).paid, 0);
+});
+
+test('Asistan açık tarih ve Türkçe binlik biçimiyle SYP/USD hesabını yerelde yapar', async () => {
+  const vm = require('node:vm');
+  const calls = [];
+  const window = { falcon: { settings: { get: async (key) => {
+    calls.push(key);
+    return JSON.stringify({ date: '2026-11-15', rates: { USD: 1, SYP: 150 }, kind: 'manual' });
+  } } } };
+  vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {}, documentElement: { lang: 'tr' } },
+    navigator: { onLine: false }, setTimeout, clearTimeout });
+  const { parseExchangeQuestion, answerExchangeQuestion } = window.FalconFatura;
+  const prompt = '15 kasım da +9.620.000,00 SYP kaç dolar yapıyor';
+  const request = parseExchangeQuestion(prompt, '2026-12-15');
+  assert.equal(request.amount, 9620000);
+  assert.equal(request.date, '2026-11-15');
+  assert.equal(request.from, 'SYP');
+  assert.equal(request.to, 'USD');
+  const answer = await answerExchangeQuestion(prompt, { today: '2026-12-15' });
+  assert.match(answer.text, /64\.133,33/);
+  assert.match(answer.text, /15\.11\.2026/);
+  assert.deepEqual(calls, ['invoice_rate_day_2026-11-15']);
+  assert.equal(await answerExchangeQuestion('Merhaba', { today: '2026-12-15' }), null);
 });

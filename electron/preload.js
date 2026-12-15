@@ -78,7 +78,8 @@ contextBridge.exposeInMainWorld('falcon', {
   },
   // v1.42: soru botu (Gemini isteği ana süreçten)
   ai: { request: (req) => ipcRenderer.invoke('ai:request', req),
-    invoiceLocal: (req) => ipcRenderer.invoke('ai:invoiceLocal', req) },
+    invoiceLocal: (req) => ipcRenderer.invoke('ai:invoiceLocal', req),
+    assistantLocal: (req) => ipcRenderer.invoke('ai:assistantLocal', req) },
   // v1.65: Sham Cash dekont kutusu
   shamcash: {
     inbox: () => ipcRenderer.invoke('shamcash:inbox'),
