@@ -1,5 +1,5 @@
 {
-  "tr": "Metinli faturalarda ürün özeti kaleme dönüşmez. Kaynak ürün adları ile fiyatlar korunur ve doğrulanmış metin doğrudan okunur. Teknik adlar denetimli sözlükle çevrilir. İngilizce faturalarda AD ve Adet, pcs görünür.",
-  "en": "Text invoices retain original items and prices and exclude the line-count summary. Verified text imports directly. Technical names use a controlled glossary. English quantities display AD and Adet as pcs.",
-  "ar": "تُستورد أسماء وأسعار بنود الفواتير النصية كما هي مع استبعاد سطر عدد البنود. تُترجم المصطلحات التقنية بقاموس معتمد. تعرض الفواتير الإنجليزية AD وAdet بصيغة pcs."
+  "tr": "Fiyat ve miktar değişiklikleri faturanın toplamına anında yansır. Düzenlenen alanın yanında onay işareti ve alt çubukta güncel toplam görünür. PDF’den okunan özgün adlar ve tutarlar korunur. Teknik sözlük iyileştirildi ve İngilizce çıktıda AD ile Adet, pcs olarak gösterilir.",
+  "en": "Price and quantity edits update the invoice immediately, with a check mark by the edited field and a live total in the footer. PDF imports preserve names and amounts, technical glossary coverage improves, and English quantities show pcs.",
+  "ar": "تُحدّث تغييرات الأسعار والكميات إجمالي الفاتورة فورًا، مع علامة تأكيد ومجموع في الشريط السفلي. تُحفظ الأسماء والمبالغ الأصلية من PDF، وتحسّن القاموس التقني وتظهر الكميات الإنجليزية بصيغة pcs."
 }

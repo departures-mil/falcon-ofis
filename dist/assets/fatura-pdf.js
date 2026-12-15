@@ -1533,7 +1533,7 @@
       return normS(it.name) && normS(it.name) === normS(other.name);
     });
     if (okOff === true && sameRows) {
-      // aynı satırlar: metinler yapay zekadan, rakamlar PDF'in kendi yazısından
+      // aynı satırlar: özgün adlar ve rakamlar PDF'in kendi yazısından
       res = clone(ai);
       if (off.currency) res.currency = off.currency;
       res.items.forEach(function (it, i) {

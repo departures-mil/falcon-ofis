@@ -499,12 +499,12 @@ test('fatura (1.61.2): yapay zeka okuması çevrimdışı okumayla teyit edilir'
   // 1) aynı rakamlar → teyit edildi
   const a = P.verify(ai(), off());
   assert.strictEqual(a.check.status, 'match'); assert.strictEqual(a.source, 'ai');
-  // 2) yapay zeka bir fiyatı ve toplamı yanlış okudu → rakamlar PDF yazısından, adlar yapay zekadan
+  // 2) yapay zeka bir fiyatı ve toplamı yanlış okudu → rakamlar ve özgün adlar PDF yazısından
   const x = ai(); x.items[1].price = 297.12; x.items[1].amount = 2971.2; x.totals.total = 8082.22; x.items[0].name = 'WD19X-P1 19 mm Anahtarlı Mandal Buton 2NO+2NC';
   const b = P.verify(x, off());
   assert.strictEqual(b.check.status, 'fixed'); assert.ok(b.check.diffs.length >= 3);
   assert.ok(b.check.diffs.some((d) => d.f === 'item' && d.i === 1 && d.k === 'price' && d.a === 297.12 && d.b === 291.72));
-  assert.strictEqual(b.items[1].price, 291.72); assert.strictEqual(b.totals.total, 8028.22); assert.strictEqual(b.items[0].name, 'WD19X-P1 19 mm Anahtarlı Mandal Buton 2NO+2NC');
+  assert.strictEqual(b.items[1].price, 291.72); assert.strictEqual(b.totals.total, 8028.22); assert.strictEqual(b.items[0].name, off().items[0].name);
   assert.strictEqual(b.source, 'ai'); assert.strictEqual(b.alt.items[1].price, 297.12, 'yapay zeka okuması yedekte durur');
   // 3) yapay zeka bir satırı atladı ve tutarsız → çevrimdışı okuma kullanılır
   const y = ai(); y.items.splice(2, 1);

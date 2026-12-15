@@ -1471,6 +1471,9 @@
   Object.assign(TX.tr, {"mergePending":"Kur bekliyor","mergeSkipRate":"Kuru sonra gir","mergeDateApply":"Seçilen günün kurunu uygula","mergeManualApply":"Elle girilen kurları uygula","mergeLineRate":"Bu satırın kurunu ayarla","mergeAllRates":"Tüm kaynak satırların kurunu ayarla","mergeRateHint":"Dönüşüm kurları fiyatları kaynak para biriminden hesaplar.","mergePartial":"Ara toplam · Kuru girilen kalemler","mergeFinishRates":"Faturayı kaydetmeden veya önizlemeden önce bekleyen kalemlerin kurunu girin.","mergeManualRate":"Elle girilen kur"});
   Object.assign(TX.en, {"mergePending":"Rate pending","mergeSkipRate":"Enter rates later","mergeDateApply":"Apply rate for the selected date","mergeManualApply":"Apply entered rates","mergeLineRate":"Set rate for this row","mergeAllRates":"Set rates for all source rows","mergeRateHint":"Rates recalculate prices from the original currency.","mergePartial":"Subtotal · Priced items","mergeFinishRates":"Set the pending rates before saving or previewing the invoice.","mergeManualRate":"Manually entered rate"});
   Object.assign(TX.ar, {"mergePending":"بانتظار سعر الصرف","mergeSkipRate":"إدخال الأسعار لاحقًا","mergeDateApply":"تطبيق سعر التاريخ المحدد","mergeManualApply":"تطبيق الأسعار المدخلة","mergeLineRate":"ضبط سعر هذا السطر","mergeAllRates":"ضبط أسعار كل السطور الأصلية","mergeRateHint":"تُعاد حساب الأسعار من العملة الأصلية.","mergePartial":"المجموع الفرعي للسطور المسعّرة","mergeFinishRates":"أدخل أسعار الصرف المعلّقة قبل الحفظ أو المعاينة.","mergeManualRate":"سعر صرف يدوي"});
+  Object.assign(TX.tr, { lineTotalUpdated: 'Hesaba işlendi' });
+  Object.assign(TX.en, { lineTotalUpdated: 'Included in total' });
+  Object.assign(TX.ar, { lineTotalUpdated: 'أُضيف إلى الحساب' });
   var originalNameKey = '_original_invoice_name';
   function joinInvoiceNames(names) {
     return Array.from(new Set(names.map(function (n) { return String(n || '').trim(); }).filter(Boolean))).join(' / ');
@@ -1642,6 +1645,7 @@
       '.fat-seg{display:flex;gap:4px;padding:4px;border:1px solid var(--border,#3a4458);border-radius:10px}.fat-seg button{flex:1;border:0;background:none;color:inherit;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;opacity:.75}.fat-seg button.on{background:#0ea5e926;color:#38bdf8;font-weight:700;opacity:1}.fat-pv-sg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fat-items{width:100%;border-collapse:collapse}.fat-items th{font-size:12px;text-align:start;opacity:.75;padding:4px 4px;font-weight:600}' +
       '.fat-items td{padding:3px 4px;vertical-align:top}.fat-items td.l{padding-top:12px}.fat-items td:last-child{padding-top:6px}.fat-items .nmc{position:relative}.fat-items textarea.nm{width:100%;min-width:0;display:block;resize:none;overflow:hidden;line-height:1.4;min-height:38px;padding-inline-end:26px;white-space:pre-wrap;font:inherit}.fat-sug-b{position:absolute;inset-inline-end:10px;top:11px;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:12px;padding:2px}.fat-sug-b:hover{opacity:1}.fat-sug{position:absolute;z-index:30;inset-inline:4px;top:calc(100% - 2px);max-height:240px;overflow:auto;background:var(--surface,var(--card,#1b2333));border:1px solid var(--border,#3a4458);border-radius:8px;box-shadow:0 8px 24px #0006;padding:4px}.fat-sug[hidden]{display:none}.fat-sug .o{padding:6px 10px;border-radius:6px;cursor:pointer;white-space:pre-line;font-size:13.5px}.fat-sug .o:hover{background:#ffffff14}.fat-items input{width:100%;min-width:0}.fat-items .q{width:76px}.fat-items .u{width:80px}.fat-items .p{width:120px}.fat-items .l{width:120px;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}' +
       '.fat-tot{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}.fat-tot div{display:flex;gap:18px;justify-content:space-between;min-width:260px}.fat-tot .g{font-weight:800;font-size:16px;border-top:1px solid var(--border,#334);padding-top:6px}' +
+      '.fat-edit-num{display:inline-flex;align-items:center;gap:4px}.fat-edit-check{color:var(--good,#22a06b);font-weight:800;min-width:0.9em;font-size:13px}.fat-edit-check[hidden]{display:none}.fat-editor-total{display:flex;flex:1 1 190px;align-items:center;gap:8px;margin-inline-end:auto;font-size:13px}.fat-editor-total strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
       '.fat-cash{border:1px solid var(--border,#334);border-radius:12px;padding:12px 14px}.fat-cash .segmented{margin:6px 0 8px;flex-wrap:wrap}.fat-cash .segmented button{flex:1;min-width:140px}' +
       '.fat-pv{background:#7d8595;border-radius:10px;padding:14px;overflow:auto;max-height:70vh}.fat-pv-host{transform-origin:top left;margin:0 auto}' +
       '.fat-pv-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border,#ffffff1f);border-radius:12px}.fat-pv-st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
@@ -3339,6 +3343,25 @@
         // ---- kalemler ----
         var tbody = el('tbody');
         var totBox = el('div', { class: 'fat-tot' });
+        var liveTotal = el('strong', { dir: 'ltr' });
+        var liveTotalBox = el('div', { class: 'fat-editor-total', role: 'status', 'aria-atomic': 'true' }, [
+          el('span', { text: t('grand') }), liveTotal
+        ]);
+        var editedNumbers = new WeakMap();
+        function markNumber(it, key, mark) {
+          if (!editedNumbers.has(it)) editedNumbers.set(it, new Set());
+          editedNumbers.get(it).add(key);
+          mark.hidden = false;
+        }
+        function numberField(input, mark) {
+          return el('span', { class: 'fat-edit-num' }, [input, mark]);
+        }
+        function validItemNumbers() {
+          var invalid = tbody.querySelector('input[type="number"]:invalid');
+          if (!invalid) return true;
+          invalid.reportValidity();
+          return false;
+        }
         var mergeRatesBox = el('div', { class: 'actions' });
         function editMergeRates(rows, date) {
           var codes = Array.from(new Set(rows.map(function (it) { return mergeSource(it).c; })));
@@ -3371,9 +3394,9 @@
           drawDiscount(tt);
           var k = tt.subtotal > 0 ? (tt.subtotal - tt.discount) / tt.subtotal : 0;
           st.items.forEach(function (it, i) {
-            var l = rnd(num(it.qty) * num(it.price), c);
+            var amount = num(it.qty) * num(it.price), l = rnd(amount, c);
             var cell = tbody.querySelector('[data-l="' + i + '"]'); if (cell) cell.textContent = mergeRatePending(it) ? t('mergePending') : fmt(l, c);
-            var vc = tbody.querySelector('[data-v="' + i + '"]'); if (vc) vc.textContent = mergeRatePending(it) ? '—' : fmt(rnd(l * k * num(it.vat) / 100, c), c);
+            var vc = tbody.querySelector('[data-v="' + i + '"]'); if (vc) vc.textContent = mergeRatePending(it) ? '—' : fmt(rnd(amount * k * num(it.vat) / 100, c), c);
           });
           totBox.innerHTML = '';
           totBox.appendChild(el('div', null, [el('span', { text: t(pending ? 'mergePartial' : 'subtotal') }), el('b', { dir: 'ltr', text: money(tt.subtotal, c) })]));
@@ -3382,7 +3405,9 @@
             if (!tt.byRate[rt].tax && !num(rt)) return;
             totBox.appendChild(el('div', null, [el('span', { text: (perLine ? t('vatCalc') : t('tax')) + ' (%' + num(rt) + ')' }), el('b', { dir: 'ltr', text: money(tt.byRate[rt].tax, c) })]));
           });
-          totBox.appendChild(el('div', { class: 'g' }, [el('span', { text: t('grand') }), el('b', { dir: 'ltr', text: pending ? '—' : money(tt.total, c) })]));
+          var grand = pending ? '—' : money(tt.total, c);
+          if (liveTotal.textContent !== grand) liveTotal.textContent = grand;
+          totBox.appendChild(el('div', { class: 'g' }, [el('span', { text: t('grand') }), el('b', { dir: 'ltr', text: grand })]));
           var mp = mkProfit(); if (mp.n) totBox.appendChild(el('div', { class: 'mk' }, [el('span', { text: t('mkTot') + ' (' + mp.n + ')' }), el('b', { dir: 'ltr', text: '+ ' + money(mp.a, c) })]));
           drawMkSum();
           st._total = tt.total; lastTotal = tt.total; drawDayValue();
@@ -3411,7 +3436,7 @@
         var pctTxt = function (r) { return String(Math.round(num(r) * 100) / 100).replace('.', lang() === 'tr' ? ',' : '.'); };
         function mkCell(it, refs, pIn) {
           var btn = el('button', { type: 'button', class: 'fat-mk-b', tabindex: '-1' });
-          var wrap = el('div', { class: 'fat-pw' }, [pIn, btn]);
+          var wrap = el('div', { class: 'fat-pw' }, [numberField(pIn, refs.priceMark), btn]);
           refs.mk = function () {
             btn.className = 'fat-mk-b' + (it.mk ? ' on' : '');
             btn.textContent = it.mk ? '+%' + pctTxt(it.mk.r) : '％';
@@ -3419,7 +3444,7 @@
           };
           refs.mk();
           var done = function (r) {
-            mkSet(it, r); pIn.value = it.price === '' || it.price == null ? '' : String(it.price); refs.mk(); mkClose(); recalc();
+            mkSet(it, r); pIn.value = it.price === '' || it.price == null ? '' : String(it.price); markNumber(it, 'price', refs.priceMark); refs.mk(); mkClose(); recalc();
           };
           btn.onclick = function () {
             if (mkPop && mkPop._b === btn) { mkClose(); return; }
@@ -3667,7 +3692,39 @@
               e.preventDefault(); if (sug.hidden) { nm.focus(); showSug(true); } else sug.hidden = true;
             } }) : null;
             requestAnimationFrame(fit);
-            var numIn = function (key, cls) { var x = el('input', { class: cls, type: 'number', step: 'any', min: '0', dir: 'ltr', value: it[key] == null ? '' : String(it[key]), oninput: function (e) { it[key] = e.target.value; if (key === 'price') { delete it.fx; if (it.mk) { delete it.mk; if (refs.mk) refs.mk(); } if (refs.fx) refs.fx(); } recalc(); } }); refs[key] = x; return x; };
+            var numIn = function (key, cls) {
+              var mark = el('span', { class: 'fat-edit-check', text: '✓', title: t('lineTotalUpdated'),
+                'aria-label': t('lineTotalUpdated'), 'data-edit-confirm': key, hidden: !editedNumbers.get(it)?.has(key) });
+              var x = el('input', { class: cls, type: 'number', step: 'any', min: '0', max: key === 'vat' ? '100' : null,
+                dir: 'ltr', value: it[key] == null ? '' : String(it[key]),
+                oninput: function () {
+                  if (!x.validity.valid) {
+                    mark.hidden = true;
+                    x.setAttribute('aria-invalid', 'true');
+                    return;
+                  }
+                  x.removeAttribute('aria-invalid');
+                  if (num(it[key]) !== num(x.value)) markNumber(it, key, mark);
+                  else if (editedNumbers.get(it)?.has(key)) mark.hidden = false;
+                  var changed = String(it[key] ?? '') !== x.value;
+                  it[key] = x.value;
+                  if (key === 'price' && changed) {
+                    delete it.fx;
+                    if (it.mk) { delete it.mk; if (refs.mk) refs.mk(); }
+                    if (refs.fx) refs.fx();
+                  }
+                  recalc();
+                },
+                onkeydown: function (e) {
+                  if (e.key !== 'Enter' || e.isComposing) return;
+                  e.preventDefault();
+                  if (x.reportValidity()) x.blur();
+                }
+              });
+              refs[key] = x;
+              refs[key + 'Mark'] = mark;
+              return key === 'price' ? x : numberField(x, mark);
+            };
             var txtIn = function (key, cls, ltr) {
               var x = el('input', { class: cls, dir: ltr ? 'ltr' : null, value: it[key] || '', oninput: function (e) {
                 it[key] = e.target.value;
@@ -3851,7 +3908,7 @@
         var submit = function (withPdf, btn) {
           if (translatingItems) { toast(t('pvNamesBusy')); return; }
           if (pendingMergeRates()) { toast(t('mergeFinishRates'), 'error'); return; }
-          if (FX.busy || !validDiscount()) return;
+          if (FX.busy || !validItemNumbers() || !validDiscount()) return;
           if (!invoiceDay(st.date)) { issueDate.focus(); return; }
           if (FX.selected && FX.snapshot?.date !== FX.date) { toast(t('fxDateWaitSave'), 'error'); return; }
           if (!String(st.customer).trim()) { toast(t('errCustomer'), 'error'); custIn.focus(); return; }
@@ -3901,7 +3958,7 @@
         };
         var showPreview = function () {
           if (pendingMergeRates()) { toast(t('mergeFinishRates'), 'error'); return; }
-          if (!validDiscount()) return;
+          if (!validItemNumbers() || !validDiscount()) return;
           nextNo().then(function (no) {
             openPreview(draftInv(no), {
               tag: '✎ ' + t('previewDraft'),
@@ -3920,7 +3977,7 @@
         var b2 = el('button', { type: 'button', class: 'btn primary', text: '⬇ ' + t('saveAndPdf'), onclick: function (e) { submit(true, e.target); } });
         if (!Array.isArray(st._files)) st._files = [];
         var pfSec = el('div', { class: 'fat-pf-sec' }, [el('h3', { class: 'section-title', text: t('pfTitle') }), pfBox(inv ? inv.id : null, st._files, function () { if (inv) load(); })]);
-        var m = modal(isNew ? t('newInv') : t('editInv') + ' · ' + inv.number, [form, pfSec], [el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), b0, b1, b2], 'xwide');
+        var m = modal(isNew ? t('newInv') : t('editInv') + ' · ' + inv.number, [form, pfSec], [liveTotalBox, el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), b0, b1, b2], 'xwide');
         // v1.77: düzenleyicide bir alanda Enter = Kaydet (çok satırlı alanlar, ürün satırları ve açık seçim listeleri hariç)
         form.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
