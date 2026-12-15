@@ -302,6 +302,37 @@ test('PDF aktarımı belge para biriminde kalır, kuruş farkları teyit edilmez
 });
 
 
+
+test('LM Studio fatura taraması yalnız yerel adres ve görsel modeli kullanır', async () => {
+  const { readLocalInvoice } = require('../electron/invoice-local');
+  const input = { image: 'data:image/jpeg;base64,YQ==', prompt: 'Read the invoice.' };
+  const opts = { enabled: true, endpoint: 'http://127.0.0.1:1234/v1',
+    tasks: { invoiceVision: ['text-only', 'tested-vision'], vision: ['other'] } };
+  const paths = [];
+  const http = async (url, request) => {
+    assert.equal(url.origin, 'http://127.0.0.1:1234');
+    assert.equal(request.redirect, 'error');
+    paths.push(url.pathname);
+    if (url.pathname === '/api/v1/models') return { ok: true, json: async () => ({ models: [
+      { key: 'text-only', capabilities: { vision: false } },
+      { key: 'tested-vision', display_name: 'Test vision', capabilities: { vision: true, reasoning: { allowed_options: ['off', 'on'] } } }
+    ] }) };
+    const body = JSON.parse(request.body);
+    assert.equal(body.model, 'tested-vision');
+    assert.equal(body.reasoning, 'off');
+    assert.equal(body.store, false);
+    assert.equal(body.input[0].data_url, input.image);
+    assert.equal(body.integrations, undefined);
+    return { ok: true, json: async () => ({ output: [{ type: 'message', content: '{"currency":"USD"}' }] }) };
+  };
+  assert.deepEqual(await readLocalInvoice(opts, input, http), { data: { currency: 'USD' }, model: 'Test vision' });
+  assert.deepEqual(paths, ['/api/v1/models', '/api/v1/chat']);
+  assert.equal(await readLocalInvoice({ ...opts, endpoint: 'http://192.0.2.12:1234/v1' }, input, http), null);
+  assert.equal(await readLocalInvoice({ ...opts, preferLocal: false }, input, http), null);
+  assert.equal(await readLocalInvoice(opts, { ...input, image: 'https://example.test/image.png' }, http), null);
+  assert.equal(paths.length, 2);
+});
+
 test('PDF tablo sayacı kalem olmaz ve orijinal marka adları ile tutarlar korunur', () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const rows = [

@@ -2183,7 +2183,7 @@
           if (ED.recs.length) collect();
           var h = invoiceHtml(view(), cfg, false);
           sr.innerHTML = '<style>' + h.css.replace(/@page[^{]*\{[^}]*\}/g, '') + '.inv{box-shadow:0 6px 30px rgba(0,0,0,.35)}.inv[contenteditable] *:hover{outline:1px dashed #38bdf8aa}.inv[contenteditable]:focus{outline:none}' +
-            '[data-fe]{background:rgba(250,204,21,.28);box-shadow:inset 0 -1px 0 #e2a400;border-radius:2px;cursor:pointer}</style>' + h.body;
+            '[data-fe]{cursor:pointer}</style>' + h.body;
           hideRev();
           applyEdits();
           setEdit(editing);

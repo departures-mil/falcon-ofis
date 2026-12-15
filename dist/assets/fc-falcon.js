@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.33': {
+      "tr": "Kaydedilmiş miktar düzeltmeleri fatura önizlemesinde sarı renk olmadan görünür. Windows’ta metin katmanı olmayan tek sayfalık faturalar, LM Studio açıksa seçili yerel görsel modelle okunabilir.",
+      "en": "Saved quantity edits now display in a clean invoice preview without yellow highlighting. On Windows, single-page scanned invoices can use the selected local vision model when LM Studio is running.",
+      "ar": "تظهر تعديلات الكمية المحفوظة في المعاينة دون تظليل أصفر. على ويندوز يمكن قراءة الفواتير الممسوحة من صفحة واحدة بالنموذج البصري المحلي عند تشغيل LM Studio."
+    },
     '1.90.32': {
       "tr": "Fiyat ve miktar değişiklikleri faturanın toplamına anında yansır. Düzenlenen alanın yanında onay işareti ve alt çubukta güncel toplam görünür. PDF’den okunan özgün adlar ve tutarlar korunur. Teknik sözlük iyileştirildi ve İngilizce çıktıda AD ile Adet, pcs olarak gösterilir.",
       "en": "Price and quantity edits update the invoice immediately, with a check mark by the edited field and a live total in the footer. PDF imports preserve names and amounts, technical glossary coverage improves, and English quantities show pcs.",
