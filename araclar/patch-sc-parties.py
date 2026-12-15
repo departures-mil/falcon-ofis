@@ -8,15 +8,29 @@ path = Path(sys.argv[1])
 source = path.read_text(encoding='utf8')
 
 if path.name.startswith('index-'):
-    if "mode === 'confirm_parties'" in source:
-        sys.exit()
     desktop = Path('electron/services.js').read_text(encoding='utf8')
-    start = desktop.index("    if (mode === 'confirm_parties')")
-    marker = "    const late = mode === 'late';"
-    end = desktop.index(marker, start)
-    if source.count(marker) != 1:
-        sys.exit(f'Sham Cash service marker missing or ambiguous in {path}')
-    source = source.replace(marker, desktop[start:end] + marker)
+    if "mode === 'confirm_parties'" not in source:
+        start = desktop.index("    if (mode === 'confirm_parties')")
+        marker = "    const late = mode === 'late';"
+        end = desktop.index(marker, start)
+        if source.count(marker) != 1:
+            sys.exit(f'Sham Cash service marker missing or ambiguous in {path}')
+        source = source.replace(marker, desktop[start:end] + marker)
+    if 'keep.amount_confirmed' not in source:
+        start = source.index('  function scKeep(')
+        end = source.index('\n  }', start)
+        marker = "    if (doc.extra && typeof doc.extra"
+        keep = source[start:end]
+        if keep.count(marker) != 1:
+            sys.exit(f'Sham Cash document marker missing or ambiguous in {path}')
+        keep = keep.replace(marker, "    if (doc.amount_confirmed === '1') keep.amount_confirmed = '1';\n" + marker)
+        source = source[:start] + keep + source[end:]
+        marker = "      if (k === 'file_name' || k === 'time_src') continue;"
+        update = "    if (newAmt > 0 && newAmt !== Number(t.amount) && amtOk"
+        if source.count(marker) != 1 or source.count(update) != 1:
+            sys.exit(f'Sham Cash amount markers missing or ambiguous in {path}')
+        source = source.replace(marker, marker + "\n      if (old.amount_confirmed === '1' && (k === 'amount' || k === 'currency')) continue;")
+        source = source.replace(update, "    if (old.amount_confirmed !== '1' && newAmt > 0 && newAmt !== Number(t.amount) && amtOk")
 else:
     start = source.index('function FalconScDocRows(')
     end = source.index('function ', start + 10)

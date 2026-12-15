@@ -263,6 +263,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
   function scKeep(doc) {
     const keep = {};
     for (const k of SC_KEYS) if (doc[k] !== undefined && doc[k] !== null && String(doc[k]).trim() !== '') keep[k] = String(doc[k]).trim();
+    if (doc.amount_confirmed === '1') keep.amount_confirmed = '1';
     if (doc.extra && typeof doc.extra === 'object' && !Array.isArray(doc.extra)) {
       const ex = {};
       for (const [k, v] of Object.entries(doc.extra)) {
@@ -375,6 +376,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const fileTime = (() => { const m = /(20\d{2})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})/.exec(String(old.file_name || '')); return m ? m[4] + ':' + m[5] + ':' + m[6] : ''; })();
     for (const k of SC_KEYS) {
       if (k === 'file_name' || k === 'time_src') continue;
+      if (old.amount_confirmed === '1' && (k === 'amount' || k === 'currency')) continue;
       const nv = nd[k];
       if (!nv || nv === out[k]) continue;
       let take = !out[k] || /^[-–—~_.]+$/.test(String(out[k]));
@@ -399,7 +401,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     // tutar: kayıttaki tutar eski okumanınkiyle aynıysa (kullanıcı değiştirmemiş)
     const oldAmt = toNum(old.amount), newAmt = toNum(out.amount);
     const amtOk = late || (repair && oldAmt === Number(t.amount)) || Math.trunc(newAmt) === Math.trunc(Number(t.amount));
-    if (newAmt > 0 && newAmt !== Number(t.amount) && amtOk && (oldAmt === Number(t.amount) || !old.amount)) {
+    if (old.amount_confirmed !== '1' && newAmt > 0 && newAmt !== Number(t.amount) && amtOk && (oldAmt === Number(t.amount) || !old.amount)) {
       const cur = accountCurrency(t.account_id);
       sets.push('amount=?'); vals.push(roundCur(newAmt, cur)); changed.push('tx.amount');
     }

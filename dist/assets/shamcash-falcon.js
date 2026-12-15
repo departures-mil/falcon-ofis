@@ -12,12 +12,12 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.27';
+  var VERSION = '1.90.28';
 
   // ---------- dil ----------
   var TX = {
     tr: {
-      editParties: "Adları ve hesapları düzelt", confirmParties: "Adları ve hesapları dekontla karşılaştırdım.", checkAccounts: "Hesap numarasını dekonttan kontrol edin.", readElapsed: "Okuma {s} sn", saveElapsed: "Kayıt tamamlandı · {s} sn", checkNames: "Gönderen ve alıcı adlarını dekonttan kontrol edin ve eksik adları girin.",
+      editParties: "Adları ve hesapları düzelt", confirmParties: "Adları ve hesapları dekontla karşılaştırdım.", confirmMissing: "Kaydetmek için aşağıdaki onay kutusunu işaretleyin.", confirmAmount: "Dekont bilgilerini ve {a} tutarını onaylıyorum.", amountUnclear: "Tutar kesin okunamadı. Dekonttaki tutarı kontrol edip bu alana yazın.", checkAccounts: "Hesap numarasını dekonttan kontrol edin.", readElapsed: "Okuma {s} sn", saveElapsed: "Kayıt tamamlandı · {s} sn", checkNames: "Gönderen ve alıcı adlarını dekonttan kontrol edin ve eksik adları girin.",
       btn: 'Sham Cash dekontu', btnTip: 'Sham Cash dekontunu (PDF ya da resim) okuyup kasaya giriş / çıkış olarak kaydeder',
       title: 'Sham Cash dekontları', pick: '📄 Dekont seç (PDF / resim)', drop: 'Dekontları buraya sürükleyin ya da seçin. Birden fazla olabilir.',
       inbox: '📁 Dekont klasörü', inboxTip: 'Bu klasöre konan dekontlar program açıkken kendiliğinden okunur',
@@ -58,7 +58,7 @@
       other_acc_in: 'Gönderen hesap', other_acc_out: 'Alıcı hesap', ocrSham: 'Sham Cash dekontu tanındı'
     },
     en: {
-      editParties: "Correct names and accounts", confirmParties: "I checked the names and accounts against the receipt.", checkAccounts: "Check the account number against the receipt.", readElapsed: "Read in {s} s", saveElapsed: "Saved in {s} s", checkNames: "Check the sender and recipient names against the receipt and enter any missing names.",
+      editParties: "Correct names and accounts", confirmParties: "I checked the names and accounts against the receipt.", confirmMissing: "Tick the confirmation box below to save.", confirmAmount: "I confirm the receipt details and the amount of {a}.", amountUnclear: "The amount could not be verified. Check the receipt and enter the amount here.", checkAccounts: "Check the account number against the receipt.", readElapsed: "Read in {s} s", saveElapsed: "Saved in {s} s", checkNames: "Check the sender and recipient names against the receipt and enter any missing names.",
       btn: 'Sham Cash receipt', btnTip: 'Reads a Sham Cash receipt (PDF or image) and records it as cash in / cash out',
       title: 'Sham Cash receipts', pick: '📄 Choose receipt (PDF / image)', drop: 'Drag receipts here or choose them. You can add several.',
       inbox: '📁 Receipts folder', inboxTip: 'Receipts placed in this folder are read automatically while the program is open',
@@ -99,7 +99,7 @@
       other_acc_in: 'Sender account', other_acc_out: 'Recipient account', ocrSham: 'Sham Cash receipt recognised'
     },
     ar: {
-      editParties: "تصحيح الأسماء والحسابات", confirmParties: "قارنت الأسماء والحسابات بالإيصال.", checkAccounts: "تحقق من رقم الحساب في الإيصال.", readElapsed: "مدة القراءة {s} ث", saveElapsed: "تم الحفظ خلال {s} ث", checkNames: "تحقق من اسمي المرسل والمستلم في الإيصال وأدخل الأسماء الناقصة.",
+      editParties: "تصحيح الأسماء والحسابات", confirmParties: "قارنت الأسماء والحسابات بالإيصال.", confirmMissing: "ضع علامة في مربع التأكيد أدناه للحفظ.", confirmAmount: "أؤكد بيانات الإيصال والمبلغ {a}.", amountUnclear: "تعذّر التحقق من المبلغ. راجع الإيصال وأدخل المبلغ هنا.", checkAccounts: "تحقق من رقم الحساب في الإيصال.", readElapsed: "مدة القراءة {s} ث", saveElapsed: "تم الحفظ خلال {s} ث", checkNames: "تحقق من اسمي المرسل والمستلم في الإيصال وأدخل الأسماء الناقصة.",
       btn: 'إيصال شام كاش', btnTip: 'يقرأ إيصال شام كاش (PDF أو صورة) ويسجّله كإدخال أو إخراج في الصندوق',
       title: 'إيصالات شام كاش', pick: '📄 اختيار إيصال (PDF / صورة)', drop: 'اسحب الإيصالات إلى هنا أو اخترها. يمكن إضافة أكثر من إيصال.',
       inbox: '📁 مجلد الإيصالات', inboxTip: 'تُقرأ الإيصالات الموضوعة في هذا المجلد تلقائياً أثناء عمل البرنامج',
@@ -459,7 +459,7 @@
     return o;
   }
   // Sham Cash tutar biçimi: 1,234 · 1,234.5 · 1,234.56 · 300 · 0.50
-  var AMT_FMT = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/;
+  var AMT_FMT = /^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)$/;
   function amtPart(t) { var m = /([\d][\d.,]*)/.exec(String(t || '').replace(/\s+(?=[\d.,])/g, '').replace(/([\d.,])\s+(?=\d)/g, '$1')); return m ? m[1].replace(/[.,]+$/, '') : ''; }
   function selectRegionName(arabic, latin) {
     var ar = receiptName(arabic.text), la = receiptName(latin.text);
@@ -486,6 +486,25 @@
     line.width = right - left + 1; line.height = bottom - top + 1;
     line.getContext('2d').drawImage(canvas, left, top, line.width, line.height, 0, 0, line.width, line.height);
     return framed(line);
+  }
+  function resolveAmountReads(reads) {
+    var groups = new Map();
+    reads.forEach(function (read) {
+      var raw = readMoney(read.text), amount = amountNum(raw);
+      if (!amount || !AMT_FMT.test(raw) || read.conf < 55) return;
+      if (!groups.has(amount)) groups.set(amount, []);
+      groups.get(amount).push(read);
+    });
+    // Birbiriyle çelişen anlamlı okumalar varsa rakam seçme.
+    if (groups.size !== 1) return { text: '', verified: false, conflict: groups.size > 1 };
+    var votes = groups.values().next().value;
+    var verified = votes.some(function (r) { return r.style === 'plain'; }) && votes.some(function (r) { return r.style === 'blur'; });
+    var chosen = votes.slice().sort(function (a, b) { return b.conf - a.conf; })[0];
+    var currencies = new Set(votes.map(function (r) { return curOf(r.text); }).filter(Boolean));
+    var conflict = currencies.size > 1;
+    return { text: verified && !conflict ? readMoney(chosen.text) : '', currency: !conflict ? currencies.values().next().value : '',
+      verified: verified && !conflict, conflict: conflict };
+
   }
   function readNameRegion(cv, box, W) {
     var line = trimNameLine(crop(cv, box.x, box.y, box.w, box.h, 'name', { thr: 155 }));
@@ -554,29 +573,34 @@
         field('from_name', 'name', 0.38); field('to_name', 'name', 0.38);
         field('from_account', 'last4', 0.42); field('to_account', 'last4', 0.42);
         field('kind', 'digits', 0.55); field('ref', 'digits', 0.55); field('date', 'digits', 0.42);
-        // v1.82.1: gerçek dekontlarda (nokta vuruşlu yazı) tek okuma virgül / nokta / rakamı karıştırıyordu: 1,234.56 → 1.234.556, 12,500 → 12.500 (= 12.5!).
-        // Tutar birkaç ön işlemle okunur; Sham Cash biçimine (1,234.56) uyan en sık okuma seçilir.
         var rec = function (w, c, prm) { prm.user_defined_dpi = '300'; return w.setParameters(prm).then(function () { return w.recognize(c); }); };
         var box = function (k, x0) { var b = y(k), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * x0), xr = right(k); return { x: x, y: Math.max(0, b.y0 - pad), w: xr - x, h: Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad) }; };
         seq = seq.then(function () {
           if (ro.stopped) return;
-          var r = box('amount', 0.55), V = [[3, 200, 1], [2, 200, 1], [3, 215, 1], [2, 200, 0.5], [3, 200, 0.5], [4, 220, 0.5]], res = [];
-          var vote = function () { var cnt = {}; res.forEach(function (q) { var a = amtPart(q.text); if (AMT_FMT.test(a)) cnt[a] = (cnt[a] || 0) + 1 + q.conf / 1000; }); return cnt; };
-          var one = function (i) {
-            if (ro.stopped || i >= V.length) return null;
-            var c = crop(cv, r.x, r.y, r.w, r.h, 'digits', { blur: V[i][0], thr: V[i][1], scale: V[i][2] });
-            return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZ' }).then(function (x) {
-              res.push({ text: clean(x.data.text), conf: x.data.confidence });
-              var cnt = vote(); for (var a in cnt) if (cnt[a] >= 3) return null; // üç okuma aynıysa yeter
-              return one(i + 1);
-            }, function () { return one(i + 1); });
-          };
-          return one(0).then(function () {
-            var cnt = vote(), best = null;
-            for (var a in cnt) if (!best || cnt[a] > cnt[best]) best = a;
-            var pick = best ? res.filter(function (q) { return amtPart(q.text) === best; })[0] : res[0];
-            out.amount = pick ? { text: pick.text, conf: pick.conf, votes: res.map(function (q) { return q.text; }) } : { text: '', conf: 0 };
-            out._amountOk = !!best;
+          var r = box('amount', 0.52), reads = [];
+          var variants = [
+            { style: 'plain', blur: 0, thr: 150, scale: 1 },
+            { style: 'blur', blur: 2, thr: 200, scale: 1 },
+            { style: 'plain', blur: 0, thr: 210, scale: 1 },
+            { style: 'blur', blur: 3, thr: 215, scale: 0.7 }
+          ];
+          return variants.reduce(function (work, variant) {
+            return work.then(function () {
+              if (ro.stopped) return;
+              var c = framed(crop(cv, r.x, r.y, r.w, r.h, 'digits', variant));
+              return rec(W.eng, c, { tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZ' })
+                .then(function (ocr) { reads.push({ text: ocr.data.text, conf: ocr.data.confidence, style: variant.style }); }, function () {});
+            });
+          }, Promise.resolve()).then(function () {
+            var decision = resolveAmountReads(reads);
+            var pageAmount = partial.amount;
+            if (decision.verified && pageAmount && amountNum(pageAmount) !== amountNum(decision.text)) decision.conflict = true;
+            out.amount = { text: decision.verified && !decision.conflict ? decision.text + ' ' + (decision.currency || '') : '' };
+            out._amountOk = decision.verified && !decision.conflict;
+            partial._amountUnclear = !out._amountOk;
+            partial.amount = out._amountOk ? decision.text : '';
+            if (out._amountOk) partial._amountVoted = decision.text;
+            if (decision.currency) partial.currency = decision.currency;
           });
         });
         // v1.82.1: NOT yeni dekontlarda etiketin ALTINDAKİ satır(lar)da, sola yaslı (birden çok satır olabilir); eski dekontlarda etiketin sağında
@@ -625,14 +649,6 @@
           };
           return one(0);
         });
-        // v1.82: tutar bulanıklaştırmadan da okunur (küçük ondalık noktası bulanıklıkta kaybolabiliyor: 2,145.75 → 2,145)
-        seq = seq.then(function () {
-          if (ro.stopped) return;
-          var b = y('amount'), pad = Math.round((b.y1 - b.y0) * 0.35), x = Math.round(Wd * 0.55), xr = right('amount');
-          var c = crop(cv, x, Math.max(0, b.y0 - pad), xr - x, Math.min(H, b.y1 + pad) - Math.max(0, b.y0 - pad), 'plain');
-          return W.eng.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789.,ABCDEFGHIJKLMNOPQRSTUVWXYZ ', user_defined_dpi: '300' })
-            .then(function () { return W.eng.recognize(c); }).then(function (x2) { out.amount2 = { text: clean(x2.data.text), conf: x2.data.confidence }; }, function () {});
-        });
         // v1.82: hesapların son 4 hanesi bulanıklaştırmadan da okunur; bulanık / düz / tam sayfa okumalarından en az ikisi aynıysa o
         ['from_account', 'to_account'].forEach(function (k) {
           seq = seq.then(function () {
@@ -652,8 +668,8 @@
           var d = parseOcr(out);
           NAME_FIELDS.forEach(function (k) { d[k] = partial[k] || ''; });
           var whole = parseText(lines.map(function (l) { return l.text; }).join('\n'));
-          ['kind', 'ref', 'date', 'time', 'amount', 'currency', 'note'].forEach(function (k) { if ((!d[k] || d[k] === '-') && whole[k] && whole[k] !== '-') d[k] = whole[k]; });
-          if (whole.amount && amountNum(whole.amount) && Math.trunc(amountNum(whole.amount)) === Math.trunc(amountNum(d.amount) || -1) && /[.,]\d{1,2}$/.test(whole.amount) && !/[.,]\d{1,2}$/.test(d.amount)) d.amount = whole.amount;
+          ['kind', 'ref', 'date', 'time', 'currency', 'note'].forEach(function (k) { if ((!d[k] || d[k] === '-') && whole[k] && whole[k] !== '-') d[k] = whole[k]; });
+          d._amountUnclear = !!partial._amountUnclear;
           if (whole.extra) d.extra = whole.extra;
           ['from_account', 'to_account'].forEach(function (k) {
             var l4 = function (v) { var a = receiptAccount(v); return /^(?:\*{12})?\d{4}$/.test(a) ? a.slice(-4) : ''; };
@@ -880,6 +896,11 @@
         if (oth && !validDate(doc.date) && validDate(oth.date)) doc.date = oth.date;
         if (!doc.time && oth && oth.time) doc.time = oth.time;
         ['note', 'generated', 'from_account', 'to_account', 'kind'].forEach(function (k) { if ((!doc[k] || doc[k] === '-') && oth && oth[k] && oth[k] !== '-' && !(oth._partial && PARTIAL_SKIP.indexOf(k) >= 0)) doc[k] = oth[k]; });
+        if ((off && off._amountUnclear) || (ai && off && !off._text && diffs.indexOf('amount') >= 0 && amountNum(ai.amount) && amountNum(off.amount))) {
+          doc.amount = '';
+          doc._amountUnclear = true;
+          if (diffs.indexOf('amount') < 0) diffs.push('amount');
+        }
         if (oth && oth.extra) doc.extra = Object.assign({}, oth.extra, doc.extra || {});
         if (doc.time) doc.time_src = 'doc';
         if (fn && !doc.time && fn.time && validDate(doc.date) && doc.date === fn.date) { doc.time = fn.time; doc.time_src = 'file'; }
@@ -887,7 +908,8 @@
         var checks = {};
         FIELDS.forEach(function (k) {
           var a = ai && ai[k], o = off && !(off._partial && PARTIAL_SKIP.indexOf(k) >= 0) && off[k];
-          if (a && o) checks[k] = diffs.indexOf(k) >= 0 || !sameAny(k, a, o) ? 'diff' : 'ok';
+          if (k === 'amount' && doc._amountUnclear) checks[k] = 'diff';
+          else if (a && o) checks[k] = diffs.indexOf(k) >= 0 || !sameAny(k, a, o) ? 'diff' : 'ok';
           else if (a) checks[k] = 'ai'; else if (o || doc[k]) checks[k] = 'off';
         });
         diffs = FIELDS.filter(function (k) { return checks[k] === 'diff'; });
@@ -964,9 +986,14 @@
       var precise = r[1] || (Object.keys(partial).length ? partial : null);
       var best = mergeOff(r[0], precise);
       if (best) {
+        if (!precise || !precise._amountVoted || (r[0] && amountNum(r[0].amount) && amountNum(r[0].amount) !== amountNum(precise.amount))) {
+          best.amount = '';
+          best._amountUnclear = true;
+          delete best._amountVoted;
+        }
         NAME_FIELDS.forEach(function (k) { best[k] = precise && precise[k] || ''; });
       }
-      if (ro.stopped || hasReceiptCore(best)) return best;
+      if (ro.stopped || hasReceiptCore(best) || (best && best._amountUnclear && best.ref)) return best;
       return limitedOcr(function () { return textOcr(canvas); }, ro.shared ? 2000 : 7000).then(function (text) {
         return mergeOff(best, text);
       });
@@ -1495,7 +1522,7 @@
       '.scd-hint{font-size:12px;opacity:.7;margin-bottom:6px}.scd-seg{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--border,#3a4458);border-radius:9px}' +
       '.scd-seg button{border:0;background:none;color:inherit;padding:5px 12px;border-radius:6px;cursor:pointer;font-weight:600}.scd-seg button.on{background:#0ea5e933;color:#38bdf8}' +
       '.scd-me{font-size:12px;margin-top:4px}.scd-ask{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}.scd-act{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}' +
-      '.scd-done{opacity:.75}.scd-meb{margin-top:12px;border-top:1px solid var(--border,#ffffff1f);padding-top:8px}.scd-meb textarea{width:100%;min-height:60px}' +
+      '.scd-confirm{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid var(--border,#ffffff1f);border-radius:10px}.scd-confirm input{width:20px;height:20px;flex:none}.scd-done{opacity:.75}.scd-meb{margin-top:12px;border-top:1px solid var(--border,#ffffff1f);padding-top:8px}.scd-meb textarea{width:100%;min-height:60px}' +
       '.scd-toast{position:fixed;inset-inline-end:18px;bottom:18px;z-index:99999;background:#0f172a;color:#fff;border:1px solid #0ea5e9;border-radius:12px;padding:10px 14px;box-shadow:0 8px 30px #0006;display:flex;gap:10px;align-items:center;font-size:14px}' +
       '.sc-doc{border:1px solid var(--border,#ffffff1f);border-radius:10px;padding:8px 10px;margin:6px 0}.sc-doc-h{display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:4px;flex-wrap:wrap}' +
       '.sc-doc-h .btn{margin-inline-start:auto}.sc-note-ed{display:flex;gap:6px;flex:1}.sc-note-ed input{flex:1}.sc-note-row{align-items:center}.sc-doc-wrap .sc-val{word-break:normal;overflow-wrap:anywhere}.sc-doc .sc-val[dir=ltr]{white-space:nowrap}';
@@ -1727,7 +1754,6 @@
 
     function form(res, accs, cats, me, dup, u8) {
       var d = Object.assign({}, res.doc);
-      var confirmParties = src.shared && res.source !== 'side' && !res.exactText;
       var checkedParties = el('input', { type: 'checkbox' });
       var SRC = { side: ['ok', 'readSide'], both: res.diffs.length ? ['warn', 'readDiff'] : ['ok', 'readBoth'], ai: ['ok', 'readAi'], offline: ['warn', 'readOff'], none: ['err', 'readNone'] }[res.source];
       st.className = 'scd-st ' + SRC[0]; st.textContent = t(SRC[1]) + (res.source === 'offline' && res.aiError && res.aiError !== 'fail' ? ' · ' + t('readNoAi') : '');
@@ -1735,8 +1761,8 @@
       st.textContent += ' · ' + t('readElapsed', { s: ((res.readMs ?? (Date.now() - readStarted)) / 1000).toFixed(1) });
       var inp = {};
       var fld = function (k, wide, ltr) {
-        var i = el('input', { value: d[k] || '', dir: ltr ? 'ltr' : 'auto' });
-        i.addEventListener('input', function () { d[k] = i.value; if (NAME_FIELDS.indexOf(k) >= 0 || /account/.test(k)) checkedParties.checked = false; if (k === 'from_name' || k === 'to_name' || /account/.test(k)) updDir(); if (k === 'currency') updAcc(); });
+        var i = el('input', { value: d[k] || '', dir: ltr ? 'ltr' : 'auto', inputmode: k === 'amount' ? 'decimal' : null });
+        i.addEventListener('input', function () { d[k] = i.value; checkedParties.checked = false; confirmStatus.textContent = ''; updateConfirmation(); if (k === 'from_name' || k === 'to_name' || /account/.test(k)) updDir(); if (k === 'currency') updAcc(); });
         inp[k] = i;
         return el('label', { class: (wide ? 'wide ' : '') + (res.diffs.indexOf(k) >= 0 ? 'diff' : ''), title: res.diffs.indexOf(k) >= 0 ? t('checkField') : null }, [el('span', { text: t(k) }), i]);
       };
@@ -1815,12 +1841,30 @@
       if (NAME_FIELDS.some(function (k) { return !d[k] || res.diffs.indexOf(k) >= 0; })) {
         body.appendChild(el('div', { class: 'scd-hint', text: t('checkNames') }));
       }
-      if (confirmParties) body.appendChild(el('label', { class: 'scd-hint' }, [checkedParties, ' ', t('confirmParties')]));
-      body.appendChild(el('div', { class: 'scd-h', text: t(src.review ? 'batchQuestion' : 'record') })); body.appendChild(g2); body.appendChild(act);
+      var confirmText = el('span'), confirmStatus = el('div', { class: 'scd-st err', role: 'status' });
+      function updateConfirmation() {
+        var amount = amountNum(readMoney(d.amount)), currency = curOf(d.currency);
+        confirmText.textContent = amount && currency
+          ? t('confirmAmount', { a: new Intl.NumberFormat(ui(), { maximumFractionDigits: 2 }).format(amount) + ' ' + currency })
+          : t('confirmParties');
+      }
+      checkedParties.addEventListener('change', function () { confirmStatus.textContent = ''; });
+      updateConfirmation();
+      if (d._amountUnclear || res.diffs.indexOf('amount') >= 0) {
+        inp.amount.closest('label').classList.add('diff');
+        inp.amount.closest('label').appendChild(el('span', { class: 'scd-st warn', text: t('amountUnclear') }));
+      }
+      body.appendChild(el('div', { class: 'scd-h', text: t(src.review ? 'batchQuestion' : 'record') }));
+      body.appendChild(g2);
+      if (!dup) {
+        body.appendChild(el('label', { class: 'scd-confirm' }, [checkedParties, confirmText]));
+        body.appendChild(confirmStatus);
+      }
+      body.appendChild(act);
       Promise.all([setting('shamcash_cat_in'), setting('shamcash_cat_out')]).then(function (v) { catMemo.in = v[0] || 'other'; catMemo.out = v[1] || 'other'; if (dir) catSel.value = catFor(dir); else catSel.value = 'other'; });
       updAcc(); updDir();
       var finish = function (r, auto) {
-        saveBtn.remove(); skipBtn.textContent = t('close');
+        saveBtn.remove(); skipBtn.textContent = t('close'); checkedParties.disabled = true;
         if (r.duplicate) { st.className = 'scd-st warn'; st.textContent = t('dup'); }
         else { st.className = 'scd-st ok'; st.textContent = auto ? t('savedAuto') : t('saved'); }
         Array.prototype.forEach.call(g1.querySelectorAll('input'), function (i) { i.disabled = true; });
@@ -1838,28 +1882,48 @@
         if (invalidName && src.shared) { inp[invalidName].focus(); toast(t('checkNames')); return; }
         var invalidAccount = ['from_account', 'to_account'].find(function (k) { return d[k] && !receiptAccount(d[k]); });
         if (invalidAccount) { inp[invalidAccount].focus(); toast(t('checkAccounts')); return; }
-        if (confirmParties && !checkedParties.checked) { checkedParties.focus(); toast(t('confirmParties')); return; }
-        if (!amountNum(d.amount) || !clean(d.ref)) { toast(t('needAmount')); return; }
+        if (!amountNum(readMoney(d.amount))) {
+          inp.amount.focus(); toast(t('amountUnclear')); return;
+        }
+        if (!clean(d.ref)) { inp.ref.focus(); toast(t('needAmount')); return; }
         if (!validDate(dateFix(latinDigits(d.date))) || !curOf(d.currency)) { toast(t('date') + ' / ' + t('currency')); return; }
         if (toCash.checked) {
           var target = accs.find(function (a) { return String(a.id) === accSel.value; });
           if (!target || target.currency_code !== curOf(d.currency)) { toast(t('noAccount', { c: d.currency || '' })); return; }
+        }
+        if (!checkedParties.checked) {
+          confirmStatus.textContent = t('confirmMissing');
+          checkedParties.focus();
+          return;
         }
         var selectedPerson = null;
         if (person.value === 'new') {
           if (!clean(newName.value)) { newName.focus(); toast(t('fullName')); return; }
           selectedPerson = { name: clean(newName.value) };
         } else if (person.value) selectedPerson = { id: Number(person.value) };
+        d.amount = readMoney(d.amount);
+        d.amount_confirmed = '1';
+        delete d._amountUnclear;
         d.currency = curOf(d.currency) || d.currency;
         d.date = dateFix(latinDigits(d.date)) || d.date;
+        var saveData = { doc: Object.assign({}, d), direction: dir, account_id: toCash.checked ? accSel.value : null,
+          category: catSel.value, description: desc.value, note: note.value, comment: comment.value,
+          person: selectedPerson, add_to_cash: toCash.checked, file: file, source: res.source, model: d._model, inbox: src.inbox };
         var saveStarted = Date.now();
         saveBtn.disabled = true;
         skipBtn.disabled = true;
         var saveFile = !file.relPath && src.shared
           ? Promise.resolve().then(function () { return F().files.saveReceipt(u8, file.originalName); }).then(unwrap).then(function (saved) { Object.assign(file, saved); })
           : Promise.resolve();
-        saveFile.then(function () { return saveItem({ doc: d, direction: dir, account_id: toCash.checked ? accSel.value : null, category: catSel.value, description: desc.value, note: note.value, comment: comment.value, person: selectedPerson, add_to_cash: toCash.checked, file: file, source: res.source, model: d._model, inbox: src.inbox }); })
-          .then(function (r) { if (!r.duplicate) toast(t('saveElapsed', { s: ((Date.now() - saveStarted) / 1000).toFixed(1) })); if (src.onSaved) src.onSaved(Object.assign({ ref: d.ref, currency: d.currency, amount: d.amount, direction: dir }, r)); finish(r, false); }, function (e) { saveBtn.disabled = false; skipBtn.disabled = false; toast(t('fileErr') + ' (' + (e && (e.code || e.message)) + ')'); });
+        saveFile.then(function () { return saveItem(saveData); }).then(function (r) {
+          if (!r.duplicate) toast(t('saveElapsed', { s: ((Date.now() - saveStarted) / 1000).toFixed(1) }));
+          finish(r, false);
+          if (src.onSaved) src.onSaved(Object.assign({ ref: saveData.doc.ref, currency: saveData.doc.currency, amount: saveData.doc.amount, direction: saveData.direction }, r));
+        }, function (e) {
+          saveBtn.disabled = false; skipBtn.disabled = false;
+          confirmStatus.textContent = t('fileErr') + ' (' + (e && (e.code || e.message)) + ')';
+          toast(confirmStatus.textContent);
+        });
       };
       if (dup && src.onSaved) { saveBtn.textContent = t('close'); saveBtn.onclick = function () { if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); src.onSaved({ duplicate: true, id: dup, ref: d.ref }); finish({ duplicate: true }, false); }; }
       else if (dup) { saveBtn.remove(); if (src.inbox && F().shamcash) F().shamcash.done(src.inbox); }
@@ -1965,7 +2029,7 @@
         if (amountNum((res.doc || {}).amount) || !res.late) return res;
         return res.late.then(function (x) {
           var nd = x && (x.aiDoc || x.offDoc);
-          if (nd && amountNum(nd.amount)) { res.doc = Object.assign({}, res.doc || {}, nd); res.source = x.source || res.source; res.diffs = x.diffs || res.diffs; res.late = null; }
+          if (nd && !nd._amountUnclear && !(x.diffs || []).includes('amount') && amountNum(nd.amount)) { res.doc = Object.assign({}, res.doc || {}, nd); res.source = x.source || res.source; res.diffs = x.diffs || res.diffs; res.late = null; }
           return res;
         }, function () { return res; });
       }).then(function (res) {
@@ -2119,5 +2183,5 @@
 
   try { css(); } catch (e) {}
   window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, editParties: editParties, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
-    _test: { selectRegionName: selectRegionName, normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
+    _test: { resolveAmountReads: resolveAmountReads, selectRegionName: selectRegionName, normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();

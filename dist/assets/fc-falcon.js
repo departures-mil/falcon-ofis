@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.28': {
+      tr: "Sham Cash dekont onayı Kaydet düğmesinin üstünde ve kaydedilecek tutarı gösteriyor. Birbirini tutmayan tutar okumalarında doğrulama istenir. Onaylanan tutar sonraki otomatik okumalarla değiştirilmez.",
+      en: "Confirm the receipt and amount immediately above Save. Conflicting amount readings require verification. Later automatic reads preserve amounts you confirmed.",
+      ar: "يظهر تأكيد الإيصال والمبلغ فوق زر الحفظ. عند اختلاف قراءات المبلغ، يجب التحقق منه. تحافظ القراءات التلقائية اللاحقة على المبلغ المؤكّد."
+    },
     '1.90.27': {
       tr: "Görüntü tabanlı Sham Cash dekontlarında gönderen ve alıcı adları Arapça, Türkçe ve İngilizce satır okumalarıyla doldurulur. Taramada doğrulanan ad ve hesaplar, diğer alanların okuması uzarsa da korunur.",
       en: "Image-based Sham Cash receipts use Arabic, Turkish and English recognition for sender and recipient names. Recognized names and accounts are kept even if other fields take longer to read.",

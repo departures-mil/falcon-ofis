@@ -616,7 +616,7 @@ test('Sham Cash onayı: kasaya işlemeden sakla, tekrar kayıt oluşturma ve kas
   const s = require('../electron/services').createServices(db);
   const usd = db.get("SELECT id FROM cash_accounts WHERE currency_code = 'USD' ORDER BY id LIMIT 1").id;
   const before = db.get("SELECT SUM(amount) AS total FROM cash_transactions WHERE account_id=? AND COALESCE(info_only,0)=0", [usd]).total;
-  const payload = { direction: 'in', amount: 125.5, date: '2026-11-17', doc: { currency: 'USD', ref: 'review-test' }, add_to_cash: false };
+  const payload = { direction: 'in', amount: 125.5, date: '2026-11-17', doc: { currency: 'USD', ref: 'review-test', amount: '125.50', amount_confirmed: '1' }, add_to_cash: false };
   const entry = s.call('importShamCashReceipt', payload);
   assert.deepStrictEqual(db.get('SELECT account_id, amount, info_only, date FROM cash_transactions WHERE id=?', [entry.id]), { account_id: usd, amount: 125.5, info_only: 1, date: '2026-11-17' });
   assert.strictEqual(db.get("SELECT SUM(amount) AS total FROM cash_transactions WHERE account_id=? AND COALESCE(info_only,0)=0", [usd]).total, before);
@@ -626,6 +626,11 @@ test('Sham Cash onayı: kasaya işlemeden sakla, tekrar kayıt oluşturma ve kas
   const corrected = db.get('SELECT sc_name, sc_account, sc_ref, amount, info_only FROM cash_transactions WHERE id=?', [entry.id]);
   assert.deepStrictEqual(corrected, { sc_name: correct.from_name, sc_account: correct.from_account, sc_ref: 'review-test', amount: 125.5, info_only: 1 });
   assert.throws(() => s.call('scDocFill', { id: entry.id, mode: 'confirm_parties', doc: { ...correct, from_account: 'EEEEEEEX826' } }));
+  s.call('scDocFill', { id: entry.id, mode: 'late', doc: { amount: '9000', currency: 'EUR' } });
+  const savedAmount = db.get('SELECT amount, sc_doc FROM cash_transactions WHERE id=?', [entry.id]);
+  assert.equal(savedAmount.amount, 125.5);
+  assert.equal(JSON.parse(savedAmount.sc_doc).amount, '125.50');
+  assert.equal(JSON.parse(savedAmount.sc_doc).currency, 'USD');
   const posted = s.call('importShamCashReceipt', { ...payload, account_id: usd, add_to_cash: true, doc: { ...payload.doc, ref: 'post-test' } });
   assert.strictEqual(db.get('SELECT info_only FROM cash_transactions WHERE id=?', [posted.id]).info_only, 0);
 });
@@ -1015,6 +1020,7 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     const bundle = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^index-.*\.js$/.test(f))), 'utf8');
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
     assert.ok(bundle.includes("mode === 'confirm_parties'"));
+    assert.ok(bundle.includes("old.amount_confirmed !== '1'"));
     const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
     assert.ok(phoneUi.includes('D.editParties(t.id'));
     assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');
@@ -1392,6 +1398,12 @@ test('Sham Cash PDF: transfer tutarı ve yönü İngilizce ve Arapça etiketlerd
   const ar = D.parseText('شام كاش\nنوع المعاملة: استلام\nرقم المعاملة: ٨٠٥١٢٣٤٥٧\nتاريخ المعاملة: ١٢/١٢/٢٠٢٦ ١١:٤٢:١٢\nالمرسل: أحمد أمين\n١٬٢٥٠٫٧٥ دولار المبلغ\nالحساب: ٠١٢٣');
   assert.deepStrictEqual([D.kindDir(ar.kind), ar.ref, ar.date, ar.time, D.amountNum(ar.amount), ar.currency, ar.from_name],
     ['in', '805123457', '12/12/2026', '11:42:12', 1250.75, 'USD', 'أحمد أمين']);
+  const vote = D._test.resolveAmountReads;
+  const reading = (text, style, conf = 92) => ({ text, style, conf });
+  assert.equal(vote([reading('5,000 USD', 'plain'), reading('5000 USD', 'blur')]).text, '5,000');
+  assert.equal(vote([reading('9,000 USD', 'blur'), reading('9,000 USD', 'blur'), reading('5,000 USD', 'plain')]).text, '');
+  assert.equal(vote([reading('9,000 USD', 'blur'), reading('5,000 USD', 'plain')]).conflict, true);
+  assert.equal(vote([reading('9,000 USD', 'blur')]).verified, false);
   const pickName = D._test.selectRegionName;
   const candidate = (text, conf) => ({ text, conf });
   assert.equal(pickName(candidate('سامر خليل', 89), candidate('Soler Khol', 40)), 'سامر خليل');
