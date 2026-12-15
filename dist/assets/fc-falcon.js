@@ -15,11 +15,12 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
-    '1.90.34': {
+    '1.90.35': {
       "tr": "SYP faturaların altında USD karşılığı görünür. Parçalı ve farklı para birimindeki tahsilatlar kendi kuru ve tarihiyle saklanır. Sistem › Kur ekranında Suriye piyasası kurları, kur ajandası ve USD, TRY, SYP hesaplayıcısı bulunur. Asistan tarihli kur hesabını doğrudan yapar ve bulut yanıtı gecikirse yerel cevaba döner.",
       "en": "SYP invoices show their USD equivalents. Partial and foreign-currency payments retain their exchange rates and dates. System › Rates includes Syrian market rates, a journal and a USD, TRY, SYP calculator. The assistant answers dated conversions directly and falls back to a local response if cloud AI stalls.",
       "ar": "تظهر القيمة بالدولار أسفل الفواتير بالليرة السورية. تُحفظ الدفعات الجزئية وبالعملات المختلفة مع سعر الصرف وتاريخه. يتضمن النظام شاشة أسعار السوق السورية وسجلًا وحاسبة USD وTRY وSYP. يحسب المساعد التحويلات المؤرخة مباشرة ويعود إلى الإجابة المحلية عند تأخر الخدمة السحابية."
     },
+    '1.90.34': {"tr": "Windows uygulamasında Ctrl+F ile ekrandaki kelimeleri arayabilirsiniz.", "en": "Use Ctrl+F to find words on the current screen in the Windows app.", "ar": "يمكنك البحث عن الكلمات في الشاشة الحالية لتطبيق ويندوز باستخدام Ctrl+F."},
     '1.90.33': {
       "tr": "Kaydedilmiş miktar düzeltmeleri fatura önizlemesinde sarı renk olmadan görünür. Windows’ta metin katmanı olmayan tek sayfalık faturalar, LM Studio açıksa seçili yerel görsel modelle okunabilir.",
       "en": "Saved quantity edits now display in a clean invoice preview without yellow highlighting. On Windows, single-page scanned invoices can use the selected local vision model when LM Studio is running.",
