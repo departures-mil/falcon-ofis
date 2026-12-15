@@ -1615,3 +1615,25 @@ test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle in
   assert.equal(batch[7].result.doc.ref, '4.pdf');
   assert.equal(batch[7].result.preview, null);
 });
+
+test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimlerini korur', async () => {
+  const vm = require('node:vm');
+  const window = { falcon: { settings: { get: async () => null, set: async () => {} } } };
+  vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} }, console, setTimeout, clearTimeout });
+  const { mergeInvoiceDraft, translateNames } = window.FalconFatura;
+  const sources = [
+    { customer: 'Ada', currency: 'USD', items: [{ name: 'شبكة', qty: 2, price: 20, vat: 18 }], discount: 4 },
+    { customer: 'Bora', currency: 'TRY', items: [{ name: 'Fiber optik', qty: 1, price: 500 }], tax_rate: 20, discount: 50 },
+    { customer: 'Ada', currency: 'USD', items: [{ name: 'Server', qty: 3, price: 5, vat: 18 }], vatOn: false }
+  ];
+  assert.throws(() => mergeInvoiceDraft(sources, 'USD', {}), /mergeRate/);
+  const draft = mergeInvoiceDraft(sources, 'USD', { TRY: 0.02 });
+  assert.strictEqual(draft.customer, 'Ada / Bora');
+  assert.strictEqual(draft.discount, 5);
+  assert.deepStrictEqual(Array.from(draft.items, (row) => [row.name, row.price, row.vat]),
+    [['شبكة', 20, 18], ['Fiber optik', 10, 20], ['Server', 5, 0]]);
+  assert.strictEqual(draft.items[1].fx.p, 500);
+  assert.strictEqual(sources[1].items[0].price, 500);
+  const translated = await translateNames(['Fiber Optic Patch Cord'], 'tr', null, true);
+  assert.match(translated.map['Fiber Optic Patch Cord'], /fiber optik/i);
+});

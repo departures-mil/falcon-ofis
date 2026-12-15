@@ -341,6 +341,10 @@
     }
   };
   ['tr', 'en', 'ar'].forEach(function (l) { Object.keys(TX4[l]).forEach(function (k) { TX[l][k] = TX4[l][k]; }); });
+  Object.assign(TX.tr, {"mergeInvoices":"Faturaları birleştir","mergeSelect":"{n} numaralı faturayı seç","mergeDocument":"Dışarıdan fatura ekle","mergeRate":"Dönüşüm kurunu girin","mergeReview":"Birleştirilmiş faturanın tutarlarını, indirimi ve KDV’yi kaydetmeden önce kontrol edin.","productTarget":"Ürün çeviri dili","productTranslate":"Satırı çevir","productTranslateAll":"Tüm ürünleri çevir","productRestore":"Özgün adı getir","productTranslated":"{n} ürün adı çevrildi.","productCheck":"{n} ürün adı değişti. Diğer adları ve çevirileri kontrol edin."});
+  Object.assign(TX.en, {"mergeInvoices":"Merge invoices","mergeSelect":"Select invoice {n}","mergeDocument":"Add external invoice","mergeRate":"Enter exchange rates","mergeReview":"Review the merged amounts, discount and VAT before saving.","productTarget":"Product translation language","productTranslate":"Translate row","productTranslateAll":"Translate all products","productRestore":"Restore original name","productTranslated":"Translated {n} product names.","productCheck":"Changed {n} product names. Review the other names and translations."});
+  Object.assign(TX.ar, {"mergeInvoices":"دمج الفواتير","mergeSelect":"تحديد الفاتورة {n}","mergeDocument":"إضافة فاتورة خارجية","mergeRate":"أدخل أسعار الصرف","mergeReview":"راجع المبالغ والخصم والضريبة قبل حفظ الفاتورة المدمجة.","productTarget":"لغة ترجمة المنتجات","productTranslate":"ترجمة السطر","productTranslateAll":"ترجمة كل المنتجات","productRestore":"استعادة الاسم الأصلي","productTranslated":"تُرجم {n} من أسماء المنتجات.","productCheck":"تغيّر {n} من أسماء المنتجات. راجع الأسماء الأخرى والترجمات."});
+
   // v1.63: çıktı akışı (dil → önizle / düzelt → PDF) ve ürün adı çevirisi
   var TX5 = {
     tr: {
@@ -1395,10 +1399,37 @@
   // v1.73: yapay zekâ çevirisi en çok NM_FAST ms beklenir; gecikirse çevrimdışı çeviri (yerel zekâ NLLB / TranslateGemma, yoksa sözlük) hemen
   // kullanılır, yapay zekâ çevirisi geldiğinde önbelleğe yazılır ve onLate ile önizleme kendiliğinden güncellenir.
   var NM_FAST = 8000, NM_OFF = 20000;
-  function offlineNames(miss, lg) {
+  var reverseTerms;
+  function offlineTurkishName(text) {
+    if (!reverseTerms) {
+      reverseTerms = new Map();
+      TERMS.forEach(function (term) {
+        term.slice(1).forEach(function (label) { if (label && !reverseTerms.has(label.toLowerCase())) reverseTerms.set(label.toLowerCase(), term[0]); });
+      });
+    }
+    return text.replace(/[\p{L}\p{M}]+(?:[ -][\p{L}\p{M}]+)*/gu, function (part) {
+      var words = part.split(' '), result = [];
+      while (words.length) {
+        var length = Math.min(6, words.length), value;
+        for (; length > 0; length--) {
+          value = reverseTerms.get(words.slice(0, length).join(' ').toLowerCase());
+          if (value) break;
+        }
+        result.push(value || words[0]);
+        words.splice(0, length || 1);
+      }
+      return result.join(' ');
+    });
+  }
+  function offlineNames(miss, lg, mixed) {
     // v1.74: önce sözlük (anında, teknik terimlerde en tutarlısı); sözlükte bulunamayan Türkçe kelime kalan adlar yerel zekâyla (NLLB) çevrilir
-    var o = {}, left = {};
-    miss.forEach(function (x) { var r = offlineName(x, lg); o[x] = r.text; if (r.left && r.left.length) left[x] = r.left; });
+    var o = Object.create(null), left = Object.create(null);
+    miss.forEach(function (x) {
+      var r = lg === 'tr' ? { text: offlineTurkishName(x) } : offlineName(x, lg);
+      o[x] = r.text;
+      if (r.left && r.left.length) left[x] = r.left;
+      else if (mixed && r.text === x) left[x] = [x];
+    });
     var rest = Object.keys(left), Y = window.FCYZ, all = function () { var w = []; Object.keys(left).forEach(function (k) { left[k].forEach(function (x) { if (w.indexOf(x) < 0) w.push(x); }); }); return w; };
     if (!rest.length || !Y || !Y.available || !Y.available()) return Promise.resolve({ map: o, via: 'dict', left: all() });
     var t0 = Date.now();
@@ -1408,7 +1439,7 @@
       var step = function () {
         if (i >= rest.length || Date.now() - t0 > NM_OFF) return { map: o, via: 'dict+yz', left: all() };
         var x = rest[i++];
-        return Promise.resolve(Y.translate(x, 'auto', lg)).then(function (r) { var v = r && r.text && String(r.text).trim(); if (v && !/[çğıöşüÇĞİÖŞÜ]/.test(v)) { o[x] = v; delete left[x]; } }, function () {}).then(step);
+        return Promise.resolve(Y.translate(x, 'auto', lg)).then(function (r) { var v = r && r.text && String(r.text).trim(); if (v && (lg === 'tr' || !/[çğıöşüÇĞİÖŞÜ]/.test(v))) { o[x] = v; delete left[x]; } }, function () {}).then(step);
       };
       return step();
     }, function () { return { map: o, via: 'dict', left: all() }; });
@@ -1422,9 +1453,37 @@
     if (o && o.text && !/[çğıöşüÇĞİÖŞÜ]/.test(o.text) && !(o.left && o.left.length) && (lg !== 'ar' || /[\u0600-\u06FF]/.test(o.text))) return o.text;
     return v;
   }
-  function translateNames(list, lg, onLate) {
+  var originalNameKey = '_original_invoice_name';
+  function joinInvoiceNames(names) {
+    return Array.from(new Set(names.map(function (n) { return String(n || '').trim(); }).filter(Boolean))).join(' / ');
+  }
+  function mergeInvoiceDraft(sources, currency, rates) {
+    var items = [], discount = 0;
+    sources.forEach(function (source) {
+      var factor = source.currency === currency ? 1 : Number(rates[source.currency]);
+      if (!(factor > 0 && Number.isFinite(factor))) throw new Error('mergeRate');
+      discount += num(source.discount) * factor;
+      source.items.forEach(function (it) {
+        if (!String(it.name || '').trim()) return;
+        var row = Object.assign({}, it, { vat: source.vatOn === false ? 0 : it.vat != null && it.vat !== '' ? num(it.vat) : num(source.tax_rate) });
+        if (source.currency !== currency) {
+          if (it.price != null && it.price !== '') {
+            row.price = num(it.price) * factor;
+            if (!Number.isFinite(row.price)) throw new Error('mergeRate');
+            row.fx = { c: source.currency, p: num(it.price), k: factor };
+          }
+          if (row.mk) row.mk = Object.assign({}, row.mk, { b: num(row.mk.b) * factor });
+        }
+        items.push(row);
+      });
+    });
+    if (!Number.isFinite(discount)) throw new Error('mergeRate');
+    return { items: items, currency: currency, discount: rnd(discount, currency), discountPct: 0, discFx: null,
+      customer: joinInvoiceNames(sources.map(function (source) { return source.customer; })), tax_rate: 0 };
+  }
+  function translateNames(list, lg, onLate, mixed) {
     var uniq = list.filter(function (x, i) { return list.indexOf(x) === i; });
-    if (lg === 'tr') { var id = {}; uniq.forEach(function (x) { id[x] = x; }); return Promise.resolve({ map: id, src: 'same' }); }
+    if (lg === 'tr' && !mixed) { var id = {}; uniq.forEach(function (x) { id[x] = x; }); return Promise.resolve({ map: id, src: 'same' }); }
     return Promise.all([nameCache(), nameUser()]).then(function (r0) {
       var cache = r0[0], uu = r0[1][lg] || {}, user = {};
       var c = cache[lg] || {}, miss = uniq.filter(function (x) { return c[x] == null && uu[x] == null; });
@@ -1436,7 +1495,7 @@
       var keep = function (arr) { miss.forEach(function (x, i) { var v = aiCheck(x, String(arr[i] == null ? '' : arr[i]).trim(), lg); if (v) c[x] = v; }); cache[lg] = c; nameCache(cache); };
       var offline = function (pending) {
         // çevrimdışı çeviri önbelleğe yazılmaz (internet gelince yapay zekâ ile yeniden çevrilir)
-        return offlineNames(miss, lg).then(function (o) {
+        return offlineNames(miss, lg, mixed).then(function (o) {
           var map = {}; uniq.forEach(function (x) { map[x] = uu[x] != null ? uu[x] : c[x] != null ? c[x] : o.map[x] != null ? o.map[x] : x; });
           return { map: map, src: 'offline', via: o.via, pending: !!pending, left: o.left || [], user: user };
         });
@@ -1629,6 +1688,46 @@
     }
     function reload() { if (tab === 'cust') return loadCust(); if (tab === 'prod') return loadProd(); return load(); }
 
+    var mergeSelected = new Map(), mergeButton;
+    function updateMergeButton() {
+      mergeButton.disabled = mergeSelected.size < 2;
+      mergeButton.textContent = t('mergeInvoices') + (mergeSelected.size ? ' (' + mergeSelected.size + ')' : '');
+    }
+    function withMergeRates(sources, currency, done) {
+      var codes = Array.from(new Set(sources.map(function (source) { return source.currency; }))).filter(function (code) { return code !== currency; });
+      if (!codes.length) { done(mergeInvoiceDraft(sources, currency, {})); return; }
+      var inputs = codes.map(function (code) {
+        var input = el('input', { type: 'number', step: 'any', min: '0', required: true, dir: 'ltr' });
+        return { code: code, input: input, field: field('1 ' + code + ' = … ' + currency, input) };
+      });
+      var confirm = el('button', { type: 'button', class: 'btn primary', text: t('mergeInvoices'), onclick: function () {
+        var rates = {};
+        for (var row of inputs) {
+          if (!(Number(row.input.value) > 0 && Number.isFinite(Number(row.input.value)))) { row.input.focus(); toast(t('mergeRate'), 'error'); return; }
+          rates[row.code] = Number(row.input.value);
+        }
+        var draft;
+        try { draft = mergeInvoiceDraft(sources, currency, rates); } catch (e) { toast(t('mergeRate'), 'error'); return; }
+        dialog.close(); done(draft);
+      } });
+      var dialog = modal(t('mergeRate'), inputs.map(function (row) { return row.field; }), [
+        el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { dialog.close(); } }), confirm
+      ]);
+    }
+    function mergePicked() {
+      var rows = Array.from(mergeSelected.values());
+      if (rows.length < 2) return;
+      var sources = rows.map(function (row) {
+        return { currency: row.currency_code, customer: row.customer_name, items: jparse(row.items, []) || [],
+          discount: row.discount, tax_rate: row.tax_rate, vatOn: hasVat(row.template || 'falcon') };
+      });
+      withMergeRates(sources, sources[0].currency, function (draft) {
+        draft._merged = true;
+        draft.footer = rows.reduce(function (out, row) { return appendInvoiceFooters(out, invoiceFooterParts((jparse(row.meta, {}) || {}).invoice_footer)); }, []);
+        openEditor(null, draft);
+      });
+    }
+
     function drawHead() {
       head.innerHTML = '';
       var qIn = el('input', { type: 'search', placeholder: t('search'), value: flt.q, oninput: function (e) { flt.q = e.target.value; load(); } });
@@ -1637,7 +1736,9 @@
       var fr = el('input', { type: 'date', value: flt.from, title: t('from'), onchange: function (e) { flt.from = e.target.value; load(); } });
       var to = el('input', { type: 'date', value: flt.to, title: t('to'), onchange: function (e) { flt.to = e.target.value; load(); } });
       head.appendChild(el('div', { class: 'filters' }, [el('div', { class: 'search' }, [qIn]), stSel, cuSel, fr, to]));
-      head.appendChild(el('div', { class: 'actions' }, [
+      mergeButton = el('button', { type: 'button', class: 'btn', onclick: mergePicked });
+      updateMergeButton();
+      head.appendChild(el('div', { class: 'actions' }, [mergeButton,
         el('button', { type: 'button', class: 'btn', text: '⚙ ' + t('settings'), onclick: function () { openSettings(); } }),
         el('button', { type: 'button', class: 'btn', title: t('fromPdfHint'), text: '📄 ' + t('fromPdf'), onclick: function () { pickPdf(function (data) { openEditor(null, data); }); } }),
         el('button', { type: 'button', class: 'btn primary', text: '+ ' + t('newInv'), onclick: function () { openEditor(null); } })
@@ -1696,7 +1797,14 @@
           el('button', { type: 'button', class: 'btn', title: r.status === 'cancelled' ? t('uncancel') : t('cancel'), text: r.status === 'cancelled' ? '↺' : '⊘', onclick: function () { toggleCancel(r); } }),
           el('button', { type: 'button', class: 'btn danger-soft', title: t('del'), text: '🗑', onclick: function () { del(r); } })
         ];
+        var selectInvoice = el('input', { type: 'checkbox', 'aria-label': t('mergeSelect', { n: r.number }), onchange: function () {
+          if (selectInvoice.checked) mergeSelected.set(r.id, r); else mergeSelected.delete(r.id);
+          updateMergeButton();
+        } });
+        selectInvoice.checked = mergeSelected.has(r.id);
+        if (selectInvoice.checked) mergeSelected.set(r.id, r);
         return el('tr', null, [
+          el('td', null, [selectInvoice]),
           el('td', { class: 'fat-no', dir: 'ltr', text: r.number }),
           el('td', { class: 'nowrap', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null, (function () {
             var d = jparse((jparse(r.meta, {}) || {}).fx_day, null);
@@ -1711,7 +1819,7 @@
         ]);
       }));
       listBox.appendChild(el('table', { class: 'table fat-tbl' }, [
-        el('thead', null, [el('tr', null, [t('no'), t('date'), t('customer'), t('total'), t('paid'), t('remaining'), t('status'), ''].map(function (h, i) { return el('th', { class: (i >= 3 && i <= 5 ? 'num' : '') + (i === 4 ? ' hide-m' : ''), text: h }); }))]),
+        el('thead', null, [el('tr', null, ['', t('no'), t('date'), t('customer'), t('total'), t('paid'), t('remaining'), t('status'), ''].map(function (h, i) { return el('th', { class: (i >= 4 && i <= 6 ? 'num' : '') + (i === 5 ? ' hide-m' : ''), text: h }); }))]),
         tb
       ]));
     }
@@ -2559,7 +2667,7 @@
         // satır KDV'si: eski (fatura geneli oranlı) faturada KDV sütunu açıksa kalemlere eski oran yazılır
         if (perLine) st.items.forEach(function (it) { if (it.vat == null || it.vat === '') it.vat = st._fromPdf ? num(st.tax_rate) : inv && !inv.meta && num(inv.tax_rate) ? num(inv.tax_rate) : dVat; });
         else if (st.items.some(function (it) { return it.vat != null && it.vat !== ''; })) perLine = true;
-        if (st._fromPdf && (num(st.tax_rate) > 0 || st.items.some(function (it) { return num(it.vat) > 0; }))) st.template = withVat(st.template, true);
+        if ((st._fromPdf || st._merged) && (num(st.tax_rate) > 0 || st.items.some(function (it) { return num(it.vat) > 0; }))) st.template = withVat(st.template, true);
         var perLine0 = perLine, vatOn = hasVat(st.template);
         if (!vatOn) perLine = false;
         var calcCols = function () { return layOn(cfg, 'cols').filter(function (f) { return perLine || (f.k !== 'vat' && f.k !== 'vat_amount'); }); };
@@ -3351,6 +3459,40 @@
           kvBox.appendChild(el('div', { class: 'field-hint', text: t('kvHint') }));
           drawKvSum();
         }
+        var translatingItems = false;
+        var targetLang = el('select', { 'aria-label': t('productTarget') }, [['tr', 'langTr'], ['en', 'langEn'], ['ar', 'langAr']].map(function (l) { return opt(l[0], t(l[1]), l[0] === st.lang); }));
+        var translateStatus = el('span', { class: 'muted small', role: 'status' });
+        function translateItems(items) {
+          if (translatingItems) return;
+          var rows = items.filter(function (it) { return String(it.name || '').trim(); }).map(function (it) {
+            return { row: it, current: it.name, original: it.x && it.x[originalNameKey] || it.name };
+          });
+          if (!rows.length) return;
+          translatingItems = true;
+          var language = targetLang.value;
+          translateStatus.textContent = t('pvNamesBusy');
+          Promise.resolve().then(function () {
+            return translateNames(rows.map(function (x) { return x.original; }), language, null, true);
+          }).then(function (result) {
+            if (!targetLang.isConnected) return;
+            if (targetLang.value !== language) { translateStatus.textContent = ''; return; }
+            var changed = 0;
+            rows.forEach(function (x) {
+              if (!st.items.includes(x.row) || x.row.name !== x.current) return;
+              var value = Object.hasOwn(result.map, x.original) && result.map[x.original];
+              if (!value || value === x.original || value === x.current) return;
+              x.row.x = Object.assign({}, x.row.x, { [originalNameKey]: x.original });
+              x.row.name = value;
+              changed++;
+            });
+            if (changed) drawItems();
+            translateStatus.textContent = t(changed === rows.length ? 'productTranslated' : 'productCheck', { n: changed });
+          }).catch(function () { translateStatus.textContent = t('productCheck', { n: 0 }); })
+            .finally(function () { translatingItems = false; });
+        }
+        function restoreItem(it) {
+          it.name = it.x[originalNameKey]; delete it.x[originalNameKey]; drawItems();
+        }
         function drawItems() {
           mkClose();
           tbody.innerHTML = '';
@@ -3372,7 +3514,7 @@
               if (!list.length) { sug.hidden = true; return; }
               list.forEach(function (p) {
                 sug.appendChild(el('div', { class: 'o', text: prodLabel(p), onmousedown: function (e) {
-                  e.preventDefault(); it.name = p.name; nm.value = p.name; sug.hidden = true; fit(); applyProduct(it, p, refs, true); recalc();
+                  e.preventDefault(); if (it.x) delete it.x[originalNameKey]; it.name = p.name; nm.value = p.name; sug.hidden = true; fit(); applyProduct(it, p, refs, true); recalc();
                 } }));
               });
               sug.hidden = false;
@@ -3402,7 +3544,10 @@
                 case 'no': return el('td', { class: 'no', text: String(i + 1) });
                 case 'depot': return el('td', null, [txtIn('depot', 'dp')]);
                 case 'code': return el('td', null, [txtIn('code', 'cd', true)]);
-                case 'name': return el('td', { class: 'nmc' }, [nm, sugBtn, sug]);
+                case 'name': return el('td', { class: 'nmc' }, [nm, sugBtn, sug, el('div', { class: 'actions' }, [
+                  el('button', { type: 'button', class: 'btn small', text: t('productTranslate'), onclick: function () { translateItems([it]); } }),
+                  it.x && it.x[originalNameKey] ? el('button', { type: 'button', class: 'btn small', text: t('productRestore'), title: it.x[originalNameKey], onclick: function () { restoreItem(it); } }) : null
+                ])]);
                 case 'qty': return el('td', null, unitCol ? [numIn('qty', 'q')] : [el('div', { class: 'fat-qu' }, [numIn('qty', 'q'), txtIn('unit', 'u')])]);
                 case 'unit': return el('td', null, [txtIn('unit', 'u')]);
                 case 'price': return el('td', null, [rowCurrency(it, refs, numIn('price', 'p'))]);
@@ -3500,8 +3645,24 @@
             openEditor(inv, Object.assign({}, st, data, { meta: Object.assign({}, st.meta, data.meta || {}), cx: Object.assign({}, st.cx, data.cx || {}) }));
           }, { hasItems: hasItems, hasCust: !!String(st.customer || '').trim(), draft: Object.assign({}, st, { discount: discountFor(billableItems()) }), lockedCurrency: lockedCurrency });
         } });
+        var mergeDocButton = el('button', { type: 'button', class: 'btn', text: t('mergeDocument'), onclick: function () {
+          pickPdf(function (data) {
+            var target = { currency: st.currency, customer: st.customer, items: st.items, discount: discountFor(billableItems()), tax_rate: st.tax_rate, vatOn: vatOn };
+            var imported = { currency: data.currency, customer: data.customer, items: data.items, discount: data.discount, tax_rate: data.tax_rate };
+            withMergeRates([target, imported], st.currency, function (draft) {
+              if (draft.customer !== String(st.customer).trim()) Object.assign(draft, { person_id: null, customer_id: null, phone: '', email: '', address: '', tax_no: '', cx: {} });
+              var meta = Object.assign({}, st.meta);
+              if (FX.snapshot) meta.fx_day = JSON.stringify(FX.snapshot);
+              meta.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
+              var next = Object.assign({}, st, draft, { _merged: true, meta: meta,
+                _files: (st._files || []).concat(data._files || []), footer: appendInvoiceFooters(invoiceFooter.parts(), data.footer || []) });
+              m.close(); openEditor(inv, next);
+            });
+          }, { mergeDocument: true });
+        } });
         var form = el('div', { class: 'form' }, [
-          el('div', { class: 'span-2 fat-sec' }, [el('h3', { class: 'section-title', text: t('secCustomer') }), custLbl, el('span', { class: 'sp' }), pdfBtn]),
+          el('div', { class: 'span-2 fat-sec' }, [el('h3', { class: 'section-title', text: t('secCustomer') }), custLbl, el('span', { class: 'sp' }), pdfBtn, mergeDocButton]),
+          st._merged ? el('div', { class: 'field-hint span-2', text: t('mergeReview') }) : null,
           field(t('cName'), custWrap, { span: 2, group: true })
         ].concat(custFields).concat([
           el('h3', { class: 'section-title span-2', text: t('secInfo') })
@@ -3511,7 +3672,7 @@
           field(t('statusField'), sdBox, { span: 2, group: true, hint: t('statusFieldHint') }),
           field(t('vatField'), vtBox, { span: 2, group: true, hint: t('vatFieldHint') }),
           (cfg.layout || {}).qr !== false || (cfg.layout || {}).barcode !== false ? field(t('codeField'), cdBox, { span: 2, group: true, hint: t('codeFieldHint') }) : null,
-          el('div', { class: 'field span-2' }, [el('span', { class: 'field-label', text: t('items') }), el('div', { class: 'fat-items-wrap' }, [itemsTable]),
+          el('div', { class: 'field span-2' }, [el('span', { class: 'field-label', text: t('items') }), el('div', { class: 'actions' }, [el('label', null, [t('productTarget'), targetLang]), el('button', { type: 'button', class: 'btn small', text: t('productTranslateAll'), onclick: function () { translateItems(st.items); } }), translateStatus]), el('div', { class: 'fat-items-wrap' }, [itemsTable]),
             el('div', null, [el('button', { type: 'button', class: 'btn small', text: t('addItem'), onclick: function () { st.items.push(newItem()); drawItems(); var ins = tbody.querySelectorAll('tr:last-child textarea'); if (ins[0]) ins[0].focus(); } })]), mkBox, discountBox, kvBox]),
           (taxField = field(t('taxRate'), inpS('tax_rate', { type: 'number', step: 'any', min: '0', max: '100', dir: 'ltr', after: recalc }))),
           el('div', { class: 'span-2' }, [totBox]),
@@ -3551,6 +3712,7 @@
           return o;
         };
         var submit = function (withPdf, btn) {
+          if (translatingItems) { toast(t('pvNamesBusy')); return; }
           if (FX.busy || !validDiscount()) return;
           if (!invoiceDay(st.date)) { issueDate.focus(); return; }
           if (FX.selected && FX.snapshot?.date !== FX.date) { toast(t('fxDateWaitSave'), 'error'); return; }
@@ -3562,6 +3724,7 @@
             id: inv ? inv.id : undefined, number: st.number, date: st.date, due_date: st.due_date, customer: { name: String(st.customer).trim(), id: st.person_id || undefined }, customer_id: st.customer_id || null,
             customer_phone: st.phone, customer_email: st.email, customer_address: st.address, customer_tax: st.tax_no, customer_extra: custExtra(), currency: st.currency, items: items,
             discount: discountFor(items), tax_rate: perLine || !vatOn ? 0 : num(st.tax_rate), note: st.note, template: st.template, lang: st.lang, meta: metaOut(),
+            save_customer: st._merged && !st.customer_id ? false : undefined, save_products: st._merged ? false : undefined,
             record_cash: isNew && st.cash, account_id: st.account_id ? Number(st.account_id) : null, pay_amount: payTouched ? num(st.pay_amount) : ''
           };
           run('saveInvoice', payload, t('saved')).then(function (res) {
@@ -3574,6 +3737,7 @@
             } catch (e) {}
             // v1.71: bekleyen özel dosyalar (belgeden okunan belge / yeni faturaya eklenenler)
             if (res && res.id && st._files.length) run('addInvoiceFiles', { invoice_id: res.id, files: st._files.slice() }).then(function () { load(); }, function () {});
+            if (isNew && st._merged) { mergeSelected.clear(); updateMergeButton(); }
             m.close(); load();
             if (withPdf && res && res.id) q('SELECT * FROM invoices WHERE id = ?', [res.id]).then(function (x) { if (x[0]) openPreview(x[0]); });
           }, function () { btn.disabled = false; });
@@ -4028,6 +4192,7 @@
       try { var sv = jparse(localStorage.getItem('fat_imp_opts') || '', {}); if (sv.prod != null) O.prod = !!sv.prod; if (sv.upd != null) O.upd = !!sv.upd; if (sv.attach != null && O.attach) O.attach = !!sv.attach; } catch (e) {}
       // v1.74: yalnız ürün tablosu (ekran görüntüsü): belgede müşteri / satıcı bilgisi yoksa müşteri bölümü kapalı, müşteri aktarılmaz
       var noParty = !['buyer', 'seller'].some(function (k) { var p = r[k] || {}; return p.name || p.tax_no || p.address || p.phone; });
+      if (opts.mergeDocument) { O.prod = false; O.cust = true; }
       if (noParty) O.cust = false;
       var keepO = function () { try { localStorage.setItem('fat_imp_opts', JSON.stringify({ prod: O.prod, upd: O.upd, attach: O.attach })); } catch (e) {} };
       var chk2 = function (k, label) { var c = el('input', { type: 'checkbox', onchange: function (e) { O[k] = e.target.checked; keepO(); if (k === 'prod') updSel.disabled = !O.prod; } }); c.checked = !!O[k]; return el('label', { class: 'check fat-imp-o' }, [c, el('span', { text: label })]); };
@@ -4035,8 +4200,8 @@
       updSel.disabled = !O.prod;
       var modeSel = opts.hasItems ? el('select', { onchange: function (e) { O.append = e.target.value === 'append'; } }, [opt('append', t('impAppend'), O.append), opt('replace', t('impReplace'), !O.append)]) : null;
       var optBox = el('div', { class: 'fat-imp-opts' }, [
-        chk2('prod', t('impSaveProd')),
-        el('div', { class: 'fat-imp-o2' }, [el('span', { class: 'muted small', text: t('impPriceMode') + ':' }), updSel]),
+        opts.mergeDocument ? null : chk2('prod', t('impSaveProd')),
+        opts.mergeDocument ? null : el('div', { class: 'fat-imp-o2' }, [el('span', { class: 'muted small', text: t('impPriceMode') + ':' }), updSel]),
         opts.productsOnly || noParty ? null : chk2('cust', t('impTakeCust')),
         modeSel && !opts.productsOnly ? el('div', { class: 'fat-imp-o2' }, [el('span', { class: 'muted small', text: t('impItemsMode') + ':' }), modeSel]) : null,
         O.attach || (r._file && !opts.productsOnly) ? chk2('attach', t('impAttach')) : null
@@ -4153,7 +4318,7 @@
           }
         } });
       var m = modal('📄 ' + t('impTitle'), body, [
-        el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), reB, altB, prodOnlyB, applyB
+        el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), reB, altB, opts.mergeDocument ? null : prodOnlyB, applyB
       ], 'xwide');
     }
 
@@ -4539,5 +4704,5 @@
   }
 
   if (document.head) style(); else document.addEventListener('DOMContentLoaded', style);
-  window.FalconFatura = { mount: mount, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
+  window.FalconFatura = { mount: mount, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
 })();

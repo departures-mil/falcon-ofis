@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.30': {
+      tr: "Seçili faturaları düzenlenebilir bir taslakta birleştirin veya mevcut faturaya dışarıdan fatura ekleyin. Ürün adlarını özgün dilleriyle alın, tek tek ya da toplu çevirin.",
+      en: "Merge selected invoices into an editable draft or add an external invoice to an existing invoice. Keep original item names and translate them individually or in bulk.",
+      ar: "ادمج الفواتير المحددة في مسودة قابلة للتعديل أو أضف فاتورة خارجية إلى فاتورة موجودة. احتفظ بأسماء المنتجات الأصلية وترجمها منفردة أو دفعة واحدة."
+    },
     '1.90.29': {
       tr: "Yeni ve mevcut notlara görsel veya PDF ekleyin. Ekleri not kartından açabilir, düzenlerken kaldırabilir ve başka cihazlara eşitleyebilirsiniz.",
       en: "Attach images or PDFs to new and existing notes. Open files from the note card, remove them while editing, and sync them to other devices.",
