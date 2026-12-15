@@ -57,6 +57,8 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-186.py "$f"; done
 # v1.87: Sham Cash dekontlu hareketin Düzenle penceresi telefonda siyah ekran (FalconScDocRows ad gölgeleme) + hata kalkanı + Genel Bakış son hareketlerde uzun basınca düzenleme
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-187.py "$f"; done
 for f in "$W"/assets/index-*.js "$W"/assets/main-*.js; do python3 araclar/patch-sc-parties.py "$f"; done
+python3 araclar/patch-note-files.py service "$W"/assets/index-*.js
+python3 araclar/patch-note-files.py ui "$W"/assets/main-*.js
 # v1.88: gelen ödeme ↔ açık fatura (invoiceMatchesForTx / linkInvoicePayment; bağlı hareket faturayla silinmez) + Kasa / Kişiler'de derin arama + sabit arama kutusu
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-188.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-ui-188.py "$f"; done

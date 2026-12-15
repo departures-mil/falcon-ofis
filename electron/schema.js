@@ -1008,3 +1008,20 @@ migrations.push({
   name: 'internet-additional-contacts',
   sql: 'ALTER TABLE internet_services ADD COLUMN additional_contacts TEXT;',
 });
+
+migrations.push({
+  version: 33,
+  name: 'note-attachments',
+  sql: `
+    CREATE TABLE note_files (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      note_id       INTEGER NOT NULL,
+      file_path     TEXT NOT NULL,
+      original_name TEXT NOT NULL,
+      mime_type     TEXT NOT NULL,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      updated_at    TEXT,
+      UNIQUE (note_id, file_path)
+    );
+  `,
+});

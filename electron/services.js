@@ -2302,17 +2302,38 @@ function createServices(db, { removeFile = () => {} } = {}) {
 
   // ---------- v1.39: dahili not defteri ----------
 
-  function saveNote({ id, title, body, color }) {
+  function saveNote({ id, title, body, color, newFiles = [], removeFileIds = [] }) {
     const t = optText(title);
     const b = typeof body === 'string' && body.trim() ? body.replace(/\s+$/, '') : null;
-    if (!t && !b) throw new AppError('ERR_REQUIRED');
     const c = optText(color);
+    const attachments = newFiles.map((file) => {
+      const filePath = required(file.relPath);
+      const mimeByExtension = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+      const match = /^belgeler\/[\w-]+\.(pdf|png|jpe?g|webp|gif)$/i.exec(filePath);
+      if (!match || mimeByExtension[match[1].toLowerCase()] !== file.mime) throw new AppError('ERR_FILE_TYPE');
+      return { filePath, originalName: optText(file.originalName)?.slice(0, 255) || filePath.split('/').pop(), mime: file.mime };
+    });
     if (id) {
       if (!db.get('SELECT id FROM notes WHERE id = ?', [id])) throw new AppError('ERR_NOT_FOUND');
+      for (const fileId of removeFileIds) {
+        const existing = db.get('SELECT file_path FROM note_files WHERE id = ? AND note_id = ?', [optId(fileId), id]);
+        if (!existing) continue;
+        db.run('DELETE FROM note_files WHERE id = ? AND note_id = ?', [optId(fileId), id]);
+        pendingRemovals.push(existing.file_path);
+      }
+      if (!t && !b && !attachments.length && !db.get('SELECT id FROM note_files WHERE note_id = ? LIMIT 1', [id])) {
+        throw new AppError('ERR_REQUIRED');
+      }
       db.run(`UPDATE notes SET title=?, body=?, color=?, updated_at=${now} WHERE id=?`, [t, b, c, id]);
-      return { id };
+    } else {
+      if (!t && !b && !attachments.length) throw new AppError('ERR_REQUIRED');
+      id = db.run(`INSERT INTO notes (title, body, color, updated_at) VALUES (?,?,?,${now})`, [t, b, c]).lastInsertRowid;
     }
-    return { id: db.run(`INSERT INTO notes (title, body, color, updated_at) VALUES (?,?,?,${now})`, [t, b, c]).lastInsertRowid };
+    for (const file of attachments) {
+      db.run(`INSERT OR IGNORE INTO note_files (note_id, file_path, original_name, mime_type, updated_at) VALUES (?,?,?,?,${now})`,
+        [id, file.filePath, file.originalName, file.mime]);
+    }
+    return { id };
   }
 
   function pinNote({ id, pinned }) {
@@ -2321,6 +2342,8 @@ function createServices(db, { removeFile = () => {} } = {}) {
   }
 
   function deleteNote({ id }) {
+    for (const file of db.all('SELECT file_path FROM note_files WHERE note_id = ?', [id])) pendingRemovals.push(file.file_path);
+    db.run('DELETE FROM note_files WHERE note_id = ?', [id]);
     db.run('DELETE FROM notes WHERE id = ?', [id]);
     return { ok: true };
   }
@@ -3230,7 +3253,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
 
   const FILE_REFS = [['receipts', 'file_path'], ['product_images', 'file_path'], ['materials', 'image_path'], ['fixed_assets', 'image_path'], ['asset_images', 'file_path'],
     ['trade_files', 'file_path'], ['item_codes', 'image_path'], ['internet_services', 'qr_path'], ['electricity_meters', 'photo_path'], ['electricity_readings', 'photo_path'], ['recurring_plans', 'qr_path'], ['recurring_files', 'file_path'],
-    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path']];
+    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path'], ['note_files', 'file_path']];
   function fileInUse(rel) {
     return FILE_REFS.some(([t, c]) => {
       try { return !!db.get(`SELECT 1 AS x FROM ${t} WHERE ${c} = ? LIMIT 1`, [rel]); } catch { return false; }

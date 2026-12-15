@@ -30,7 +30,7 @@ const G = path.join(__dirname, '..', 'guncelleme');
 // v1.59: Fatura sekmesi eklentisi de (dist/assets/fatura-falcon.js) telefona girer
 // v1.59.1: duyuru-falcon.js (yüzen 🔔 gizli, Ayarlar'da "Bildirimler ve Duyurular" kartı) da masaüstü kopyasından gelir
 // v1.60: PDF'den doldur (fatura-pdf.js + pdf.js çevrimdışı okuyucu) ve karekod (qrcode-gen.js)
-for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatura-falcon.js', 'duyuru-falcon.js', 'ai-models.js', 'fatura-pdf.js', 'qrcode-gen.js', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/LICENSE.txt', 'shamcash-falcon.js',
+for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatura-falcon.js', 'duyuru-falcon.js', 'ai-models.js', 'fatura-pdf.js', 'qrcode-gen.js', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'pdfjs/LICENSE.txt', 'shamcash-falcon.js', 'note-files-falcon.js',
   // v1.66: fatura tahsilatı dekont okuyucu (Sham Cash / genel; çevrimdışı OCR ana iş parçacığında: Tesseract çekirdeği + Arapça / İngilizce)
   'dekont-falcon.js', 'ocr/tesseract-core-simd-lstm.wasm.js',
   // v1.83.2: Sham Cash bölge OCR'ı (nokta vuruşlu rakamlar) telefonda da — Tesseract.js + iş parçacığı (önceden yalnız masaüstü)
@@ -93,6 +93,10 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
   }
   if (!h.includes('fatura-pdf.js')) {
     h = h.replace(/(<script src="\.\/assets\/fatura-falcon\.js"><\/script>)/, '<script src="./assets/qrcode-gen.js"></script>\n    $1\n    <script src="./assets/fatura-pdf.js"></script>');
+    fs.writeFileSync(ih, h);
+  }
+  if (!h.includes('note-files-falcon.js')) {
+    h = h.replace(/(<script type="module")/, '<script src="./assets/note-files-falcon.js"></script>\n    $1');
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('paylas-falcon.js')) { // v1.83: Paylaş ile dekont (dekont okuyucusundan sonra)

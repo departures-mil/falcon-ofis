@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.29': {
+      tr: "Yeni ve mevcut notlara görsel veya PDF ekleyin. Ekleri not kartından açabilir, düzenlerken kaldırabilir ve başka cihazlara eşitleyebilirsiniz.",
+      en: "Attach images or PDFs to new and existing notes. Open files from the note card, remove them while editing, and sync them to other devices.",
+      ar: "أرفق الصور أو ملفات PDF بالملاحظات الجديدة والحالية. افتح المرفقات من بطاقة الملاحظة، وأزلها أثناء التحرير، وزامنها مع أجهزتك الأخرى."
+    },
     '1.90.28': {
       tr: "Sham Cash dekont onayı Kaydet düğmesinin üstünde ve kaydedilecek tutarı gösteriyor. Birbirini tutmayan tutar okumalarında doğrulama istenir. Onaylanan tutar sonraki otomatik okumalarla değiştirilmez.",
       en: "Confirm the receipt and amount immediately above Save. Conflicting amount readings require verification. Later automatic reads preserve amounts you confirmed.",

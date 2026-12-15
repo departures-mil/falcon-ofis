@@ -1005,6 +1005,73 @@ test('Sham Cash (1.82.1): yeniden okumada tutar yalnız kuruş farkıysa değiş
   assert.ok(src.includes("REREAD_KEY = 'sc_reread_1821'") && src.includes('AMT_FMT') && src.includes("'repair'"));
 });
 
+test('Not ekleri: yalnız dosyayla kayıt, notlar arasında sınır ve silinen notu geri alma', async () => {
+  const db = await openDb();
+  const removed = [];
+  const service = require('../electron/services').createServices(db, { removeFile: path => removed.push(path) });
+  const pdf = { relPath: 'belgeler/sample.pdf', originalName: 'Belge.pdf', mime: 'application/pdf' };
+  const image = { relPath: 'belgeler/sample.png', originalName: 'Fotoğraf.png', mime: 'image/png' };
+  const { id } = service.call('saveNote', { newFiles: [pdf, image] });
+  const other = service.call('saveNote', { title: 'Başka not' }).id;
+  const files = db.all('SELECT * FROM note_files WHERE note_id = ? ORDER BY id', [id]);
+  assert.deepEqual(files.map(f => f.original_name), ['Belge.pdf', 'Fotoğraf.png']);
+  service.call('saveNote', { id: other, title: 'Başka not', removeFileIds: [files[0].id] });
+  assert.equal(db.all('SELECT * FROM note_files').length, 2);
+  assert.throws(() => service.call('saveNote', { id, removeFileIds: files.map(f => f.id) }));
+  assert.equal(db.all('SELECT * FROM note_files').length, 2, 'failed update rolls back file removals');
+  assert.throws(() => service.call('saveNote', { newFiles: [{ ...pdf, relPath: 'belgeler/../bad.pdf' }] }));
+  service.call('saveNote', { id, removeFileIds: [files[0].id] });
+  assert.deepEqual(removed, [pdf.relPath]);
+  service.call('deleteNote', { id });
+  assert.equal(db.get('SELECT id FROM notes WHERE id = ?', [id]), null);
+  assert.equal(db.all('SELECT id FROM note_files WHERE note_id = ?', [id]).length, 0);
+  assert.deepEqual(removed, [pdf.relPath], 'deleted note retains its file for restore');
+  const archived = db.get("SELECT id FROM trash_items WHERE kind = 'notes'");
+  service.call('restoreTrash', { id: archived.id });
+  assert.equal(db.get('SELECT file_path FROM note_files WHERE note_id = ?', [id]).file_path, image.relPath);
+  assert.equal(require('../electron/sync').FILE_COLUMNS.note_files, 'file_path');
+  assert.ok(read('dist/assets/lan-falcon.js').includes("note_files: 'file_path'"));
+});
+
+test('Not eki seçimi dosyayı kayda kadar taslakta tutar, PDF ve görsel baytlarını kaydeder', async () => {
+  const calls = [], errors = [];
+  const context = { console, document: { documentElement: { lang: 'tr' }, createElement: () => ({}), head: { appendChild() {} } },
+    window: { falcon: { files: { saveFile: async (bytes, name) => {
+      calls.push([name, [...bytes]]);
+      return { ok: true, data: { relPath: 'belgeler/' + name } };
+    }, open: async rel => { calls.push(['open', rel]); } } } } };
+  require('node:vm').runInNewContext(read('dist/assets/note-files-falcon.js'), context);
+  const api = context.window.FalconNoteFiles;
+  const h = (tag, props, ...children) => ({ tag, props, children });
+  const note = { id: 15, attachments: JSON.stringify([{ id: 12, file_path: 'belgeler/existing.pdf', original_name: 'Eski.pdf', mime_type: 'application/pdf' }]) };
+  let draft = { pending: [], removed: [], selecting: 0 };
+  const setDraft = update => { draft = update(draft); };
+  const error = message => errors.push(message);
+  const files = [
+    new File(['%PDF-1.7'], 'Yeni.pdf'),
+    new File([new Uint8Array([137,80,78,71,13,10,26,10,0])], 'Fotoğraf.png'),
+    new File(['<script>'], 'Geçersiz.png'),
+  ];
+  const picker = api.editor(h, note, draft, setDraft, error).children[0].children[1];
+  await picker.props.onChange({ currentTarget: { files } });
+  assert.equal(draft.pending.length, 2);
+  assert.equal(errors.length, 1);
+  assert.equal(calls.length, 0);
+  const stored = api.list(h, note, error).children[0][0];
+  await stored.children[0].props.onClick();
+  assert.deepEqual(calls.shift(), ['open', 'belgeler/existing.pdf']);
+  api.list(h, note, error, draft, setDraft).children[0][0].children[1].props.onClick();
+  const run = async (name, data) => {
+    assert.equal(name, 'saveNote');
+    assert.equal(data.id, 15);
+    assert.deepEqual(Array.from(data.removeFileIds), [12]);
+    assert.deepEqual(Array.from(data.newFiles, file => file.mime), ['application/pdf', 'image/png']);
+    assert.deepEqual(calls.map(call => call[0]), ['attachment.pdf', 'attachment.png']);
+    return { id: 15 };
+  };
+  assert.equal((await api.save(run, note, { title: 'Ekli not' }, draft, error)).id, 15);
+});
+
 test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım eklentisini içerir; build-apk eksik www\'yi reddeder', async () => {
   const cp = require('child_process'); const osm = require('os');
   const w = fs.mkdtempSync(path.join(osm.tmpdir(), 'pyf-'));
@@ -1021,8 +1088,12 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
     assert.ok(bundle.includes("mode === 'confirm_parties'"));
     assert.ok(bundle.includes("old.amount_confirmed !== '1'"));
+    assert.ok(bundle.includes("name: 'note-attachments'") && bundle.includes("note_files: 'file_path'"));
+    assert.ok(h.includes('./assets/note-files-falcon.js'));
+    assert.strictEqual(fs.readFileSync(path.join(assets, 'note-files-falcon.js'), 'utf8'), read('dist/assets/note-files-falcon.js'));
     const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
     assert.ok(phoneUi.includes('D.editParties(t.id'));
+    assert.ok(phoneUi.includes('window.FalconNoteFiles.editor') && phoneUi.includes('window.FalconNoteFiles.list'));
     assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');
     const readFunction = (name) => { const i = bundle.indexOf('  function ' + name + '('); return bundle.slice(i, bundle.indexOf('\n  }', i) + 4); };
     const phoneMeta = require('node:vm').runInNewContext([readFunction('extraJson'), readFunction('metaJson'), 'metaJson'].join('\n'), { optText: (x) => x.trim() || null });
