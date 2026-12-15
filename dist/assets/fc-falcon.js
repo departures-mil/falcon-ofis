@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.34': {"tr": "Windows uygulamasında Ctrl+F ile ekrandaki kelimeleri arayabilirsiniz.", "en": "Use Ctrl+F to find words on the current screen in the Windows app.", "ar": "يمكنك البحث عن الكلمات في الشاشة الحالية لتطبيق ويندوز باستخدام Ctrl+F."},
     '1.90.33': {
       "tr": "Kaydedilmiş miktar düzeltmeleri fatura önizlemesinde sarı renk olmadan görünür. Windows’ta metin katmanı olmayan tek sayfalık faturalar, LM Studio açıksa seçili yerel görsel modelle okunabilir.",
       "en": "Saved quantity edits now display in a clean invoice preview without yellow highlighting. On Windows, single-page scanned invoices can use the selected local vision model when LM Studio is running.",
