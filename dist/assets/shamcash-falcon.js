@@ -582,7 +582,7 @@
             { style: 'plain', blur: 0, thr: 150, scale: 1 },
             { style: 'blur', blur: 2, thr: 200, scale: 1 },
             { style: 'plain', blur: 0, thr: 210, scale: 1 },
-            { style: 'blur', blur: 3, thr: 215, scale: 0.7 }
+            { style: 'blur', blur: 1, thr: 180, scale: 1 }
           ];
           return variants.reduce(function (work, variant) {
             return work.then(function () {
