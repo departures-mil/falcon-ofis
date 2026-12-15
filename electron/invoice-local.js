@@ -20,6 +20,12 @@ async function readLocalInvoice(config, { image, prompt } = {}, request = fetch)
       model: model.key, temperature: 0, max_output_tokens: 1800, store: false,
       system_prompt: prompt, input: [{ type: 'image', data_url: image }, { type: 'text', content: 'Return the invoice JSON.' }]
     };
+    if (model.loaded_instances?.length) {
+      body.model = model.loaded_instances[0].id || model.key;
+    } else {
+      // Tek sayfalık fatura, modelin çok uzun varsayılan bağlamına ihtiyaç duymaz.
+      body.context_length = 4096;
+    }
     if (model.capabilities.reasoning?.allowed_options?.includes('off')) body.reasoning = 'off';
     const result = await request(new URL('/api/v1/chat', server), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),

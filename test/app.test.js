@@ -320,6 +320,7 @@ test('LM Studio fatura taraması yalnız yerel adres ve görsel modeli kullanır
     const body = JSON.parse(request.body);
     assert.equal(body.model, 'tested-vision');
     assert.equal(body.reasoning, 'off');
+    assert.equal(body.context_length, 4096);
     assert.equal(body.store, false);
     assert.equal(body.input[0].data_url, input.image);
     assert.equal(body.integrations, undefined);
