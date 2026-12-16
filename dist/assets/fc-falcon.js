@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.42': {
+      "tr": "Fatura düzenlerken hedef genel toplamı girin. Falcon Ofis indirimi veya kalem kârını hesaplar ve KDV yuvarlamasını göstererek faturayı hedef tutara getirir.",
+      "en": "Enter a target grand total while editing an invoice to calculate the required discount or markup. VAT rounding adjustments appear in the totals.",
+      "ar": "أدخل الإجمالي المستهدف عند تحرير الفاتورة لحساب الخصم أو زيادة الأسعار. يظهر فرق تقريب الضريبة ضمن الإجماليات."
+    },
     '1.90.41': {
       "tr": "Fatura listesindeki Kopyala düğmesiyle aynı faturadan ayrı bir kayıt oluşturun. Müşteri, kalemler ve fiyatlar taslağa alınır. Kaydederken yeni fatura numarası verilir.",
       "en": "Use Copy invoice on the invoice list to open an editable duplicate with the original customer, items and prices. Saving assigns a new invoice number.",

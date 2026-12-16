@@ -347,6 +347,9 @@
   Object.assign(TX.tr, { copyInvoice: 'Faturayı kopyala', copiedDraft: 'Fatura kopyası', copyHint: 'Kaydettiğinizde ayrı bir fatura oluşturulur. İlk faturanın tahsilatları ve ekleri kopyaya aktarılmaz.' });
   Object.assign(TX.en, { copyInvoice: 'Copy invoice', copiedDraft: 'Invoice copy', copyHint: 'Saving creates a separate invoice. Payments and attachments from the original stay on the original invoice.' });
   Object.assign(TX.ar, { copyInvoice: 'نسخ الفاتورة', copiedDraft: 'نسخة من الفاتورة', copyHint: 'ينشئ الحفظ فاتورة منفصلة. تبقى الدفعات والمرفقات مرتبطة بالفاتورة الأصلية.' });
+  Object.assign(TX.tr, { totalTarget: 'Hedef genel toplam', totalApply: 'Toplamı ayarla', totalBad: 'Geçerli bir hedef tutar girin.', totalPaid: 'Hedef, tahsil edilen {a} tutarının altında olamaz.', totalUnavailable: 'Hedefi hesaplamak için geçerli ürün fiyatları ve kurlar gerekli.', totalDiscount: 'İndirim %{r} · {a}', totalMarkup: 'Kalem fiyatlarına %{r} artış', totalSame: 'Genel toplam zaten hedefe eşit.', totalRounding: 'Yuvarlama farkı' });
+  Object.assign(TX.en, { totalTarget: 'Target grand total', totalApply: 'Set total', totalBad: 'Enter a valid target amount.', totalPaid: 'The target must cover the {a} already collected.', totalUnavailable: 'Valid line prices and rates are required to calculate the target.', totalDiscount: 'Discount {r}% · {a}', totalMarkup: 'Line prices increased by {r}%', totalSame: 'The grand total already matches the target.', totalRounding: 'Rounding adjustment' });
+  Object.assign(TX.ar, { totalTarget: 'الإجمالي المستهدف', totalApply: 'ضبط الإجمالي', totalBad: 'أدخل مبلغًا مستهدفًا صالحًا.', totalPaid: 'يجب ألا يقل المبلغ المستهدف عن {a} المحصّلة.', totalUnavailable: 'يلزم توفر أسعار بنود وأسعار صرف صالحة لحساب الإجمالي المستهدف.', totalDiscount: 'خصم {r}% · {a}', totalMarkup: 'زيادة أسعار البنود بنسبة {r}%', totalSame: 'الإجمالي يساوي المبلغ المستهدف.', totalRounding: 'فرق التقريب' });
 
   // v1.63: çıktı akışı (dil → önizle / düzelt → PDF) ve ürün adı çevirisi
   var TX5 = {
@@ -630,6 +633,43 @@
       if (num(taxRate)) byRate[String(num(taxRate))] = { rate: num(taxRate), base: sub - disc, tax: tax };
     }
     return { subtotal: sub, discount: disc, tax: tax, total: rnd(sub - disc + tax, cur), byRate: byRate };
+  }
+
+  function targetInvoiceTotal(items, discount, taxRate, cur, perLine, amount) {
+    var scale = 10 ** (DEC[cur] ?? 2), wanted = Math.round(amount * scale);
+    if (!Number.isSafeInteger(wanted) || wanted < 0 || !items.length) return null;
+    var gross = calcTotals(items, 0, taxRate, cur, perLine);
+    var raw = items.reduce(function (sum, it) { return sum + num(it.qty) * num(it.price); }, 0);
+    var base = Math.round(gross.subtotal * scale), fixed = calcTotals(items, discount, taxRate, cur, perLine).discount;
+    var markup = wanted > Math.round(gross.total * scale);
+    if (!Number.isSafeInteger(base) || (markup && !(raw > 0))) return null;
+    var lo = markup ? Math.floor(raw * scale) + 1 : 0, hi = markup ? wanted + Math.round(fixed * scale) + 1 : base, best = null;
+    if (!Number.isSafeInteger(hi)) return null;
+    while (lo <= hi) {
+      var mid = lo + Math.floor((hi - lo) / 2), factor = markup ? mid / scale / raw : 1;
+      var rows = markup ? items.map(function (it) {
+        var initial = it.mk ? num(it.mk.b) : num(it.price), price = num(it.price) * factor;
+        var r = initial > 0 ? (price / initial - 1) * 100 : 0;
+        return Object.assign({}, it, { price: price, mk: r ? { b: initial, r: r } : undefined });
+      }) : items;
+      var disc = markup ? fixed : (base - mid) / scale;
+      var tt = calcTotals(rows, disc, taxRate, cur, perLine), diff = wanted - Math.round(tt.total * scale);
+      if (!best || Math.abs(diff) < Math.abs(best.diff)) best = { items: rows, tt: tt, diff: diff, factor: factor };
+      if (!diff) break;
+      if (diff > 0) lo = mid + 1; else hi = mid - 1;
+    }
+    if (!best || Math.abs(best.diff) > (perLine ? items.length : 1)) return null;
+    return { items: best.items, discount: best.tt.discount, discountRate: best.tt.subtotal ? 100 * best.tt.discount / best.tt.subtotal : 0,
+      markup: markup ? (best.factor - 1) * 100 : 0, rounding: best.diff / scale, baseTotal: best.tt.total };
+  }
+
+  function targetAmount(text) {
+    var s = String(text || '').trim().replace(/[٠-٩۰-۹]/g, function (c) { return c.charCodeAt(0) & 15; })
+      .replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u00a0\u202f ]/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+    return /^\d+(?:\.\d{1,2})?$/.test(s) && Number.isFinite(Number(s)) ? Number(s) : null;
   }
 
   // ---------- QR kod ve barkod (PDF'e gömülür) ----------
@@ -1255,6 +1295,8 @@
     var noVat = !hasVat(inv.template);
     var perLine = !noVat && items.some(function (it) { return it.vat != null && it.vat !== ''; });
     var tt = calcTotals(items, inv.discount, noVat ? 0 : inv.tax_rate, cur, perLine);
+    var rounding = num(jparse(inv.meta, {})?.target_rounding);
+    tt.total = rnd(tt.total + rounding, cur);
     var X = PX[lg] || PX.tr, lay0 = cfg.layout || {};
     var vset = {}; items.forEach(function (it) { vset[String(num(it.vat))] = 1; });
     var oneVat = perLine && Object.keys(vset).length === 1 && lay0.vat_cols !== 'always';
@@ -1399,6 +1441,7 @@
     var G = LB.gib;
     var vatRows = noVat ? '' : perLine ? rates.map(function (r) { return '<tr><td>' + esc(gib || lg === 'tr' ? G.vat : D.tax) + ' (' + pct(r) + ')</td><td class="n">' + M(tt.byRate[r].tax) + '</td></tr>'; }).join('')
       : (inv.tax_rate ? '<tr><td>' + D.tax + ' (' + pct(inv.tax_rate) + ')</td><td class="n">' + M(inv.tax) + '</td></tr>' : '');
+    if (rounding) vatRows += '<tr><td>' + esc((TX[lg] || TX.tr).totalRounding) + '</td><td class="n">' + M(rounding) + '</td></tr>';
     var totals = gib
       ? cntRow + '<tr><td>' + esc(G.subtotal) + '</td><td class="n">' + M(inv.subtotal) + '</td></tr><tr><td>' + esc(G.discount) + '</td><td class="n">' + M(inv.discount || 0) + '</td></tr>' + vatRows +
         (noVat ? '' : '<tr><td>' + esc(G.total) + '</td><td class="n">' + M(inv.total) + '</td></tr>') + (inv.paid > 0 ? '<tr><td>' + D.paid + '</td><td class="n">' + M(inv.paid) + '</td></tr>' : '') +
@@ -1846,6 +1889,7 @@
       '.fat-usd-equivalent{display:block;margin-top:3px;color:var(--muted,#8c9bb0);font-size:11px;font-weight:400;line-height:1.2}.fat-pay-fx{grid-column:1/-1}.fat-pay-fx>.actions{margin:8px 0}' +
       '.fat-tot{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}.fat-tot div{display:flex;gap:18px;justify-content:space-between;min-width:260px}.fat-tot .g{font-weight:800;font-size:16px;border-top:1px solid var(--border,#334);padding-top:6px}' +
       '.fat-edit-num{display:inline-flex;align-items:center;gap:4px}.fat-edit-check{color:var(--good,#22a06b);font-weight:800;min-width:0.9em;font-size:13px}.fat-edit-check[hidden]{display:none}.fat-editor-total{display:flex;flex:1 1 190px;align-items:center;gap:8px;margin-inline-end:auto;font-size:13px}.fat-editor-total strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+      '.fat-target{margin-block:0 8px}.fat-target .fat-mk-r input{width:clamp(110px,30vw,180px)}.fat-target [role=status]:empty{display:none}' +
       '.fat-cash{border:1px solid var(--border,#334);border-radius:12px;padding:12px 14px}.fat-cash .segmented{margin:6px 0 8px;flex-wrap:wrap}.fat-cash .segmented button{flex:1;min-width:140px}' +
       '.fat-pv{background:#7d8595;border-radius:10px;padding:14px;overflow:auto;max-height:70vh}.fat-pv-host{transform-origin:top left;margin:0 auto}' +
       '.fat-pv-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border,#ffffff1f);border-radius:12px}.fat-pv-st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
@@ -2431,8 +2475,11 @@
             its = its.map(function (it) { var x = Object.assign({}, it); x.price = p4(num(it.price) * k); return x; });
             var noVat = !hasVat(cur.template), perLine = !noVat && its.some(function (it) { return it.vat != null && it.vat !== ''; });
             var tt = calcTotals(its, num(cur.discount) * k, noVat ? 0 : cur.tax_rate, oc, perLine);
-            o.currency_code = oc; o.subtotal = tt.subtotal; o.discount = tt.discount; o.tax = tt.tax; o.total = tt.total;
-            o.paid = Math.min(tt.total, rnd(num(cur.paid) * k, oc));
+            var convertedMeta = jparse(cur.meta, {}) || {};
+            var rounding = rnd(num(convertedMeta.target_rounding) * k, oc);
+            if (convertedMeta.target_rounding) { convertedMeta.target_rounding = String(rounding); o.meta = JSON.stringify(convertedMeta); }
+            o.currency_code = oc; o.subtotal = tt.subtotal; o.discount = tt.discount; o.tax = tt.tax; o.total = rnd(tt.total + rounding, oc);
+            o.paid = Math.min(o.total, rnd(num(cur.paid) * k, oc));
           }
           o.items = JSON.stringify(its);
           var fl = fxLine(cur.lang);
@@ -3248,10 +3295,12 @@
           items: source ? jparse(source.items, []) : [newItem()],
           discount: source ? source.discount ?? '' : '', discountPct: 0, tax_rate: source ? source.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
           note: source?.note || '', footer: invoiceFooterParts(M0.invoice_footer), cash: false, account_id: '', pay_amount: '',
-          discFx: jparse(M0.fx_discount, null), meta: {}, cx: {}
+          discFx: jparse(M0.fx_discount, null), meta: {}, cx: {},
+          rounding: num(M0.target_rounding), roundingCurrency: source?.currency_code,
+          roundingBase: source ? rnd(num(source.total) - num(M0.target_rounding), source.currency_code) : null
         };
         // başlık bilgileri ve müşterinin ek alanları (meta: 'c.<alan>')
-        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent' || k === 'invoice_footer') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
+        Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent' || k === 'invoice_footer' || k === 'target_rounding') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
         var savedDiscountPct = num(M0.discount_percent);
         if (savedDiscountPct > 0 && savedDiscountPct <= 100) st.discountPct = savedDiscountPct;
         if (copy) {
@@ -3837,6 +3886,14 @@
         // ---- kalemler ----
         var tbody = el('tbody');
         var totBox = el('div', { class: 'fat-tot' });
+        var targetLabel = el('span', { class: 'field-label' });
+        var targetStatus = el('div', { class: 'field-hint', role: 'status' });
+        var targetInput = el('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', oninput: function () { targetStatus.textContent = ''; },
+          onkeydown: function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); applyTarget(); } } });
+        var targetBox = el('div', { class: 'fat-mk fat-target' }, [
+          el('div', { class: 'fat-mk-r' }, [el('label', { class: 'fat-mk-r', style: 'margin:0' }, [targetLabel, targetInput]),
+            el('button', { type: 'button', class: 'btn small primary', text: t('totalApply'), onclick: applyTarget })]), targetStatus
+        ]);
         var liveTotal = el('strong', { dir: 'ltr' });
         var liveTotalBox = el('div', { class: 'fat-editor-total', role: 'status', 'aria-atomic': 'true' }, [
           el('span', { text: t('grand') }), liveTotal
@@ -3880,10 +3937,38 @@
         function discountFor(items) {
           return st.discountPct ? rnd(invoiceSubtotal(items, st.currency) * st.discountPct / 100, st.currency) : num(st.discount);
         }
-        function editorTotals(items) { return calcTotals(items, discountFor(items), vatOn ? st.tax_rate : 0, st.currency, perLine); }
+        function editorTotals(items) {
+          var tt = calcTotals(items, discountFor(items), vatOn ? st.tax_rate : 0, st.currency, perLine);
+          tt.rounding = st.currency === st.roundingCurrency && tt.total === st.roundingBase ? st.rounding : 0;
+          tt.total = rnd(tt.total + tt.rounding, st.currency);
+          return tt;
+        }
+        function applyTarget() {
+          var target = targetAmount(targetInput.value), c = st.currency, items = billableItems();
+          if (target == null) { targetStatus.textContent = t('totalBad'); return; }
+          if (inv && target < num(inv.paid)) { targetStatus.textContent = t('totalPaid', { a: money(inv.paid, c) }); return; }
+          if (FX.busy || pendingMergeRates() || !validItemNumbers() || !validDiscount()) { targetStatus.textContent = t('totalUnavailable'); return; }
+          if (target === editorTotals(items).total) { targetStatus.textContent = t('totalSame'); return; }
+          var plan = targetInvoiceTotal(items, discountFor(items), vatOn ? st.tax_rate : 0, c, perLine, target);
+          if (!plan) { targetStatus.textContent = t('totalUnavailable'); return; }
+          if (plan.markup) {
+            items.forEach(function (it, i) {
+              it.price = plan.items[i].price;
+              if (plan.items[i].mk) it.mk = plan.items[i].mk; else delete it.mk;
+            });
+          }
+          st.rounding = plan.rounding; st.roundingBase = plan.baseTotal; st.roundingCurrency = c;
+          setDiscount(plan.discount, false);
+          if (plan.markup) drawItems();
+          targetStatus.textContent = t(plan.markup ? 'totalMarkup' : 'totalDiscount', { r: pctTxt(plan.markup || plan.discountRate), a: money(plan.discount, c) });
+        }
         function recalc() {
           showApplied();
           var c = st.currency, pending = pendingMergeRates(), tt = editorTotals(billableItems().filter(function (it) { return !mergeRatePending(it); }));
+          targetLabel.textContent = t('totalTarget') + ' (' + c + ')';
+          if (targetStatus.dataset.applied !== String(tt.total)) targetStatus.textContent = '';
+          targetStatus.dataset.applied = String(tt.total);
+          st.rounding = tt.rounding;
           if (kvSum) drawKvSum(tt);
           drawDiscount(tt);
           var k = tt.subtotal > 0 ? (tt.subtotal - tt.discount) / tt.subtotal : 0;
@@ -3899,6 +3984,7 @@
             if (!tt.byRate[rt].tax && !num(rt)) return;
             totBox.appendChild(el('div', null, [el('span', { text: (perLine ? t('vatCalc') : t('tax')) + ' (%' + num(rt) + ')' }), el('b', { dir: 'ltr', text: money(tt.byRate[rt].tax, c) })]));
           });
+          if (tt.rounding) totBox.appendChild(el('div', null, [el('span', { text: t('totalRounding') }), el('b', { dir: 'ltr', text: money(tt.rounding, c) })]));
           var grand = pending ? '—' : money(tt.total, c);
           if (liveTotal.textContent !== grand) liveTotal.textContent = grand;
           totBox.appendChild(el('div', { class: 'g' }, [el('span', { text: t('grand') }), el('b', { dir: 'ltr', text: grand })]));
@@ -4364,7 +4450,7 @@
           el('div', { class: 'field span-2' }, [el('span', { class: 'field-label', text: t('items') }), el('div', { class: 'actions' }, [el('label', null, [t('productTarget'), targetLang]), el('button', { type: 'button', class: 'btn small', text: t('productTranslateAll'), onclick: function () { translateItems(st.items); } }), translateStatus]), mergeRatesBox, el('div', { class: 'fat-items-wrap' }, [itemsTable]),
             el('div', null, [el('button', { type: 'button', class: 'btn small', text: t('addItem'), onclick: function () { st.items.push(newItem()); drawItems(); var ins = tbody.querySelectorAll('tr:last-child textarea'); if (ins[0]) ins[0].focus(); } })]), mkBox, discountBox, kvBox]),
           (taxField = field(t('taxRate'), inpS('tax_rate', { type: 'number', step: 'any', min: '0', max: '100', dir: 'ltr', after: recalc }))),
-          el('div', { class: 'span-2' }, [totBox]),
+          el('div', { class: 'span-2' }, [targetBox, totBox]),
           field(t('note'), inpS('note', { tag: 'textarea', rows: 2 }), { span: 2 }),
           footerBox,
           inv && inv.status !== 'cancelled' ? el('div', { class: 'span-2 actions' }, [el('button', { type: 'button', class: 'btn', text: t('payments'), onclick: function () { openPay(inv); } })]) : null,
@@ -4386,6 +4472,8 @@
           Object.keys(st.meta).forEach(function (k) { if (k !== 'fx_rate' && k !== 'fx_options' && k !== 'fx_day' && String(st.meta[k] || '').trim()) o[k] = String(st.meta[k]).trim(); });
           if (st.discFx) o.fx_discount = JSON.stringify(st.discFx);
           if (st.discountPct) o.discount_percent = String(st.discountPct);
+          var rounding = editorTotals(billableItems()).rounding;
+          if (rounding) o.target_rounding = String(rounding);
           var footer = invoiceFooterParts(invoiceFooter.parts());
           if (footer.length) o.invoice_footer = JSON.stringify(footer);
           if (FX.manual || FX.live || FX.man.TRY || FX.man.SYP) o.fx_options = JSON.stringify({ manual: FX.manual, live: FX.live, man: FX.man });
@@ -5391,5 +5479,5 @@
   }
 
   if (document.head) style(); else document.addEventListener('DOMContentLoaded', style);
-  window.FalconFatura = { mount: mount, pickAssistantReceipt: pickAssistantReceipt, assistantReceipt: assistantReceipt, receiptRank: receiptRank, mountRates: mountRates, answerExchangeQuestion: answerExchangeQuestion, parseExchangeQuestion: parseExchangeQuestion, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
+  window.FalconFatura = { mount: mount, targetInvoiceTotal: targetInvoiceTotal, targetAmount: targetAmount, pickAssistantReceipt: pickAssistantReceipt, assistantReceipt: assistantReceipt, receiptRank: receiptRank, mountRates: mountRates, answerExchangeQuestion: answerExchangeQuestion, parseExchangeQuestion: parseExchangeQuestion, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
 })();

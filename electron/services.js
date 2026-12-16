@@ -2776,12 +2776,26 @@ function createServices(db, { removeFile = () => {} } = {}) {
     }
     if (save_products !== false) linkInvoiceProducts(its, cur);
     const tt = invoiceTotals(its, discount, tax_rate, cur);
+    const old = id ? db.get('SELECT * FROM invoices WHERE id = ?', [id]) : null;
+    if (meta === undefined && old?.meta) {
+      let prior;
+      try { prior = JSON.parse(old.meta); } catch { prior = null; }
+      if (prior?.target_rounding !== undefined) {
+        meta = { ...prior };
+        if (cur !== old.currency_code || tt.total !== roundCur(old.total - Number(prior.target_rounding), cur)) delete meta.target_rounding;
+      }
+    }
+    // A target total may require a small adjustment after rounding VAT to currency precision.
+    const targetRounding = Number(meta?.target_rounding ?? 0);
+    const roundingLimit = roundCur((its.some((it) => it.vat !== undefined) ? its.length : 1) / 10 ** (CRYPTO_DECIMALS[cur] ?? 2), cur);
+    if (!Number.isFinite(targetRounding) || roundCur(targetRounding, cur) !== targetRounding ||
+        Math.abs(targetRounding) > roundingLimit || tt.total + targetRounding < 0) throw new AppError('ERR_INVALID_AMOUNT');
+    tt.total = roundCur(tt.total + targetRounding, cur);
     const num = optText(number);
     const cols = [d, optText(due_date), name, optText(customer_phone), optText(customer_email), optText(customer_address), optText(customer_tax), personId,
       cur, JSON.stringify(its), tt.subtotal, tt.discount, tt.tax_rate, tt.tax, tt.total, optText(template), optText(lang), optText(note)];
     let invId = id;
     if (id) {
-      const old = db.get('SELECT * FROM invoices WHERE id = ?', [id]);
       if (!old) throw new AppError('ERR_NOT_FOUND');
       const paid = db.get('SELECT COALESCE(SUM(amount), 0) AS s FROM invoice_payments WHERE invoice_id = ?', [id]).s;
       if (paid > 0 && old.currency_code !== cur) throw new AppError('ERR_INVOICE_HAS_PAYMENTS');

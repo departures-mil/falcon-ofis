@@ -73,6 +73,7 @@ python3 araclar/patch-invoice-rates.py service "$W"/assets/index-*.js
 python3 araclar/patch-invoice-rates.py ui "$W"/assets/main-*.js
 python3 araclar/patch-invoice-rates.py receipt-service "$W"/assets/index-*.js
 python3 araclar/patch-invoice-rates.py receipt-ui "$W"/assets/main-*.js
+python3 araclar/patch-invoice-rates.py target-service "$W"/assets/index-*.js
 python3 araclar/patch-people-merge.py service "$W"/assets/index-*.js
 python3 araclar/patch-people-merge.py ui "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"

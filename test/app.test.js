@@ -1913,3 +1913,37 @@ test('Kişileri birleştir: takma ad, ortak kasa hareketi, bağlı kayıtlar ve 
   assert.deepEqual(db.all('SELECT person_id,percentage FROM profit_share_defaults ORDER BY id'),
     [{ person_id: keep, percentage: 10 }, { person_id: duplicate, percentage: 15 }]);
 });
+
+test('Fatura hedef toplamı: indirim, kâr ve KDV kuruşu kayıtta ve PDF’de eşleşir', async () => {
+  const vm = require('node:vm');
+  const window = {};
+  vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const { targetInvoiceTotal, targetAmount, html } = window.FalconFatura;
+  assert.equal(targetAmount('9.620.000,83'), 9620000.83);
+  assert.equal(targetAmount('9,620,000.83'), 9620000.83);
+  assert.equal(targetAmount('١٬٢٥٠٫٧٥'), 1250.75);
+  assert.equal(targetAmount(''), null);
+  assert.equal(targetAmount('-1'), null);
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const cases = [
+    { items: [{ name: 'A', qty: 2, price: 4810000.415 }], tax: 0, target: 9000000, c: 'SYP' },
+    { items: [{ name: 'A', qty: 1, price: 100 }], tax: 20, target: 100.05, c: 'TRY' },
+    { items: [{ name: 'A', qty: 3, price: 20, vat: 20 }, { name: 'B', qty: 2, price: 20, vat: 10 }], tax: 0, perLine: true, target: 200.01, c: 'USD', markup: true, initialDiscount: 6 },
+    { items: Array.from({ length: 16 }, (_, i) => ({ name: 'A' + i, qty: 1, price: 20, vat: 20 })), tax: 0, perLine: true, target: 179.85, c: 'USD' }
+  ];
+  for (const c of cases) {
+    const plan = targetInvoiceTotal(c.items, c.initialDiscount || 0, c.tax, c.c, c.perLine, c.target);
+    assert.ok(plan);
+    assert.equal(Boolean(plan.markup), Boolean(c.markup));
+    assert.equal(Math.round((plan.baseTotal + plan.rounding) * 100) / 100, c.target);
+    const payload = { customer: 'QA', date: '2026-12-16', currency: c.c, items: plan.items,
+      discount: plan.discount, tax_rate: c.tax, template: 'falcon', lang: 'en',
+      meta: plan.rounding ? { target_rounding: String(plan.rounding) } : {} };
+    const row = db.get('SELECT * FROM invoices WHERE id=?', [api.call('saveInvoice', payload).id]);
+    assert.equal(row.total, c.target);
+    if (plan.rounding) assert.match(html(row, { company: {} }, true), /Rounding adjustment/);
+    if (c.target === 100.05) assert.equal(Math.abs(plan.rounding), 0.01);
+    assert.throws(() => api.call('saveInvoice', { ...payload, meta: { target_rounding: '350' } }), /ERR_INVALID_AMOUNT/);
+  }
+});

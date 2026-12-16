@@ -121,7 +121,16 @@ def receipt_ui(source):
     return once(source, anchor, anchor + button.replace('(0,R.jsx)', '(0,' + runtime[1] + '.jsx)').replace('text:"",', ''))
 
 
-modes = {'service': services, 'ui': interface, 'receipt-service': receipt_service, 'receipt-ui': receipt_ui}
+def target_service(source):
+    if 'const targetRounding = Number(meta?.target_rounding' in source:
+        return source
+    desktop = Path('electron/services.js').read_text(encoding='utf-8')
+    start, end = '  function saveInvoice(', '  function addInvoicePayment('
+    return once(source, block(source, start, end), block(desktop, start, end))
+
+
+modes = {'service': services, 'ui': interface, 'receipt-service': receipt_service, 'receipt-ui': receipt_ui,
+         'target-service': target_service}
 mode = sys.argv[1]
 task = modes.get(mode, market)
 for file in map(Path, sys.argv[2:] if mode in modes else sys.argv[1:]):
