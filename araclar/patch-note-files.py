@@ -16,7 +16,8 @@ def patch_service(source):
     if "name: 'note-attachments'" in source:
         return source
     desktop_schema = Path('electron/schema.js').read_text(encoding='utf8')
-    migration = desktop_schema[desktop_schema.rindex('migrations.push({'):]
+    start = desktop_schema.index("name: 'note-attachments'")
+    migration = desktop_schema[desktop_schema.rindex('migrations.push({', 0, start):desktop_schema.index('\n});', start) + 4]
     anchor = "  sql: 'ALTER TABLE internet_services ADD COLUMN additional_contacts TEXT;',\n});"
     source = replace_once(source, anchor, anchor + '\n\n' + migration)
 

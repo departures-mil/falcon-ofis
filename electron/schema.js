@@ -1031,3 +1031,12 @@ migrations.push({
   name: 'invoice-payment-exchange-rates',
   sql: 'ALTER TABLE invoice_payments ADD COLUMN fx TEXT;',
 });
+
+migrations.push({
+  version: 35,
+  name: 'invoice-shamcash-receipt',
+  sql: `
+    ALTER TABLE invoice_payments ADD COLUMN sc_ref TEXT;
+    CREATE INDEX idx_invoice_payment_sc_ref ON invoice_payments(sc_ref);
+  `,
+});

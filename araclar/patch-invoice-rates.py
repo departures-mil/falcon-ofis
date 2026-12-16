@@ -28,7 +28,8 @@ def services(source):
     ):
         source = once(source, block(source, a, b), block(desktop, start or a, b))
     schema = Path('electron/schema.js').read_text(encoding='utf-8')
-    migration = schema[schema.rindex('migrations.push({'):].strip()
+    anchor = schema.index("name: 'invoice-payment-exchange-rates'")
+    migration = schema[schema.rindex('migrations.push({', 0, anchor):schema.index('\n});', anchor) + 4].strip()
     note = source.index("name: 'note-attachments'")
     end = source.index('\n});', note) + len('\n});')
     return source[:end] + '\n\n' + migration + source[end:]
@@ -88,7 +89,39 @@ def market(source):
     return source
 
 
-modes = {'service': services, 'ui': interface}
+
+def receipt_service(source):
+    if 'invoice-shamcash-receipt' in source:
+        return source
+    desktop = Path('electron/services.js').read_text(encoding='utf-8')
+    for start, end in (
+        ('  function invoicePay(', '  function saveInvoice('),
+        ('  function addInvoicePayment(', '  // falcon-188-eslestir:'),
+        ('  function linkInvoicePayment(', '  function deleteInvoicePayment('),
+    ):
+        source = once(source, block(source, start, end), block(desktop, start, end))
+    schema = Path('electron/schema.js').read_text(encoding='utf-8')
+    migration = schema[schema.rindex('migrations.push({'):].strip()
+    index = source.index("name: 'invoice-payment-exchange-rates'")
+    end = source.index('\n});', index) + len('\n});')
+    return source[:end] + '\n\n' + migration + source[end:]
+
+
+def receipt_ui(source):
+    if 'FalconFatura?.pickAssistantReceipt' in source:
+        return source
+    anchor = 'FalconMicBtn,{onText:t=>ask(t),disabled:busy}),'
+    labels = '{tr:"Sham Cash dekontu seç",en:"Choose a Sham Cash receipt",ar:"اختر إيصال شام كاش"}'
+    button = ('(0,R.jsx)("button",{type:"button",className:"btn small",title:(' + labels + ')[lang],'
+              '"aria-label":(' + labels + ')[lang],text:"",onClick:()=>window.FalconFatura?.pickAssistantReceipt?.(),children:"📎"}),')
+    # JSX runtime name differs between desktop and phone.
+    runtime = re.search(r'\(0,(\w+)\.jsx\)\(FalconMicBtn,\{onText:t=>ask\(t\),disabled:busy\}\)', source)
+    if not runtime:
+        raise ValueError('Assistant attachment anchor missing')
+    return once(source, anchor, anchor + button.replace('(0,R.jsx)', '(0,' + runtime[1] + '.jsx)').replace('text:"",', ''))
+
+
+modes = {'service': services, 'ui': interface, 'receipt-service': receipt_service, 'receipt-ui': receipt_ui}
 mode = sys.argv[1]
 task = modes.get(mode, market)
 for file in map(Path, sys.argv[2:] if mode in modes else sys.argv[1:]):

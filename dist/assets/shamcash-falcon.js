@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.36';
+  var VERSION = '1.90.37';
 
   // ---------- dil ----------
   var TX = {
@@ -2182,6 +2182,6 @@
   }
 
   try { css(); } catch (e) {}
-  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, editParties: editParties, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
+  window.FalconShamDekont = { open: open, read: read, pick: pick, formPatch: formPatch, choose: choose, rows: rows, conflictText: conflictText, redirect: redirect, markForm: markForm, message: message, detect: detect, fromDrop: fromDrop, mark: mark, late: late, warm: warm, skipWait: skipWait, canSkip: canSkip, statusText: statusText, kindDir: kindDir, directionOf: directionOf, payeeOf: payeeOf, toIso: toIso, amountNum: amountNum, accounts: accounts, t: t, openOriginal: openOriginal, editParties: editParties, checkInbox: checkInbox, autoImport: autoImport, fill: fill, offQuality: offQuality, offTrusted: offTrusted, rereadOld: rereadOld, getMe: getMe, addMe: addMe, parseOcr: parseOcr, dateFix: dateFix, parseText: parseText, createReviewQueue: createReviewQueue, version: VERSION,
     _test: { resolveAmountReads: resolveAmountReads, selectRegionName: selectRegionName, normDoc: normDoc, directionOf: directionOf, amountNum: amountNum, snapName: snapName, toIso: toIso, curOf: curOf } };
 })();

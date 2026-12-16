@@ -1901,6 +1901,200 @@
   }
 
   // ---------- sayfa ----------
+  function saveAnyFile(bytes, name) {
+    var Fl = F().files || {};
+    if (bytes.length > 50 * 1024 * 1024) { var e = new Error(t('pfTooBig', { n: name })); e.code = 'ERR_TOO_BIG'; return Promise.reject(e); }
+    // masaüstü IPC { ok, data } döner, telefon doğrudan sonucu
+    var un = function (r) { if (r && typeof r.ok === 'boolean') { if (!r.ok) { var e2 = new Error(r.error || 'ERR'); e2.code = r.error; throw e2; } return r.data; } return r; };
+    if (Fl.saveFile) return Promise.resolve(Fl.saveFile(bytes, name || '')).then(un);
+    if (Fl.saveReceipt) return Promise.resolve(Fl.saveReceipt(bytes, name || '')).then(un);
+    return Promise.reject(new Error('files'));
+  }
+  function receiptKey(v) {
+    return String(v || '').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
+      .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '');
+  }
+  function receiptRank(rows, party, memo, payment, currency, rates) {
+    var sender = receiptKey(party), note = receiptKey(memo);
+    return rows.map(function (row) {
+      var name = receiptKey(row.customer_name), number = receiptKey(row.number);
+      var value = fxConvert(payment, currency, row.currency_code, rates);
+      var balance = rnd(num(row.total) - num(row.paid), row.currency_code);
+      var posted = value == null ? null : rnd(value, row.currency_code);
+      var score = (number && note.includes(number) ? 100 : 0) + (sender && name === sender ? 40 :
+        sender.length >= 5 && name.length >= 5 && (sender.includes(name) || name.includes(sender)) ? 20 : 0);
+      return { row: row, score: score, balance: balance, posted: posted, fits: posted > 0 && posted <= balance };
+    }).sort(function (a, b) { return Number(b.fits) - Number(a.fits) || b.score - a.score; });
+  }
+  function pickAssistantReceipt() {
+    var input = el('input', { type: 'file', accept: 'application/pdf,.pdf,image/*' });
+    input.addEventListener('change', function () { if (input.files?.[0]) assistantReceipt(input.files[0]); }, { once: true });
+    input.click();
+  }
+  async function assistantReceipt(file) {
+    style();
+    var copy = {
+      tr: ['Sham Cash · Fatura tahsilatı','Dekont okunuyor…','Faturayı seçin','Önerilen','Ödemeden sonra kalan','Ödemeyi aldığımı ve bilgilerin doğru olduğunu onaylıyorum.','Yalnız faturaya kaydet','Mevcut kasa hareketini bağla','Bu dekont işlendi.','İşlem numarası mevcut bir kasa hareketine ait. Tarih, tutar ve dövizi kontrol edin.','Açık fatura bulunamadı.','Faturaya kaydedildi','Fatura no veya müşteri','Dekont bilgilerini kontrol edin.','Dekont türü'],
+      en: ['Sham Cash · Invoice payment','Reading receipt…','Choose invoice','Suggested','Remaining after payment','I confirm receipt of this payment and the details above.','Record on invoice only','Link existing cash entry','This receipt is already recorded.','This reference matches a cash entry. Check its date, amount and currency.','No open invoice found.','Recorded on invoice','Invoice number or customer','Review the receipt details.','Receipt type'],
+      ar: ['شام كاش · تحصيل فاتورة','جارٍ قراءة الإيصال…','اختر الفاتورة','مقترحة','المتبقي بعد الدفع','أؤكد استلام الدفعة وصحة البيانات.','سجل في الفاتورة فقط','اربط الحركة النقدية الموجودة','سُجّل هذا الإيصال سابقًا.','يرتبط رقم العملية بحركة موجودة. تحقق من التاريخ والمبلغ والعملة.','لا توجد فاتورة مفتوحة.','سُجّلت الدفعة','رقم الفاتورة أو العميل','راجع بيانات الإيصال.','نوع الإيصال']
+    }[lang()];
+    var [title, reading, choose, suggestion, after, approve, invoiceOnly, linkCash, already, mismatch, empty, savedText, searchLabel, reviewText, kindLabel] = copy;
+    var status = el('div', { role: 'status', text: reading }), form = el('div'), S = window.FalconShamDekont;
+    var control = { localOnly: true, offFirst: true, shared: true };
+    var dialog = modal(title, [el('div', { class: 'muted', text: file.name }), status, form], [
+      el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { control.stopped = true; dialog.close(); } })
+    ], 'wide');
+    var active = function () { return dialog.box.isConnected; };
+    try {
+      if (!S || file.size > 25 * 1024 * 1024 || !/pdf|image\//i.test(file.type) && !/\.(pdf|png|jpe?g|webp)$/i.test(file.name)) throw new Error(t('rcType'));
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      var parsed = await S.read(bytes, file.type, file.name, null, function (_, info) {
+        if (active()) status.textContent = info || reading; else control.stopped = true;
+      }, control);
+      if (!active()) return;
+      var doc = parsed?.doc || {};
+      var [rows, accounts, identities] = await Promise.all([
+        q("SELECT id,number,customer_name,currency_code,total,paid FROM invoices WHERE status IN ('pending','partial') AND total>paid ORDER BY date DESC,id DESC"),
+        q("SELECT id,name,currency_code FROM cash_accounts WHERE COALESCE(hidden,0)=0 ORDER BY id"),
+        S.getMe()
+      ]);
+      if (!active()) return;
+      if (S.directionOf(identities, doc) === 'out') {
+        status.textContent = { tr: 'Bu dekont hesabınızdan yapılan bir çıkışı gösteriyor.', en: 'This receipt shows a transfer out of your account.', ar: 'يُظهر هذا الإيصال تحويلًا صادرًا من حسابك.' }[lang()];
+        return;
+      }
+      if (!rows.length) { status.textContent = empty; return; }
+      var amount = el('input', { type: 'number', min: '0', step: 'any', value: S.amountNum(doc.amount) || '' });
+      var currency = el('select', null, [opt('', '—', true)].concat(CUR.map(function (c) { return opt(c, c, false); })));
+      currency.value = CUR.includes(doc.currency) ? doc.currency : '';
+      var date = el('input', { type: 'date', max: today(), value: S.toIso(doc.date) || '' });
+      var ref = el('input', { value: doc.ref || '', maxlength: '200', dir: 'ltr' });
+      var party = el('input', { value: doc.from_name || '' });
+      var search = el('input', { type: 'search', placeholder: searchLabel, 'aria-label': searchLabel });
+      var invoices = el('select'), cash = el('select'), consent = el('input', { type: 'checkbox' });
+      var totals = el('div', { class: 'fat-tot', role: 'status' }), quoteText = el('div', { class: 'field-hint', role: 'status' });
+      var snap, match, duplicate, tx, busy = false, loading = false, checking = true, sequence = 0, referenceSequence = 0;
+      var book = el('button', { type: 'button', class: 'btn primary', onclick: function () { save(false); } });
+      var only = el('button', { type: 'button', class: 'btn', text: invoiceOnly, onclick: function () { save(true); } });
+      var rates = rateInputs(function () {
+        sequence++; loading = false;
+        snap = { date: date.value, rates: rates.values(), kind: 'manual' };
+        render(true);
+      });
+      async function lookup() {
+        var token = ++sequence;
+        snap = null; loading = true; rates.set(null); render(true);
+        var found = await findDayRates(date.value).catch(function () { return null; });
+        if (token !== sequence || !active()) return;
+        loading = false; snap = found; rates.set(found?.rates); render(true);
+      }
+      async function lookupReference() {
+        var token = ++referenceSequence, value = ref.value.trim();
+        duplicate = tx = null; checking = !!value; render(true);
+        if (!value) return;
+        try {
+          var found = await Promise.all([
+            q("SELECT i.number FROM invoice_payments p JOIN invoices i ON i.id=p.invoice_id LEFT JOIN cash_transactions c ON c.id=p.cash_transaction_id WHERE p.sc_ref=? OR c.sc_ref=? LIMIT 1", [value, value]),
+            q("SELECT t.id,t.amount,t.date,t.direction,t.related_type,t.info_only,a.currency_code AS currency FROM cash_transactions t JOIN cash_accounts a ON a.id=t.account_id WHERE t.sc_ref=? LIMIT 1", [value])
+          ]);
+          if (token !== referenceSequence || !active()) return;
+          duplicate = found[0][0]; tx = found[1][0]; checking = false; render(true);
+        } catch (e) {
+          if (token === referenceSequence) quoteText.textContent = String(e.message || e);
+        }
+      }
+      function render(reset) {
+        if (reset) consent.checked = false;
+        var query = receiptKey(search.value), current = invoices.value, currentCash = cash.value;
+        var options = receiptRank(rows, party.value, doc.note, num(amount.value), currency.value, rates.values()).filter(function (x) {
+          return !query || receiptKey(x.row.number + ' ' + x.row.customer_name).includes(query);
+        });
+        var best = options[0];
+        var suggested = best?.fits && best.score >= 20 && (!options[1]?.fits || options[1].score < best.score);
+        if (!options.some(function (x) { return String(x.row.id) === current; })) current = suggested ? String(best.row.id) : '';
+        invoices.replaceChildren(opt('', choose, !current));
+        options.forEach(function (x, i) {
+          var row = x.row, label = row.number + ' · ' + row.customer_name + ' · ' + money(x.balance, row.currency_code);
+          invoices.appendChild(opt(row.id, (i === 0 && suggested ? suggestion + ' · ' : '') + label, String(row.id) === current));
+        });
+        match = options.find(function (x) { return String(x.row.id) === invoices.value; });
+        var choices = accounts.filter(function (a) { return a.currency_code === currency.value; });
+        if (!choices.some(function (a) { return String(a.id) === currentCash; })) currentCash = String(choices.find(function (a) {
+          return /sham|شام/i.test(a.name);
+        })?.id || '');
+        cash.replaceChildren(opt('', '—', !currentCash));
+        choices.forEach(function (a) { cash.appendChild(opt(a.id, a.name, String(a.id) === currentCash)); });
+        totals.replaceChildren();
+        if (match) {
+          var c = match.row.currency_code;
+          [[t('remaining'), match.balance], [t('payApplied'), match.posted], [after, match.posted == null ? null : rnd(match.balance - match.posted, c)]].forEach(function (line) {
+            totals.appendChild(el('div', null, [el('span', { text: line[0] }), el('b', { dir: 'ltr', text: line[1] == null ? '—' : money(line[1], c) })]));
+          });
+          var pair = fxConvert(1, currency.value, c, rates.values());
+          if (pair && c !== currency.value) totals.appendChild(el('small', { dir: 'ltr', text: '1 ' + currency.value + ' = ' + pair.toLocaleString(lang(), { maximumSignificantDigits: 9 }) + ' ' + c }));
+        }
+        var sameTx = tx && tx.direction === 'in' && !tx.related_type && !tx.info_only && tx.date === date.value &&
+          tx.currency === currency.value && Number(tx.amount) === rnd(num(amount.value), currency.value);
+        var valid = !busy && !checking && !loading && consent.checked && match?.fits && currency.value && invoiceDay(date.value) &&
+          date.value <= today() && amount.validity.valid && ref.value.trim() && rates.valid() &&
+          (currency.value === match.row.currency_code || !!rates.values());
+        quoteText.textContent = duplicate ? already + ' ' + duplicate.number : tx && !sameTx ? mismatch :
+          loading ? t('fxBusy') : match && match.posted == null ? t('fxDateMissing') :
+          match && match.posted > match.balance ? (ERR[lang()] || ERR.tr).ERR_INVOICE_OVERPAY : snap ? fxSource(snap) : '';
+        book.textContent = sameTx ? linkCash : t('pay');
+        book.disabled = !valid || !!duplicate || (tx ? !sameTx : !cash.value);
+        only.disabled = !valid || !!duplicate || !!tx;
+      }
+      async function save(noCash) {
+        if (noCash ? only.disabled : book.disabled) return;
+        busy = true;
+        var row = match.row, linked = tx, cashId = Number(cash.value);
+        var checked = { amount: num(amount.value), date: date.value, currency: currency.value, ref: ref.value.trim() };
+        var sender = party.value.trim(), rate = rates.values();
+        var fx = rate ? Object.assign({}, snap || { kind: 'manual' }, { date: checked.date, rates: rate }) : null;
+        var note = 'Sham Cash #' + checked.ref + (sender ? ' · ' + sender : '');
+        book.disabled = only.disabled = true;
+        var frozen = Array.from(form.querySelectorAll('input,select'));
+        frozen.forEach(function (input) { input.disabled = true; });
+        try {
+          var receipt = await saveAnyFile(bytes, file.name);
+          if (!receipt?.relPath) throw new Error(t('pfFail'));
+          receipt.note = note;
+          var args = linked ? { tx_id: linked.id, expected: checked } : {
+            amount: checked.amount, payment_currency: checked.currency, date: checked.date, account_id: noCash ? null : cashId,
+            no_cash: noCash, note: note, sc: { ref: checked.ref, name: sender, account: doc.from_account,
+              doc: Object.assign({}, doc, checked, { from_name: sender, file_name: file.name }) }
+          };
+          var done = await F().call(linked ? 'linkInvoicePayment' : 'addInvoicePayment', Object.assign(args, { invoice_id: row.id, fx: fx, receipt: receipt }));
+          if (done?.ok === false) throw new Error(done.error?.code || done.error || t('pfFail'));
+          window.dispatchEvent(new CustomEvent('falcon-invoices-changed'));
+          var fresh = await q('SELECT total,paid FROM invoices WHERE id=?', [row.id]).catch(function () { return []; });
+          status.textContent = savedText + ' · ' + row.number;
+          form.replaceChildren(el('div', { text: fresh[0] ? after + ' · ' + money(num(fresh[0].total) - num(fresh[0].paid), row.currency_code) : '' }));
+        } catch (e) {
+          busy = false; frozen.forEach(function (input) { input.disabled = false; }); render(true);
+          quoteText.textContent = (ERR[lang()] || ERR.tr)[e.message] || e.message || t('pfFail');
+        }
+      }
+      [amount, currency, party, search, invoices, cash].forEach(function (input) {
+        input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () { render(true); });
+      });
+      consent.addEventListener('change', function () { render(false); });
+      ref.addEventListener('input', lookupReference);
+      date.addEventListener('change', lookup);
+      form.append(el('div', { class: 'form' }, [
+        field(kindLabel, el('span', { text: doc.kind || '—' }), { group: true }), field(t('rcSender'), party),
+        field(t('payAmount'), amount), field(t('payCurrency'), currency), field(t('payDate'), date), field(t('rcRef'), ref),
+        field(searchLabel, search), field(choose, invoices), field(t('account'), cash),
+        el('div', { class: 'span-2' }, [rates.node, quoteText])
+      ]), totals, el('label', { class: 'check' }, [consent, approve]), el('div', { class: 'actions' }, [only, book]));
+      status.textContent = reviewText + (parsed?.model ? ' · ' + parsed.model : '');
+      render(true); await Promise.all([lookup(), lookupReference()]);
+    } catch (e) {
+      if (active()) status.textContent = t('rcFail') + ' ' + (e.message || '');
+    }
+  }
+
   function mount(root, app) {
     style();
     var alive = true, flt = { q: '', st: '', cur: '', from: '', to: '' };
@@ -4271,15 +4465,7 @@
     }
 
     // ----- v1.71: faturaya özel dosyalar (yalnız programda görünür; fatura çıktısına / PDF'e / müşteriye giden hiçbir şeye girmez) -----
-    function saveAnyFile(bytes, name) {
-      var Fl = F().files || {};
-      if (bytes.length > 50 * 1024 * 1024) { var e = new Error(t('pfTooBig', { n: name })); e.code = 'ERR_TOO_BIG'; return Promise.reject(e); }
-      // masaüstü IPC { ok, data } döner, telefon doğrudan sonucu
-      var un = function (r) { if (r && typeof r.ok === 'boolean') { if (!r.ok) { var e2 = new Error(r.error || 'ERR'); e2.code = r.error; throw e2; } return r.data; } return r; };
-      if (Fl.saveFile) return Promise.resolve(Fl.saveFile(bytes, name || '')).then(un);
-      if (Fl.saveReceipt) return Promise.resolve(Fl.saveReceipt(bytes, name || '')).then(un);
-      return Promise.reject(new Error('files'));
-    }
+
     var pfIcon = function (n) { return /\.pdf$/i.test(n) ? '📕' : /\.(jpe?g|png|webp|gif|heic|bmp)$/i.test(n) ? '🖼' : /\.(xlsx?|csv|ods)$/i.test(n) ? '📊' : /\.(docx?|odt|rtf|txt)$/i.test(n) ? '📄' : /\.(zip|rar|7z)$/i.test(n) ? '🗜' : '📎'; };
     // invId: kayıtlı fatura (dosya hemen eklenir) · pending: henüz eklenmemiş dosyalar (fatura kaydedilince eklenir)
     function pfBox(invId, pending, onChange) {
@@ -5176,5 +5362,5 @@
   }
 
   if (document.head) style(); else document.addEventListener('DOMContentLoaded', style);
-  window.FalconFatura = { mount: mount, mountRates: mountRates, answerExchangeQuestion: answerExchangeQuestion, parseExchangeQuestion: parseExchangeQuestion, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
+  window.FalconFatura = { mount: mount, pickAssistantReceipt: pickAssistantReceipt, assistantReceipt: assistantReceipt, receiptRank: receiptRank, mountRates: mountRates, answerExchangeQuestion: answerExchangeQuestion, parseExchangeQuestion: parseExchangeQuestion, html: invoiceHtml, savePdf: savePdf, translateNames: translateNames, mergeInvoiceDraft: mergeInvoiceDraft, applyMergedRates: applyMergedRates, invoiceFxDraft: invoiceFxDraft, namesPref: pvNamesPref, logo: falconLogo, version: '1.64.0' };
 })();

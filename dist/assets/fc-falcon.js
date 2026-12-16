@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.37': {
+      "tr": "Asistan panelinden Sham Cash dekontu seçin. Falcon Ofis açık faturaları önerir, kuru ve ödeme sonrası bakiyeyi gösterir. Onayla kasaya işleyin, mevcut hareketi bağlayın veya yalnız faturaya kaydedin.",
+      "en": "Choose a Sham Cash receipt in the Assistant. Review invoice suggestions, exchange rates and the remaining balance. Confirm posting to cash, linking an existing cash entry or recording on the invoice only.",
+      "ar": "اختر إيصال شام كاش من المساعد. راجع الفواتير المقترحة وسعر الصرف والرصيد المتبقي ثم أكد إضافة الدفعة للصندوق أو ربط الحركة الموجودة أو حفظها في الفاتورة فقط."
+    },
     '1.90.36': {
       "tr": "Masaüstünde Kasa ve Para Trafiği ekranında kişi seçerek tüm giriş ve çıkışlarını görebilirsiniz. Ayarlar → Kasa hareket filtreleri bölümünde menüyü düzenleyebilir ve yön ile kategoriye göre özel filtre ekleyebilirsiniz. Kalibrasyonlar varsayılan olarak gizlidir.",
       "en": "On desktop, select a person to see all their incoming and outgoing cash movements. In Settings → Cash movement filters, customize the menu and add filters by direction and category. Calibrations are hidden by default.",

@@ -730,7 +730,7 @@ test('Fatura tahsilatı dekontu (1.66): Sham Cash / banka dekontu çevrimdışı
   assert.ok(read('dist/assets/dekont-falcon.js').includes("ocr/tesseract-core-simd-lstm.wasm.js"), 'Kasa okuyucusuyla aynı çekirdek dosyası');
   // sunucu: sc (Sham Cash dekontu) → sc_ref / sc_doc, aynı işlem no ikinci kez yazılmaz; telefon yaması hazırlamada
   const srv = read('electron/services.js');
-  assert.ok(srv.includes("function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx })") && srv.includes("throw new AppError('ERR_SC_DUPLICATE')"));
+  assert.ok(srv.includes("function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx, receipt })") && srv.includes("throw new AppError('ERR_SC_DUPLICATE')"));
   assert.ok(read('araclar/telefon-hazirla.sh').includes('patch-srv-166.py'));
 });
 
@@ -1840,4 +1840,31 @@ test('Kasa filtre ayarları kalibrasyonu başlangıçta gizler ve özel filtre k
   const selected = cashFilterChange({person:'12'},'direction',item.value,choices);
   assert.deepStrictEqual(selected,{person:'12',preset:item.value,category:'rent',direction:'out'});
   assert.deepStrictEqual(cashFilterChange(selected,'direction','',choices),{person:'12',preset:'',category:'',direction:''});
+});
+
+test('Asistan dekontu kurla eşleştirir ve aynı dekont iki kez işlenemez', async () => {
+  const vm = require('node:vm');
+  const window = {};
+  vm.runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const invoice = api.call('saveInvoice', { customer: 'إبراهيم محمد', currency: 'SYP', date: '2026-11-15',
+    items: [{ name: 'Test', qty: 1, price: 15000 }] });
+  const rows = db.all('SELECT * FROM invoices');
+  const suggested = window.FalconFatura.receiptRank(rows, 'ابراهيم محمد', '', 40, 'USD', { SYP: 150 })[0];
+  assert.equal(suggested.row.id, invoice.id);
+  assert.equal(suggested.score, 40);
+  assert.equal(suggested.posted, 6000);
+  const cash = db.run("INSERT INTO cash_accounts (name,currency_code) VALUES ('Test USD','USD')").lastInsertRowid;
+  const input = { invoice_id: invoice.id, payment_currency: 'USD', amount: 40, date: '2026-11-15',
+    fx: { date: '2026-11-15', rates: { SYP: 150 } }, account_id: cash, sc: { ref: 'ASY-123' },
+    receipt: { relPath: 'belgeler/test-asistan.pdf', originalName: 'test-asistan.pdf' } };
+  api.call('addInvoicePayment', { ...input, no_cash: true });
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?', [invoice.id]).paid, 6000);
+  assert.equal(db.get('SELECT COUNT(*) n FROM cash_transactions').n, 0);
+  assert.equal(db.get('SELECT file_path FROM invoice_files WHERE invoice_id=?', [invoice.id]).file_path, input.receipt.relPath);
+  assert.throws(() => api.call('addInvoicePayment', input), /ERR_SC_DUPLICATE/);
+  api.call('addInvoicePayment', { ...input, receipt: null, sc: { ref: 'ASY-456' } });
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?', [invoice.id]).paid, 12000);
+  assert.equal(db.get('SELECT amount FROM cash_transactions WHERE sc_ref=?', ['ASY-456']).amount, 40);
 });

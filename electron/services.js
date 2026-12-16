@@ -2654,7 +2654,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
   function invoicePay(invoiceId, { amount, date, account_id, note, sc, no_cash, payment_currency, fx }) {
     // v1.66: Sham Cash dekontu (sc) — aynı işlem no ikinci kez yazılmaz
     const scRef = sc && typeof sc === 'object' ? optText(sc.ref) : null;
-    if (scRef && db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? LIMIT 1', [scRef])) throw new AppError('ERR_SC_DUPLICATE');
+    if (scRef && (db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? LIMIT 1', [scRef]) || db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [scRef]))) throw new AppError('ERR_SC_DUPLICATE');
     const inv = db.get('SELECT * FROM invoices WHERE id = ?', [invoiceId]);
     if (!inv) throw new AppError('ERR_NOT_FOUND');
     if (inv.status === 'cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
@@ -2666,13 +2666,13 @@ function createServices(db, { removeFile = () => {} } = {}) {
     if (amt > inv.total - paid + INV_PAY_EPS) throw new AppError('ERR_INVOICE_OVERPAY');
     // v1.72 no_cash: tahsil edildi sayılır, kasaya para eklenmez (kasa hareketi yok)
     if (no_cash) {
-      return db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, note, fx, updated_at) VALUES (?,?,?,NULL,?,?,${now})`,
-        [invoiceId, d, amt, optText(note), quote.snapshot]).lastInsertRowid;
+      return db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, note, fx, sc_ref, updated_at) VALUES (?,?,?,NULL,?,?,?,${now})`,
+        [invoiceId, d, amt, optText(note), quote.snapshot, scRef]).lastInsertRowid;
     }
     const acc = optId(account_id);
     if (acc && accountCurrency(acc) !== currency) throw new AppError('ERR_INVALID_CURRENCY');
-    const payId = db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, note, fx, updated_at) VALUES (?,?,?,?,?,?,${now})`,
-      [invoiceId, d, amt, acc, optText(note), quote.snapshot]).lastInsertRowid;
+    const payId = db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, note, fx, sc_ref, updated_at) VALUES (?,?,?,?,?,?,?,${now})`,
+      [invoiceId, d, amt, acc, optText(note), quote.snapshot, scRef]).lastInsertRowid;
     const txId = upsertLinkedTx(null, {
       currency, accountId: acc, direction: 'in', amount: quote.input, date: d, category: 'sale', personId: inv.person_id || null,
       description: `${inv.number} · ${inv.customer_name}` + (optText(note) ? ` · ${optText(note)}` : ''), relatedType: 'invoice', relatedId: payId,
@@ -2742,8 +2742,9 @@ function createServices(db, { removeFile = () => {} } = {}) {
     refreshInvoice(invId);
     return { id: invId, number: db.get('SELECT number FROM invoices WHERE id = ?', [invId]).number };
   }
-  function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx }) {
-    const id = invoicePay(invoice_id, { amount, date, account_id, note, sc: no_cash ? null : sc, no_cash: !!no_cash, payment_currency, fx });
+  function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx, receipt }) {
+    const id = invoicePay(invoice_id, { amount, date, account_id, note, sc, no_cash: !!no_cash, payment_currency, fx });
+    if (receipt) addInvoiceFiles({ invoice_id, files: [receipt] });
     refreshInvoice(invoice_id);
     return { id };
   }
@@ -2784,7 +2785,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     out.sort((a, b) => b.score - a.score);
     return { tx: tx.id, amount: amt, currency: cur, date: tx.date, name: tx.sc_name || '', ref: tx.sc_ref || '', list: out.slice(0, 6) };
   }
-  function linkInvoicePayment({ invoice_id, tx_id, fx }) {
+  function linkInvoicePayment({ invoice_id, tx_id, fx, receipt, expected }) {
     const tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [optId(tx_id)]);
     if (!tx) throw new AppError('ERR_NOT_FOUND');
     if (tx.direction !== 'in' || tx.related_type || tx.info_only) throw new AppError('ERR_LINKED_TX');
@@ -2793,20 +2794,24 @@ function createServices(db, { removeFile = () => {} } = {}) {
     if (!inv) throw new AppError('ERR_NOT_FOUND');
     if (inv.status === 'cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
     const currency = accountCurrency(tx.account_id);
+    if (expected && (tx.date !== expected.date || tx.sc_ref !== expected.ref ||
+        tx.amount !== roundCur(Number(expected.amount), currency) || currency !== expected.currency)) throw new AppError('ERR_LINKED_TX');
+    if (tx.sc_ref && db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [tx.sc_ref])) throw new AppError('ERR_SC_DUPLICATE');
     if (!fx && currency !== inv.currency_code) throw new AppError('ERR_INVALID_CURRENCY');
     const quote = invoicePaymentQuote(tx.amount, currency, inv.currency_code, tx.date, fx);
     const amt = quote.total;
     const paid = db.get('SELECT COALESCE(SUM(amount), 0) AS s FROM invoice_payments WHERE invoice_id = ?', [inv.id]).s;
     if (amt > inv.total - paid + INV_PAY_EPS) throw new AppError('ERR_INVOICE_OVERPAY');
     const note = '🔗 ' + (tx.sc_ref ? 'Sham Cash #' + tx.sc_ref : '#' + tx.id);
-    const payId = db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, cash_transaction_id, note, fx, updated_at) VALUES (?,?,?,?,?,?,?,${now})`,
-      [inv.id, tx.date, amt, tx.account_id, tx.id, note, quote.snapshot]).lastInsertRowid;
+    const payId = db.run(`INSERT INTO invoice_payments (invoice_id, date, amount, account_id, cash_transaction_id, note, fx, sc_ref, updated_at) VALUES (?,?,?,?,?,?,?,?,${now})`,
+      [inv.id, tx.date, amt, tx.account_id, tx.id, note, quote.snapshot, tx.sc_ref || null]).lastInsertRowid;
     // kategori «Diğer» ise «Satış» olur; kişi yoksa faturanın kişisi; açıklamaya fatura no eklenir (dekont bilgileri olduğu gibi kalır)
     const desc = optText(tx.description);
     const tag = `🧾 ${inv.number}`;
     db.run(`UPDATE cash_transactions SET category = CASE WHEN category IS NULL OR category = 'other' THEN 'sale' ELSE category END,
       person_id = COALESCE(person_id, ?), description = ?, updated_at = ${now} WHERE id = ?`,
       [inv.person_id || null, desc && desc.includes(tag) ? desc : [desc, tag].filter(Boolean).join(' · '), tx.id]);
+    if (receipt) addInvoiceFiles({ invoice_id, files: [receipt] });
     refreshInvoice(inv.id);
     return { id: payId, status: db.get('SELECT status FROM invoices WHERE id = ?', [inv.id]).status };
   }

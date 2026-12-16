@@ -71,5 +71,7 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-material-colors.py "$f"
 for f in "$W"/assets/index-*.js; do python3 araclar/patch-srv-shamcash-review.py "$f"; done
 python3 araclar/patch-invoice-rates.py service "$W"/assets/index-*.js
 python3 araclar/patch-invoice-rates.py ui "$W"/assets/main-*.js
+python3 araclar/patch-invoice-rates.py receipt-service "$W"/assets/index-*.js
+python3 araclar/patch-invoice-rates.py receipt-ui "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"
