@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.36': {
+      "tr": "Masaüstünde Kasa ve Para Trafiği ekranında kişi seçerek tüm giriş ve çıkışlarını görebilirsiniz. Ayarlar → Kasa hareket filtreleri bölümünde menüyü düzenleyebilir ve yön ile kategoriye göre özel filtre ekleyebilirsiniz. Kalibrasyonlar varsayılan olarak gizlidir.",
+      "en": "On desktop, select a person to see all their incoming and outgoing cash movements. In Settings → Cash movement filters, customize the menu and add filters by direction and category. Calibrations are hidden by default.",
+      "ar": "على سطح المكتب، اختر شخصًا لعرض جميع حركاته الواردة والصادرة. من الإعدادات ← فلاتر حركات الصندوق، يمكنك تخصيص القائمة وإضافة فلاتر حسب الاتجاه والفئة. المعايرات مخفية افتراضيًا."
+    },
     '1.90.35': {
       "tr": "SYP faturaların altında USD karşılığı görünür. Parçalı ve farklı para birimindeki tahsilatlar kendi kuru ve tarihiyle saklanır. Sistem › Kur ekranında Suriye piyasası kurları, kur ajandası ve USD, TRY, SYP hesaplayıcısı bulunur. Asistan tarihli kur hesabını doğrudan yapar ve bulut yanıtı gecikirse yerel cevaba döner.",
       "en": "SYP invoices show their USD equivalents. Partial and foreign-currency payments retain their exchange rates and dates. System › Rates includes Syrian market rates, a journal and a USD, TRY, SYP calculator. The assistant answers dated conversions directly and falls back to a local response if cloud AI stalls.",
