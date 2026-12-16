@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.41': {
+      "tr": "Fatura listesindeki Kopyala düğmesiyle aynı faturadan ayrı bir kayıt oluşturun. Müşteri, kalemler ve fiyatlar taslağa alınır. Kaydederken yeni fatura numarası verilir.",
+      "en": "Use Copy invoice on the invoice list to open an editable duplicate with the original customer, items and prices. Saving assigns a new invoice number.",
+      "ar": "استخدم زر نسخ الفاتورة في قائمة الفواتير لفتح نسخة قابلة للتعديل تحتفظ بالعميل والبنود والأسعار. يُنشأ رقم فاتورة جديد عند الحفظ."
+    },
     '1.90.40': {
       "tr": "Kişiler listesinde sağ tıklayarak birleştirme ekranını açın. Ana kişi hazır seçilir ve birleştirilebilecek adlar listelenir. Dokunmatik ekranda satırdaki ⇄ düğmesini kullanın.",
       "en": "Right-click a row in People to see the merge candidates with that person preselected. On touch devices, use the ⇄ button in the row.",

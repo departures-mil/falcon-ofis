@@ -344,6 +344,9 @@
   Object.assign(TX.tr, {"mergeInvoices":"Faturaları birleştir","mergeSelect":"{n} numaralı faturayı seç","mergeDocument":"Dışarıdan fatura ekle","mergeRate":"Dönüşüm kurunu girin","mergeReview":"Birleştirilmiş faturanın tutarlarını, indirimi ve KDV’yi kaydetmeden önce kontrol edin.","productTarget":"Ürün çeviri dili","productTranslate":"Satırı çevir","productTranslateAll":"Tüm ürünleri çevir","productRestore":"Özgün adı getir","productTranslated":"{n} ürün adı çevrildi.","productCheck":"{n} ürün adı değişti. Diğer adları ve çevirileri kontrol edin."});
   Object.assign(TX.en, {"mergeInvoices":"Merge invoices","mergeSelect":"Select invoice {n}","mergeDocument":"Add external invoice","mergeRate":"Enter exchange rates","mergeReview":"Review the merged amounts, discount and VAT before saving.","productTarget":"Product translation language","productTranslate":"Translate row","productTranslateAll":"Translate all products","productRestore":"Restore original name","productTranslated":"Translated {n} product names.","productCheck":"Changed {n} product names. Review the other names and translations."});
   Object.assign(TX.ar, {"mergeInvoices":"دمج الفواتير","mergeSelect":"تحديد الفاتورة {n}","mergeDocument":"إضافة فاتورة خارجية","mergeRate":"أدخل أسعار الصرف","mergeReview":"راجع المبالغ والخصم والضريبة قبل حفظ الفاتورة المدمجة.","productTarget":"لغة ترجمة المنتجات","productTranslate":"ترجمة السطر","productTranslateAll":"ترجمة كل المنتجات","productRestore":"استعادة الاسم الأصلي","productTranslated":"تُرجم {n} من أسماء المنتجات.","productCheck":"تغيّر {n} من أسماء المنتجات. راجع الأسماء الأخرى والترجمات."});
+  Object.assign(TX.tr, { copyInvoice: 'Faturayı kopyala', copiedDraft: 'Fatura kopyası', copyHint: 'Kaydettiğinizde ayrı bir fatura oluşturulur. İlk faturanın tahsilatları ve ekleri kopyaya aktarılmaz.' });
+  Object.assign(TX.en, { copyInvoice: 'Copy invoice', copiedDraft: 'Invoice copy', copyHint: 'Saving creates a separate invoice. Payments and attachments from the original stay on the original invoice.' });
+  Object.assign(TX.ar, { copyInvoice: 'نسخ الفاتورة', copiedDraft: 'نسخة من الفاتورة', copyHint: 'ينشئ الحفظ فاتورة منفصلة. تبقى الدفعات والمرفقات مرتبطة بالفاتورة الأصلية.' });
 
   // v1.63: çıktı akışı (dil → önizle / düzelt → PDF) ve ürün adı çevirisi
   var TX5 = {
@@ -2326,6 +2329,8 @@
           r.status !== 'cancelled' ? el('button', { type: 'button', class: 'btn ' + (rem > 0 ? 'success' : ''), text: rem > 0 ? '₊ ' + t('pay') : t('payments'), onclick: function () { openPay(r); } }) : null,
           el('button', { type: 'button', class: 'btn', title: t('pfBtn'), onclick: function () { openFiles(r); } }, [el('span', { text: '🔒' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
           el('button', { type: 'button', class: 'btn', text: '✎', title: t('edit'), onclick: function () { openEditor(r); } }),
+          el('button', { type: 'button', class: 'btn', text: '⧉', title: t('copyInvoice'), 'aria-label': t('copyInvoice'),
+            onclick: function () { openEditor(r, null, true); } }),
           el('button', { type: 'button', class: 'btn', title: r.status === 'cancelled' ? t('uncancel') : t('cancel'), text: r.status === 'cancelled' ? '↺' : '⊘', onclick: function () { toggleCancel(r); } }),
           el('button', { type: 'button', class: 'btn danger-soft', title: t('del'), text: '🗑', onclick: function () { del(r); } })
         ];
@@ -3215,7 +3220,9 @@
 
     // ----- fatura düzeneyici -----
     // pre: PDF'den / müşteri kartından gelen taslak (st alanlarının üzerine yazılır)
-    function openEditor(inv, pre) {
+    function openEditor(inv, pre, copy) {
+      var source = inv;
+      if (copy) inv = null;
       Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(),
         q('SELECT id, name, code, unit, sale_price, cost_currency, vat_rate, depot FROM products ORDER BY name COLLATE NOCASE').catch(function () { return []; }),
         q('SELECT * FROM customers ORDER BY name COLLATE NOCASE').catch(function () { return []; }),
@@ -3227,27 +3234,33 @@
         var LAST = jparse(r[4], {}) || {};
         var dft = cfg.defaults || {};
         var isNew = !inv;
-        var M0 = inv ? jparse(inv.meta, {}) || {} : {};
+        var M0 = source ? jparse(source.meta, {}) || {} : {};
         var perLine = perLineVat(cfg);
         var dVat = dft.tax_rate != null && dft.tax_rate !== '' ? num(dft.tax_rate) : 0;
-        if (!inv && LAST.vat != null && LAST.vat !== '') dVat = num(LAST.vat);
+        if (!source && LAST.vat != null && LAST.vat !== '') dVat = num(LAST.vat);
         var newItem = function () { var o = { name: '', qty: 1, unit: '', price: '' }; if (perLine) o.vat = dVat; return o; };
         var st = {
-          number: inv ? inv.number : '', date: inv ? inv.date : today(), due_date: inv ? inv.due_date || '' : '',
-          customer: inv ? inv.customer_name : '', person_id: inv ? inv.person_id || null : null, customer_id: inv ? inv.customer_id || null : null, phone: inv ? inv.customer_phone || '' : '', email: inv ? inv.customer_email || '' : '',
-          address: inv ? inv.customer_address || '' : '', tax_no: inv ? inv.customer_tax || '' : '',
-          currency: inv ? inv.currency_code : (CUR.indexOf(dft.currency) >= 0 ? dft.currency : 'USD'),
-          template: inv ? inv.template || 'falcon' : withVat(withStatus(dft.template || 'falcon', dft.status_stamp !== false), dft.vat_on !== false), lang: inv ? inv.lang || lang() : (dft.lang || lang()),
-          items: inv ? jparse(inv.items, []) : [newItem()],
-          discount: inv ? inv.discount ?? '' : '', discountPct: 0, tax_rate: inv ? inv.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
-          note: inv ? inv.note || '' : '', footer: invoiceFooterParts(M0.invoice_footer), cash: false, account_id: '', pay_amount: '',
+          number: inv ? inv.number : '', date: source ? source.date : today(), due_date: source ? source.due_date || '' : '',
+          customer: source ? source.customer_name : '', person_id: source?.person_id || null, customer_id: source?.customer_id || null, phone: source?.customer_phone || '', email: source?.customer_email || '',
+          address: source?.customer_address || '', tax_no: source?.customer_tax || '',
+          currency: source ? source.currency_code : (CUR.indexOf(dft.currency) >= 0 ? dft.currency : 'USD'),
+          template: source ? source.template || 'falcon' : withVat(withStatus(dft.template || 'falcon', dft.status_stamp !== false), dft.vat_on !== false), lang: source ? source.lang || lang() : (dft.lang || lang()),
+          items: source ? jparse(source.items, []) : [newItem()],
+          discount: source ? source.discount ?? '' : '', discountPct: 0, tax_rate: source ? source.tax_rate || '' : (dft.tax_rate != null && dft.tax_rate !== '' ? dft.tax_rate : 0),
+          note: source?.note || '', footer: invoiceFooterParts(M0.invoice_footer), cash: false, account_id: '', pay_amount: '',
           discFx: jparse(M0.fx_discount, null), meta: {}, cx: {}
         };
         // başlık bilgileri ve müşterinin ek alanları (meta: 'c.<alan>')
         Object.keys(M0).forEach(function (k) { if (k === 'fx_discount' || k === 'discount_percent' || k === 'invoice_footer') return; if (k.slice(0, 2) === 'c.') st.cx[k.slice(2)] = M0[k]; else st.meta[k] = M0[k]; });
         var savedDiscountPct = num(M0.discount_percent);
         if (savedDiscountPct > 0 && savedDiscountPct <= 100) st.discountPct = savedDiscountPct;
-        if (isNew) {
+        if (copy) {
+          st._copyFrom = source.number;
+          if (M0.ettn || layHas(cfg, 'meta', 'ettn')) st.meta.ettn = uuid();
+          if (M0.issue_time || layHas(cfg, 'meta', 'issue_time')) st.meta.issue_time = nowTime();
+          var copiedRate = jparse(M0.fx_day, null);
+          if (copiedRate?.receipt) { delete copiedRate.receipt; st.meta.fx_day = JSON.stringify(copiedRate); }
+        } else if (isNew) {
           if (layHas(cfg, 'meta', 'ettn')) st.meta.ettn = uuid();
           if (layHas(cfg, 'meta', 'issue_time') && (LAST.meta || {}).issue_time !== '') st.meta.issue_time = nowTime();
           // v1.77: senaryo / fatura tipi / özelleştirme no / kampanya / kargo: en son nasıl bırakıldıysa öyle (boş bırakıldıysa boş);
@@ -3271,7 +3284,8 @@
         if (st.discountPct) { st.discount = ''; st.discFx = null; }
         if (!Array.isArray(st.items) || !st.items.length) st.items = [newItem()];
         // satır KDV'si: eski (fatura geneli oranlı) faturada KDV sütunu açıksa kalemlere eski oran yazılır
-        if (perLine) st.items.forEach(function (it) { if (it.vat == null || it.vat === '') it.vat = st._fromPdf ? num(st.tax_rate) : inv && !inv.meta && num(inv.tax_rate) ? num(inv.tax_rate) : dVat; });
+        if (st._copyFrom && !st._fromPdf && !st._merged) perLine = st.items.some(function (it) { return it.vat != null && it.vat !== ''; });
+        else if (perLine) st.items.forEach(function (it) { if (it.vat == null || it.vat === '') it.vat = st._fromPdf ? num(st.tax_rate) : inv && !inv.meta && num(inv.tax_rate) ? num(inv.tax_rate) : dVat; });
         else if (st.items.some(function (it) { return it.vat != null && it.vat !== ''; })) perLine = true;
         if ((st._fromPdf || st._merged) && (num(st.tax_rate) > 0 || st.items.some(function (it) { return num(it.vat) > 0; }))) st.template = withVat(st.template, true);
         var perLine0 = perLine, vatOn = hasVat(st.template);
@@ -4337,6 +4351,7 @@
         var form = el('div', { class: 'form' }, [
           el('div', { class: 'span-2 fat-sec' }, [el('h3', { class: 'section-title', text: t('secCustomer') }), custLbl, el('span', { class: 'sp' }), pdfBtn, mergeDocButton]),
           st._merged ? el('div', { class: 'field-hint span-2', text: t('mergeReview') }) : null,
+          st._copyFrom ? el('div', { class: 'field-hint span-2', text: t('copyHint') }) : null,
           field(t('cName'), custWrap, { span: 2, group: true })
         ].concat(custFields).concat([
           el('h3', { class: 'section-title span-2', text: t('secInfo') })
@@ -4386,7 +4401,9 @@
           if (!Object.keys(o.extra).length) delete o.extra;
           return o;
         };
+        var saving = false;
         var submit = function (withPdf, btn) {
+          if (saving) return;
           if (translatingItems) { toast(t('pvNamesBusy')); return; }
           if (pendingMergeRates()) { toast(t('mergeFinishRates'), 'error'); return; }
           if (FX.busy || !validItemNumbers() || !validDiscount()) return;
@@ -4395,7 +4412,7 @@
           if (!String(st.customer).trim()) { toast(t('errCustomer'), 'error'); custIn.focus(); return; }
           var items = itemsOut();
           if (!items.length) { toast(t('errItems'), 'error'); return; }
-          btn.disabled = true;
+          saving = btn.disabled = true;
           var payload = {
             id: inv ? inv.id : undefined, number: st.number, date: st.date, due_date: st.due_date, customer: { name: String(st.customer).trim(), id: st.person_id || undefined }, customer_id: st.customer_id || null,
             customer_phone: st.phone, customer_email: st.email, customer_address: st.address, customer_tax: st.tax_no, customer_extra: custExtra(), currency: st.currency, items: items,
@@ -4416,7 +4433,7 @@
             if (isNew && st._merged) { mergeSelected.clear(); updateMergeButton(); }
             m.close(); load();
             if (withPdf && res && res.id) q('SELECT * FROM invoices WHERE id = ?', [res.id]).then(function (x) { if (x[0]) openPreview(x[0]); });
-          }, function () { btn.disabled = false; });
+          }, function () { saving = btn.disabled = false; });
         };
         // kaydetmeden önizleme: düzenleyicideki bilgilerden taslak fatura
         var nextNo = function () {
@@ -4458,7 +4475,8 @@
         var b2 = el('button', { type: 'button', class: 'btn primary', text: '⬇ ' + t('saveAndPdf'), onclick: function (e) { submit(true, e.target); } });
         if (!Array.isArray(st._files)) st._files = [];
         var pfSec = el('div', { class: 'fat-pf-sec' }, [el('h3', { class: 'section-title', text: t('pfTitle') }), pfBox(inv ? inv.id : null, st._files, function () { if (inv) load(); })]);
-        var m = modal(isNew ? t('newInv') : t('editInv') + ' · ' + inv.number, [form, pfSec], [liveTotalBox, el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), b0, b1, b2], 'xwide');
+        var title = st._copyFrom ? t('copiedDraft') + ' · ' + st._copyFrom : isNew ? t('newInv') : t('editInv') + ' · ' + inv.number;
+        var m = modal(title, [form, pfSec], [liveTotalBox, el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }), b0, b1, b2], 'xwide');
         // v1.77: düzenleyicide bir alanda Enter = Kaydet (çok satırlı alanlar, ürün satırları ve açık seçim listeleri hariç)
         form.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
