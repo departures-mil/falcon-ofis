@@ -34,9 +34,42 @@ def service(text, desktop):
     return text
 
 
+def quick_access(text):
+    if 'function FalconPersonMergeShortcut(' in text:
+        return text
+    row = re.search(r'return\(0,(\w+)\.jsxs\)\(`tr`,\{children:\[\(0,\w+\.jsxs\)\(`td`,\{children:\[\(0,\w+\.jsx\)\(`strong`,\{children:n.name\}\),FalconPersonAliases\(n.contacts\)', text)
+    if not row:
+        raise ValueError('Person row missing')
+    jsx = row[1]
+    text = once(text, row[0], row[0].replace('{children:[', '{onContextMenu:event=>{event.preventDefault();setMergeOpen(n.id)},children:[', 1))
+    details = re.search(r'\(0,' + jsx + r'\.jsx\)\(`button`,\{className:`icon-btn tiny`,title:e\(`common.details`\),onClick:\(\)=>c\(n\),children:', text)
+    if not details:
+        raise ValueError('Person actions missing')
+    text = once(text, details[0], f'{jsx}.jsx(FalconPersonMergeShortcut,{{onClick:()=>setMergeOpen(n.id)}}),' + details[0])
+    shortcut = f'''
+function FalconPersonMergeShortcut({{onClick}}) {{
+  const label = FalconPeopleMergeCopy().title;
+  return {jsx}.jsx('button',{{type:'button',className:'icon-btn tiny',title:label,'aria-label':label,onClick,children:'⇄'}});
+}}
+'''
+    text = once(text, 'function FalconPeopleMerge({run,onClose}) {',
+                shortcut + 'function FalconPeopleMerge({run,onClose,initialPerson}) {')
+    text = once(text, '{run:t,onClose:()=>setMergeOpen(false)}', '{run:t,onClose:()=>setMergeOpen(false),initialPerson:mergeOpen===true?null:mergeOpen}')
+    keep = re.search(r"const \[keep,setKeep\] = \w+\.useState\(''\);", text)
+    if not keep:
+        raise ValueError('Selected person state missing')
+    text = once(text, keep[0], keep[0].replace("''", "initialPerson == null ? '' : String(initialPerson)", 1))
+    text = once(text, 'function picker(label,value,change,exclude) {', 'function picker(label,value,change,exclude,expanded) {')
+    anchor = "{value,onChange:event=>{change(event.target.value);setError('');},children:["
+    text = once(text, anchor, "{value,size:expanded ? Math.min(7,Math.max(3,rows.length+1)) : undefined,"
+                "style:expanded ? {height:'auto',backgroundImage:'none',paddingInline:'8px'} : undefined,"
+                "onChange:event=>{change(event.target.value);setError('');},children:[")
+    return once(text, 'picker(copy.other,other,setOther,keep)', 'picker(copy.other,other,setOther,keep,initialPerson != null)')
+
+
 def ui(text):
     if 'function FalconPeopleMerge(' in text:
-        return text
+        return quick_access(text)
     start = re.search(r'function \w+\(\)\{let\{t:e\}=\w+\(\),\{run:t,confirm:n\}=\w+\(\),\[r,i\]=\(0,(\w+)\.useState\)\(``\),\[a,o\]=[^\n]{0,250}?SELECT \* FROM people', text)
     if not start:
         raise ValueError('People view missing')
@@ -99,7 +132,7 @@ function FalconPeopleMerge({run,onClose}) {
 """
     for old, new in [('REACT', hook), ('JSX', jsx), ('MODAL', modal), ('FIELD', field)]:
         component = component.replace(old, new)
-    return text[:start.start()] + component + view + text[editor:]
+    return quick_access(text[:start.start()] + component + view + text[editor:])
 
 
 mode, destination, *args = sys.argv[1:]

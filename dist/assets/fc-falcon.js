@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.40': {
+      "tr": "Kişiler listesinde sağ tıklayarak birleştirme ekranını açın. Ana kişi hazır seçilir ve birleştirilebilecek adlar listelenir. Dokunmatik ekranda satırdaki ⇄ düğmesini kullanın.",
+      "en": "Right-click a row in People to see the merge candidates with that person preselected. On touch devices, use the ⇄ button in the row.",
+      "ar": "انقر بزر الفأرة الأيمن على صف في قائمة الأشخاص لعرض الأسماء المتاحة للدمج مع تحديد الشخص الأساسي مسبقًا. استخدم زر ⇄ في الصف على الأجهزة اللمسية."
+    },
     '1.90.39': {
       "tr": "Kişiler sekmesinden aynı kişiye ait iki kaydı birleştirin. Ana adı seçin. Diğer ad ve bağlı kayıtlar ana kişide görünür.",
       "en": "Merge two records for the same person from People. Choose the primary name and keep the other name and linked records on the combined contact.",

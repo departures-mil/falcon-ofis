@@ -1,5 +1,5 @@
 {
-  "tr": "Kişiler sekmesinden aynı kişiye ait iki kaydı birleştirin. Ana adı seçin. Diğer ad ve bağlı kayıtlar ana kişide görünür.",
-  "en": "Merge two records for the same person from People. Choose the primary name and keep the other name and linked records on the combined contact.",
-  "ar": "ادمج سجلين للشخص نفسه من صفحة الأشخاص. اختر الاسم الأساسي واحتفظ بالاسم الآخر والسجلات المرتبطة في جهة الاتصال المدمجة."
+  "tr": "Kişiler listesinde sağ tıklayarak birleştirme ekranını açın. Ana kişi hazır seçilir ve birleştirilebilecek adlar listelenir. Dokunmatik ekranda satırdaki ⇄ düğmesini kullanın.",
+  "en": "Right-click a row in People to see the merge candidates with that person preselected. On touch devices, use the ⇄ button in the row.",
+  "ar": "انقر بزر الفأرة الأيمن على صف في قائمة الأشخاص لعرض الأسماء المتاحة للدمج مع تحديد الشخص الأساسي مسبقًا. استخدم زر ⇄ في الصف على الأجهزة اللمسية."
 }
