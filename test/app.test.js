@@ -1787,3 +1787,57 @@ test('Asistan açık tarih ve Türkçe binlik biçimiyle SYP/USD hesabını yere
   assert.deepEqual(calls, ['invoice_rate_day_2026-11-15']);
   assert.equal(await answerExchangeQuestion('Merhaba', { today: '2026-12-15' }), null);
 });
+
+test('Kasa kişi filtresi tek ve ortak hareketleri diğer filtrelerle birlikte getirir', async () => {
+  const file = fs.readdirSync(path.join(ROOT, 'dist/assets')).find(f => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + file);
+  const cash = js.slice(js.indexOf('function Fl(){let{t:e,lang:cashLang}'), js.indexOf('FalconE(FalconPayTotals,{rows:v}'));
+  assert.ok(cash.includes('value:o.person,onChange:b(`person`)'));
+  assert.ok(cash.includes('cashPersonOptions(cashPeople,cashLang)'));
+  // Arayüzdeki sorguyu gerçek parametre sırasıyla çalıştır.
+  const start = cash.indexOf('B(`SELECT t.*');
+  const end = cash.indexOf(',[o,g.join(', start);
+  assert.ok(start > 0 && end > start);
+  const query = new Function('B', 'o', 'g', 'window', 'return ' + cash.slice(start, end));
+  const db = await openDb();
+  try {
+    db.run("INSERT INTO people(id,name) VALUES (2,'Ali'),(12,'Ali')");
+    db.run(`INSERT INTO cash_transactions(id,account_id,direction,person_id,people_ids,date,amount,category) VALUES
+        (1,1,'in',2,NULL,'2026-01-01',10,'sale'),(2,2,'out',12,'[12,2]','2026-01-01',20,'sale'),
+        (3,1,'in',12,'[12]','2026-01-01',30,'other'),(4,1,'out',NULL,'bad','2026-01-01',40,'other')`);
+    const ids = (filters = {}) => {
+      const o = { account:'', direction:'', category:'', person:'2', from:'', to:'', search:'', ...filters };
+      return query((sql, args) => db.all(sql,args), o, o.category ? [o.category] : [], {}).map(t => t.id);
+    };
+    assert.deepStrictEqual(ids(), [2,1]);
+    assert.deepStrictEqual(ids({direction:'out', category:'sale'}), [2]);
+    assert.deepStrictEqual(ids({account:'1'}), [1]);
+    assert.deepStrictEqual(ids({from:'2026-01-02'}), []);
+    assert.deepStrictEqual(ids({person:'12'}), [3,2]);
+    assert.deepStrictEqual(ids({person:''}), [4,3,2,1]);
+    db.run("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<1000) INSERT INTO cash_transactions(account_id,direction,person_id,date,amount) SELECT 1,'in',2,'2026-01-01',1 FROM n");
+    assert.strictEqual(ids().length, 1002);
+  } finally {
+    db.db.close();
+  }
+});
+
+test('Kasa filtre ayarları kalibrasyonu başlangıçta gizler ve özel filtre kişiyi korur', () => {
+  const file = fs.readdirSync(path.join(ROOT, 'dist/assets')).find(f => /^index-.*\.js$/.test(f));
+  const js = read('dist/assets/' + file);
+  const menu = js.slice(js.indexOf('const cashMenuKey ='), js.indexOf('function FalconCashMenuSettings'));
+  let saved = null;
+  const {readCashMenu, cashDirections, cashMenuChoices, cashFilterChange} = new Function('localStorage',
+    menu + 'return {readCashMenu,cashDirections,cashMenuChoices,cashFilterChange}')({getItem:()=>saved});
+  const base = cashDirections(key=>key, 'tr');
+  const categories = [{key:'rent'}];
+  assert.ok(!cashMenuChoices(base,readCashMenu(),categories).some(x=>x.value==='kal'));
+  const item = {value:'custom:1',label:'Kira',direction:'out',category:'rent'};
+  saved = JSON.stringify({hidden:['in'],custom:[item]});
+  const choices = cashMenuChoices(base,readCashMenu(),categories);
+  assert.ok(choices.some(x=>x.value==='kal') && !choices.some(x=>x.value==='in'));
+  assert.ok(!cashMenuChoices(base,readCashMenu(),[]).some(x=>x.value===item.value));
+  const selected = cashFilterChange({person:'12'},'direction',item.value,choices);
+  assert.deepStrictEqual(selected,{person:'12',preset:item.value,category:'rent',direction:'out'});
+  assert.deepStrictEqual(cashFilterChange(selected,'direction','',choices),{person:'12',preset:'',category:'',direction:''});
+});
