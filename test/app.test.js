@@ -1868,3 +1868,48 @@ test('Asistan dekontu kurla eşleştirir ve aynı dekont iki kez işlenemez', as
   assert.equal(db.get('SELECT paid FROM invoices WHERE id=?', [invoice.id]).paid, 12000);
   assert.equal(db.get('SELECT amount FROM cash_transactions WHERE sc_ref=?', ['ASY-456']).amount, 40);
 });
+
+test('Kişileri birleştir: takma ad, ortak kasa hareketi, bağlı kayıtlar ve geri alma', async () => {
+  const db = await openDb();
+  const api = require('../electron/services').createServices(db);
+  const add = (name, phone, note, contacts) => api.call('savePerson', { name, phone, note, contacts }).id;
+  const keep = add('Ada Örnek', '111', 'İlk not', { telegram: true, _d: { telegram: { user: '@first' } } });
+  const duplicate = add('أدا التجريبية', '222', 'Sham Cash: ****0123', { whatsapp: true, _d: { telegram: { user: '@second' } } });
+  const third = add('Bağımsız kişi');
+  const account = db.run("INSERT INTO cash_accounts (name,currency_code) VALUES ('Test','USD')").lastInsertRowid;
+  const movement = api.call('saveCashTx', { account_id: account, direction: 'in', amount: 20, date: '2026-11-20',
+    people: [{ id: duplicate }, { id: keep }, { id: third }] }).id;
+  const task = api.call('saveTask', { title: 'Aranacak', person_id: duplicate }).id;
+  const invoice = api.call('saveInvoice', { customer: { name: 'Özgün ad', id: duplicate }, currency: 'USD', date: '2026-11-20',
+    items: [{ name: 'Kalem', qty: 1, price: 10 }] }).id;
+  db.run('INSERT INTO profit_share_defaults (person_id, percentage) VALUES (?,?)', [keep, 10]);
+  db.run('INSERT INTO profit_share_defaults (person_id, percentage) VALUES (?,?)', [duplicate, 15]);
+
+  assert.throws(() => api.call('mergePeople', { keep_id: keep, merge_id: keep }), /ERR_INVALID/);
+  api.call('mergePeople', { keep_id: keep, merge_id: duplicate });
+  const person = db.get('SELECT * FROM people WHERE id=?', [keep]);
+  assert.equal(person.name, 'Ada Örnek');
+  assert.equal(person.phone, '111');
+  assert.match(person.note, /İlk not[\s\S]+Sham Cash:[\s\S]+222[\s\S]+@second/);
+  assert.deepEqual(JSON.parse(person.contacts)._aliases, ['أدا التجريبية']);
+  assert.equal(JSON.parse(person.contacts).whatsapp, 1);
+  assert.equal(db.get('SELECT id FROM people WHERE id=?', [duplicate]), undefined);
+  const tx = db.get('SELECT * FROM cash_transactions WHERE id=?', [movement]);
+  assert.deepEqual(JSON.parse(tx.people_ids), [keep, third]);
+  assert.equal(tx.person_id, keep);
+  assert.equal(tx.amount, 20);
+  assert.equal(db.get('SELECT person_id FROM tasks WHERE id=?', [task]).person_id, keep);
+  assert.equal(db.get('SELECT person_id FROM invoices WHERE id=?', [invoice]).person_id, keep);
+  assert.deepEqual(db.all('SELECT person_id,percentage FROM profit_share_defaults'), [{ person_id: keep, percentage: 25 }]);
+  const next = api.call('saveCashTx', { account_id: account, direction: 'in', amount: 8, date: '2026-11-20',
+    person: { name: 'ادا التجريبية' } }).id;
+  assert.equal(db.get('SELECT person_id FROM cash_transactions WHERE id=?', [next]).person_id, keep);
+
+  const undo = db.get("SELECT id FROM trash_items WHERE action='mergePeople'");
+  api.call('restoreTrash', { id: undo.id });
+  assert.equal(db.get('SELECT name FROM people WHERE id=?', [duplicate]).name, 'أدا التجريبية');
+  assert.equal(db.get('SELECT person_id FROM tasks WHERE id=?', [task]).person_id, duplicate);
+  assert.equal(db.get('SELECT person_id FROM cash_transactions WHERE id=?', [movement]).person_id, duplicate);
+  assert.deepEqual(db.all('SELECT person_id,percentage FROM profit_share_defaults ORDER BY id'),
+    [{ person_id: keep, percentage: 10 }, { person_id: duplicate, percentage: 15 }]);
+});

@@ -56,7 +56,8 @@ function createServices(db, { removeFile = () => {} } = {}) {
     if (person.id) return Number(person.id);
     const name = optText(person.name);
     if (!name) return null;
-    const existing = db.get('SELECT id FROM people WHERE lower(name) = lower(?)', [name]);
+    const existing = db.get('SELECT id FROM people WHERE lower(name) = lower(?)', [name])
+      || personByAlias(db.all("SELECT id, contacts FROM people WHERE contacts LIKE '%\"_aliases\"%'"), name);
     if (existing) return existing.id;
     return db.run('INSERT INTO people (name) VALUES (?)', [name]).lastInsertRowid;
   }
@@ -184,6 +185,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
   function cleanContacts(c) {
     const out = {};
     for (const k of CONTACT_KEYS) if (c && c[k]) out[k] = 1;
+    if (Array.isArray(c?._aliases)) {
+      const aliases = [...new Set(c._aliases.map(optText).filter(Boolean))];
+      if (aliases.length) out._aliases = aliases;
+    }
     // falcon-178-reach: programa özel numara ve @kullanıcı adı (boşsa kişinin genel telefonu kullanılır)
     const d = c && c._d && typeof c._d === 'object' ? c._d : null;
     if (d) {
@@ -251,6 +256,69 @@ function createServices(db, { removeFile = () => {} } = {}) {
     return { ok: true };
   }
 
+  function personContacts(json) {
+    try { return JSON.parse(json || '{}') || {}; } catch { return {}; }
+  }
+
+  function personByAlias(people, name) {
+    const key = scNorm(name);
+    if (!key) return null;
+    const matches = people.filter((person) => {
+      const aliases = personContacts(person.contacts)._aliases;
+      return Array.isArray(aliases) && aliases.some((alias) => scNorm(alias) === key);
+    });
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  function mergePeople({ keep_id, merge_id }) {
+    const keepId = optId(keep_id), mergeId = optId(merge_id);
+    if (!Number.isSafeInteger(keepId) || !Number.isSafeInteger(mergeId) || keepId <= 0 || mergeId <= 0 || keepId === mergeId) throw new AppError('ERR_INVALID');
+    const keep = db.get('SELECT * FROM people WHERE id=?', [keepId]);
+    const other = db.get('SELECT * FROM people WHERE id=?', [mergeId]);
+    if (!keep || !other) throw new AppError('ERR_NOT_FOUND');
+
+    const first = personContacts(cleanContacts(personContacts(keep.contacts)));
+    const second = personContacts(cleanContacts(personContacts(other.contacts)));
+    const contacts = { _aliases: [...(first._aliases || []), other.name, ...(second._aliases || [])].filter((name) => name !== keep.name), _d: {} };
+    const notes = [optText(keep.note), optText(other.note)];
+    if (keep.phone && other.phone && keep.phone !== other.phone) notes.push(other.name + ' · ' + other.phone);
+    for (const key of CONTACT_KEYS) {
+      contacts[key] = first[key] || second[key];
+      const a = first._d?.[key] || {}, b = second._d?.[key] || {};
+      contacts._d[key] = {};
+      for (const field of ['no', 'user']) {
+        contacts._d[key][field] = a[field] || b[field];
+        if (a[field] && b[field] && a[field] !== b[field]) notes.push(other.name + ' · ' + key + ' · ' + b[field]);
+      }
+    }
+    db.run('UPDATE people SET phone=?, note=?, contacts=? WHERE id=?',
+      [keep.phone || other.phone, [...new Set(notes.filter(Boolean))].join('\n') || null, cleanContacts(contacts), keepId]);
+
+    for (const tx of db.all("SELECT id, person_id, people_ids FROM cash_transactions WHERE person_id=? OR people_ids LIKE '%' || ? || '%'", [mergeId, String(mergeId)])) {
+      let extra;
+      try { extra = JSON.parse(tx.people_ids || '[]'); } catch { extra = []; }
+      const ids = [tx.person_id, ...(Array.isArray(extra) ? extra : [])].map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+      if (!ids.includes(mergeId)) continue;
+      const merged = [...new Set(ids.map((id) => id === mergeId ? keepId : id))];
+      db.run('UPDATE cash_transactions SET person_id=?, people_ids=? WHERE id=?', [merged[0], merged.length > 1 ? JSON.stringify(merged) : null, tx.id]);
+    }
+    for (const [table, column] of [
+      ['debts', 'person_id'], ['gifts', 'person_id'], ['purchases', 'supplier_id'], ['sales', 'customer_id'],
+      ['sale_profit_shares', 'person_id'], ['material_movements', 'person_id'], ['fixed_assets', 'assigned_to'],
+      ['profit_share_defaults', 'person_id'], ['tasks', 'person_id'], ['invoices', 'person_id'],
+    ]) db.run(`UPDATE ${table} SET ${column}=? WHERE ${column}=?`, [keepId, mergeId]);
+
+    // Varsayılan kâr payında birleşen yüzdeleri tek satırda tut. Geçmiş ödeme satırları ayrı kalır.
+    const defaults = db.all('SELECT id, percentage FROM profit_share_defaults WHERE person_id=? ORDER BY id', [keepId]);
+    if (defaults.length > 1) {
+      const percentage = defaults.reduce((sum, row) => sum + row.percentage, 0);
+      db.run('UPDATE profit_share_defaults SET percentage=? WHERE id=?', [percentage, defaults[0].id]);
+      db.run('DELETE FROM profit_share_defaults WHERE person_id=? AND id<>?', [keepId, defaults[0].id]);
+    }
+    db.run('DELETE FROM people WHERE id=?', [mergeId]);
+    return { id: keepId };
+  }
+
   // ---------- Kasa ----------
 
   // add_to_cash = false: yalnızca bilgi amaçlı kayıt, kasa bakiyesini etkilemez
@@ -285,13 +353,14 @@ function createServices(db, { removeFile = () => {} } = {}) {
   function scPerson(name, account) {
     name = optText(name); account = optText(account);
     if (!name && !account) return null;
-    const people = db.all('SELECT id, name, note FROM people');
+    const people = db.all('SELECT id, name, note, contacts FROM people');
     const key = scNorm(name), dg = scDigits(account);
     let hit = key ? people.find((x) => scNorm(x.name) === key) : null;
     if (!hit && dg.length >= 4 && account) {
       hit = people.find((x) => x.note && String(x.note).includes(account)) || null;
       if (!hit && dg.length >= 8) hit = people.find((x) => x.note && scDigits(x.note).includes(dg)) || null;
     }
+    if (!hit) hit = personByAlias(people, name);
     const line = account ? 'Sham Cash: ' + account : '';
     if (hit) {
       if (line && !String(hit.note || '').includes(account)) db.run('UPDATE people SET note=? WHERE id=?', [[optText(hit.note), line].filter(Boolean).join('\n'), hit.id]);
@@ -3043,7 +3112,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
   const TRASH_MAX = 800 * 1024;
   const TRASH_COUNTERS = { product_stock: ['quantity'], materials: ['quantity'] };
   const TRASH_KIND = {
-    deletePerson: 'people', deleteShamPayee: 'shamcash_payees', deleteCashTx: 'cash_transactions', deleteReceipt: 'receipts',
+    deletePerson: 'people', mergePeople: 'people', deleteShamPayee: 'shamcash_payees', deleteCashTx: 'cash_transactions', deleteReceipt: 'receipts',
     deleteDebtPayment: 'debt_payments', deleteDebt: 'debts', deleteGift: 'gifts', deleteLocation: 'locations', deleteProduct: 'products',
     deleteTradeFile: 'trade_files', deletePurchase: 'purchases', deleteSale: 'sales', deleteMaterialCategory: 'material_categories',
     deleteMaterialMovement: 'material_movements', deleteMaterial: 'materials', deleteAsset: 'fixed_assets', deleteItemCode: 'item_codes',
@@ -3273,7 +3342,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
   }
 
   const writes = {
-    savePerson, deletePerson, togglePersonContact,
+    savePerson, deletePerson, mergePeople, togglePersonContact,
     saveCashTx, importShamCashReceipt, scDocFill, setShamCashNote, deleteCashTx, transfer, saveAccount, setAccountHidden, addReceipts, deleteReceipt,
     saveRates,
     saveDebt, addDebtPayment, deleteDebtPayment, deleteDebt,
@@ -3324,7 +3393,8 @@ function createServices(db, { removeFile = () => {} } = {}) {
       } finally {
         db.db.run('PRAGMA foreign_keys = ON');
       }
-    } else if (/^delete/.test(name) && ensureTrash()) {
+    } else if (name === 'mergePeople' || /^delete/.test(name) && ensureTrash()) {
+      if (!ensureTrash()) throw new AppError('ERR_INVALID');
       const batch = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
       result = db.tx(() => {
         db.db.run('UPDATE local_trash_ctx SET batch = ? WHERE id = 1', [batch]);

@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.39': {
+      "tr": "Kişiler sekmesinden aynı kişiye ait iki kaydı birleştirin. Ana adı seçin. Diğer ad ve bağlı kayıtlar ana kişide görünür.",
+      "en": "Merge two records for the same person from People. Choose the primary name and keep the other name and linked records on the combined contact.",
+      "ar": "ادمج سجلين للشخص نفسه من صفحة الأشخاص. اختر الاسم الأساسي واحتفظ بالاسم الآخر والسجلات المرتبطة في جهة الاتصال المدمجة."
+    },
     '1.90.38': {
       "tr": "Sistem › Kur ekranında USD, TL veya SYP tutarını girin ve diğer iki para biriminin karşılığını seçili tarihin kuruyla aynı anda görün.",
       "en": "Enter an amount in USD, TRY or SYP in System › Exchange rates and see both equivalents at once using the selected date’s rates.",
