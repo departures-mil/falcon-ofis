@@ -60,7 +60,8 @@
 
   // v1.89: kalıcı sıra — kabuktan alınan paylaşımlar işlenip bitene kadar burada durur (program kapanırsa açılışta devam)
   var QK = 'paylas_queue';
-  function qGet() { try { var a = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function cancelled(path) { return localStorage.getItem('paylas_cancel:' + path) === '1'; }
+  function qGet() { try { var a = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return !cancelled(x.path); }) : []; } catch (e) { return []; } }
   function qSet(a) { localStorage.setItem(QK, JSON.stringify(a)); }
   function qDrop(it) { qSet(qGet().filter(function (x) { return !(x.path === it.path && x.at === it.at); })); }
 
@@ -200,6 +201,15 @@
         readResult: scanReceipt,
         shared: true,
         note: noteOf(it.text),
+        onCancel: function () {
+          // Android recovery can return the same staged path after a restart.
+          localStorage.setItem('paylas_cancel:' + it.path, '1');
+          results.delete(it.path);
+          shown.delete(it.path);
+          try { qDrop(it); } catch (_) { /* filtered by qGet */ }
+          try { S().remove(it.path); } catch (_) { /* filtered on recovery */ }
+          if (kart) render();
+        },
         onSaved: function (r) {
           results.delete(it.path);
           qDrop(it);
@@ -232,6 +242,7 @@
       var list = qGet();
       var added = [];
       fresh.forEach(function (it) {
+        if (cancelled(it.path)) return;
         if (!list.some(function (inQueue) { return inQueue.path === it.path; })) { list.push(it); added.push(it); }
       });
       if (added.length) qSet(list);
