@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.38': {
+      "tr": "Sistem › Kur ekranında USD, TL veya SYP tutarını girin ve diğer iki para biriminin karşılığını seçili tarihin kuruyla aynı anda görün.",
+      "en": "Enter an amount in USD, TRY or SYP in System › Exchange rates and see both equivalents at once using the selected date’s rates.",
+      "ar": "أدخل مبلغًا بالدولار أو الليرة التركية أو الليرة السورية في النظام › أسعار الصرف لعرض قيمته بالعملتين الأخريين وفق أسعار التاريخ المحدد."
+    },
     '1.90.37': {
       "tr": "Asistan panelinden Sham Cash dekontu seçin. Falcon Ofis açık faturaları önerir, kuru ve ödeme sonrası bakiyeyi gösterir. Onayla kasaya işleyin, mevcut hareketi bağlayın veya yalnız faturaya kaydedin.",
       "en": "Choose a Sham Cash receipt in the Assistant. Review invoice suggestions, exchange rates and the remaining balance. Confirm posting to cash, linking an existing cash entry or recording on the invoice only.",

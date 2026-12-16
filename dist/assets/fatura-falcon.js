@@ -815,16 +815,17 @@
   function mountRates(root, app) {
     style();
     var selected = null, sequence = 0, alive = true;
+    var dayValue = today(), source = 'USD', amountValue = '';
     var host = el('div', { class: 'fat-rates-page' });
     root.appendChild(host);
     function render() {
       sequence++;
       host.replaceChildren();
-      var date = el('input', { type: 'date', max: today(), value: today(), onchange: function () { load(false); } });
-      var from = el('select', null, CUR.map(function (c) { return opt(c, curLbl(c), c === 'SYP'); }));
-      var to = el('select', null, CUR.map(function (c) { return opt(c, curLbl(c), c === 'USD'); }));
-      var amount = el('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: '1', dir: 'ltr' });
-      var output = el('strong', { dir: 'ltr' }), rateLine = el('div', { class: 'muted small', dir: 'auto' });
+      var date = el('input', { type: 'date', max: today(), value: dayValue, onchange: function () { dayValue = date.value; load(false); } });
+      var from = el('select', { onchange: function () { source = from.value; drawResult(); } }, CUR.map(function (c) { return opt(c, curLbl(c), c === source); }));
+      var amount = el('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: amountValue, placeholder: '100', dir: 'ltr',
+        oninput: function () { amountValue = amount.value; drawResult(); } });
+      var results = el('div', { class: 'fat-rate-results', role: 'status', 'aria-atomic': 'true' });
       var status = el('div', { class: 'field-hint', role: 'status' });
       var journal = el('div', { class: 'fat-pays' });
       var fields = rateInputs(function () {
@@ -834,12 +835,19 @@
         drawResult();
       });
       function drawResult() {
-        var rate = fields.valid() && fxConvert(1, from.value, to.value, fields.values());
-        var value = amount.validity.valid && amount.value !== '' && rate ? num(amount.value) * rate : null;
-        output.textContent = Number.isFinite(value) ? money(value, to.value) : '—';
-        rateLine.textContent = rate ? '1 ' + from.value + ' = ' + rate.toLocaleString(lang(), { maximumSignificantDigits: 8 }) + ' ' + to.value : t('rateUnavailable');
+        var rates = fields.valid() ? fields.values() : null;
+        var entered = amount.validity.valid && amount.value !== '' ? amount.valueAsNumber : NaN;
+        results.replaceChildren(...CUR.filter(function (c) { return c !== source; }).map(function (c) {
+          var rate = fxConvert(1, source, c, rates);
+          var value = rate == null ? NaN : entered * rate;
+          return el('div', { class: 'fat-rate-result' }, [
+            el('span', { class: 'field-label', text: curLbl(c) }),
+            el('strong', { dir: 'ltr', text: Number.isFinite(value) ? money(value, c) : '—' }),
+            el('div', { class: 'muted small', dir: 'auto', text: rate == null ? t('rateUnavailable') :
+              '1 ' + source + ' = ' + rate.toLocaleString(lang(), { maximumSignificantDigits: 8 }) + ' ' + c })
+          ]);
+        }));
       }
-      [from, to, amount].forEach(function (input) { input.addEventListener('input', drawResult); });
       async function load(refresh) {
         var day = invoiceDay(date.value), my = ++sequence;
         selected = null; fields.set(null); drawResult();
@@ -871,7 +879,7 @@
           if (!quote || !invoiceDay(quote.date) || !invoiceRateMap(quote.rates)) return;
           journal.appendChild(el('div', { class: 'row' }, [
             el('div', null, [el('b', { text: fxSource(quote) }), el('div', { class: 'muted small', dir: 'ltr', text: ['TRY', 'SYP'].filter(function (c) { return quote.rates[c]; }).map(function (c) { return '1 USD = ' + quote.rates[c] + ' ' + c; }).join(' · ') })]),
-            el('button', { type: 'button', class: 'btn small', text: t('rateUse'), onclick: function () { sequence++; selected = quote; date.value = quote.date; fields.set(quote.rates); status.textContent = fxSource(quote); drawResult(); } })
+            el('button', { type: 'button', class: 'btn small', text: t('rateUse'), onclick: function () { sequence++; selected = quote; date.value = dayValue = quote.date; fields.set(quote.rates); status.textContent = fxSource(quote); drawResult(); } })
           ]));
         });
         if (!journal.childElementCount) journal.appendChild(el('div', { class: 'muted', text: t('rateEmpty') }));
@@ -887,11 +895,11 @@
         finally { saveBtn.disabled = false; }
       } });
       host.append(
-        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateIntro') }), el('div', { class: 'form' }, [field(t('fxDate'), date), fields.node]),
+        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateIntro') }), el('div', { class: 'fat-rate-fields' }, [field(t('fxDate'), date), fields.node]),
           el('div', { class: 'actions' }, [fetchBtn, saveBtn]), status]),
-        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateResult') }), el('div', { class: 'form' }, [
-          field(t('rateFrom'), from), field(t('rateTo'), to), field(t('payAmount'), amount), field(t('rateResult'), output, { group: true })
-        ]), el('div', { class: 'actions' }, [el('button', { type: 'button', class: 'btn', text: '⇄ ' + t('rateSwap'), onclick: function () { var c = from.value; from.value = to.value; to.value = c; drawResult(); } }), rateLine])]),
+        el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateConverter') }), el('div', { class: 'fat-rate-controls' }, [
+          field(t('rateAmount'), amount), field(t('rateFrom'), from)
+        ]), results]),
         el('section', { class: 'card fat-rate-card' }, [el('h2', { text: t('rateJournal') }), journal])
       );
       load(false); history();
@@ -1656,9 +1664,9 @@
   Object.assign(TX.tr, { lineTotalUpdated: 'Hesaba işlendi' });
   Object.assign(TX.en, { lineTotalUpdated: 'Included in total' });
   Object.assign(TX.ar, { lineTotalUpdated: 'أُضيف إلى الحساب' });
-  Object.assign(TX.tr, {"ratePage":"Kurlar","rateIntro":"Suriye piyasası · USD, TRY ve SYP","rateLoad":"Seçilen tarihin kurunu getir","rateSave":"Kuru ajandaya kaydet","rateJournal":"Kur ajandası","rateEmpty":"Ajandada kayıtlı kur yok.","rateSwap":"Yönü değiştir","rateFrom":"Kaynak para birimi","rateTo":"Hedef para birimi","rateResult":"Karşılığı","rateUnavailable":"Bu hesap için kur eksik.","rateUse":"Bu kuru kullan","payCurrency":"Ödeme para birimi","payApplied":"Faturaya işlenecek","payFxMissing":"Tahsilatı kaydetmek için iki para biriminin kurunu tamamlayın.","paySnapshot":"Tahsilat kuru","invoiceUsd":"USD karşılığı","rateSavedMsg":"Kur ajandaya kaydedildi."});
-  Object.assign(TX.en, {"ratePage":"Exchange rates","rateIntro":"Syrian market · USD, TRY and SYP","rateLoad":"Fetch rates for this date","rateSave":"Save to rate journal","rateJournal":"Exchange-rate journal","rateEmpty":"The journal has no saved rates.","rateSwap":"Swap currencies","rateFrom":"From currency","rateTo":"To currency","rateResult":"Equivalent","rateUnavailable":"A rate is missing for this conversion.","rateUse":"Use these rates","payCurrency":"Payment currency","payApplied":"Applied to invoice","payFxMissing":"Enter the rates for both currencies before saving payment.","paySnapshot":"Payment exchange rate","invoiceUsd":"USD equivalent","rateSavedMsg":"Rates saved to the journal."});
-  Object.assign(TX.ar, {"ratePage":"أسعار الصرف","rateIntro":"السوق السورية · USD وTRY وSYP","rateLoad":"جلب أسعار التاريخ المحدد","rateSave":"حفظ السعر في السجل","rateJournal":"سجل أسعار الصرف","rateEmpty":"لا توجد أسعار محفوظة.","rateSwap":"عكس الاتجاه","rateFrom":"العملة الأصلية","rateTo":"العملة الهدف","rateResult":"القيمة المكافئة","rateUnavailable":"سعر الصرف المطلوب غير متوفر.","rateUse":"استخدام هذا السعر","payCurrency":"عملة الدفعة","payApplied":"المبلغ المقيّد في الفاتورة","payFxMissing":"أكمل أسعار العملتين قبل حفظ الدفعة.","paySnapshot":"سعر صرف الدفعة","invoiceUsd":"القيمة بالدولار","rateSavedMsg":"حُفظ السعر في السجل."});
+  Object.assign(TX.tr, {"ratePage":"Kurlar","rateIntro":"Suriye piyasası · USD, TRY ve SYP","rateLoad":"Seçilen tarihin kurunu getir","rateSave":"Kuru ajandaya kaydet","rateJournal":"Kur ajandası","rateEmpty":"Ajandada kayıtlı kur yok.","rateConverter":"Para birimi çevirici","rateAmount":"Tutar","rateFrom":"Para birimi","rateUnavailable":"Bu hesap için kur eksik.","rateUse":"Bu kuru kullan","payCurrency":"Ödeme para birimi","payApplied":"Faturaya işlenecek","payFxMissing":"Tahsilatı kaydetmek için iki para biriminin kurunu tamamlayın.","paySnapshot":"Tahsilat kuru","invoiceUsd":"USD karşılığı","rateSavedMsg":"Kur ajandaya kaydedildi."});
+  Object.assign(TX.en, {"ratePage":"Exchange rates","rateIntro":"Syrian market · USD, TRY and SYP","rateLoad":"Fetch rates for this date","rateSave":"Save to rate journal","rateJournal":"Exchange-rate journal","rateEmpty":"The journal has no saved rates.","rateConverter":"Currency converter","rateAmount":"Amount","rateFrom":"Currency","rateUnavailable":"A rate is missing for this conversion.","rateUse":"Use these rates","payCurrency":"Payment currency","payApplied":"Applied to invoice","payFxMissing":"Enter the rates for both currencies before saving payment.","paySnapshot":"Payment exchange rate","invoiceUsd":"USD equivalent","rateSavedMsg":"Rates saved to the journal."});
+  Object.assign(TX.ar, {"ratePage":"أسعار الصرف","rateIntro":"السوق السورية · USD وTRY وSYP","rateLoad":"جلب أسعار التاريخ المحدد","rateSave":"حفظ السعر في السجل","rateJournal":"سجل أسعار الصرف","rateEmpty":"لا توجد أسعار محفوظة.","rateConverter":"محول العملات","rateAmount":"المبلغ","rateFrom":"العملة","rateUnavailable":"سعر الصرف المطلوب غير متوفر.","rateUse":"استخدام هذا السعر","payCurrency":"عملة الدفعة","payApplied":"المبلغ المقيّد في الفاتورة","payFxMissing":"أكمل أسعار العملتين قبل حفظ الدفعة.","paySnapshot":"سعر صرف الدفعة","invoiceUsd":"القيمة بالدولار","rateSavedMsg":"حُفظ السعر في السجل."});
   var originalNameKey = '_original_invoice_name';
   function joinInvoiceNames(names) {
     return Array.from(new Set(names.map(function (n) { return String(n || '').trim(); }).filter(Boolean))).join(' / ');
@@ -1829,7 +1837,10 @@
       '.fat-num{font-variant-numeric:tabular-nums;white-space:nowrap}.fat-no{font-weight:700;white-space:nowrap}' +
       '.fat-seg{display:flex;gap:4px;padding:4px;border:1px solid var(--border,#3a4458);border-radius:10px}.fat-seg button{flex:1;border:0;background:none;color:inherit;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;opacity:.75}.fat-seg button.on{background:#0ea5e926;color:#38bdf8;font-weight:700;opacity:1}.fat-pv-sg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fat-items{width:100%;border-collapse:collapse}.fat-items th{font-size:12px;text-align:start;opacity:.75;padding:4px 4px;font-weight:600}' +
       '.fat-items td{padding:3px 4px;vertical-align:top}.fat-items td.l{padding-top:12px}.fat-items td:last-child{padding-top:6px}.fat-items .nmc{position:relative}.fat-items textarea.nm{width:100%;min-width:0;display:block;resize:none;overflow:hidden;line-height:1.4;min-height:38px;padding-inline-end:26px;white-space:pre-wrap;font:inherit}.fat-sug-b{position:absolute;inset-inline-end:10px;top:11px;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:12px;padding:2px}.fat-sug-b:hover{opacity:1}.fat-sug{position:absolute;z-index:30;inset-inline:4px;top:calc(100% - 2px);max-height:240px;overflow:auto;background:var(--surface,var(--card,#1b2333));border:1px solid var(--border,#3a4458);border-radius:8px;box-shadow:0 8px 24px #0006;padding:4px}.fat-sug[hidden]{display:none}.fat-sug .o{padding:6px 10px;border-radius:6px;cursor:pointer;white-space:pre-line;font-size:13.5px}.fat-sug .o:hover{background:#ffffff14}.fat-items input{width:100%;min-width:0}.fat-items .q{width:76px}.fat-items .u{width:80px}.fat-items .p{width:120px}.fat-items .l{width:120px;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}' +
-      '.fat-rates-page{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}.fat-rate-card{padding:16px}.fat-rate-card h2{font-size:16px;margin:0 0 12px}.fat-rate-card>.actions{margin-top:10px}.fat-rate-card:last-child{grid-column:1/-1}.fat-usd-equivalent{display:block;margin-top:3px;color:var(--muted,#8c9bb0);font-size:11px;font-weight:400;line-height:1.2}.fat-pay-fx{grid-column:1/-1}.fat-pay-fx>.actions{margin:8px 0}' +
+      '.fat-rates-page{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.fat-rate-card{padding:16px;min-width:0}.fat-rate-card h2{font-size:16px;margin:0 0 12px}.fat-rate-card>.actions{margin-top:10px;flex-wrap:wrap}.fat-rate-card:last-child{grid-column:1/-1}.fat-rate-fields{display:grid;gap:8px}.fat-rate-fields>label{max-width:220px}' +
+      '.fat-rate-controls,.fat-rate-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fat-rate-controls .field{min-width:0}.fat-rate-controls input,.fat-rate-controls select{width:100%;min-width:0}.fat-rate-results{margin-top:12px}.fat-rate-result{min-width:0;padding:12px;border:1px solid var(--border,#ffffff1f);border-radius:10px}.fat-rate-result strong{display:block;margin:3px 0 5px;font-size:clamp(18px,2.4vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.fat-rate-result .small{overflow-wrap:anywhere}' +
+      '@media(max-width:780px){.fat-rates-page{grid-template-columns:minmax(0,1fr)}}@media(max-width:360px){.fat-rate-results{grid-template-columns:minmax(0,1fr)}}' +
+      '.fat-usd-equivalent{display:block;margin-top:3px;color:var(--muted,#8c9bb0);font-size:11px;font-weight:400;line-height:1.2}.fat-pay-fx{grid-column:1/-1}.fat-pay-fx>.actions{margin:8px 0}' +
       '.fat-tot{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}.fat-tot div{display:flex;gap:18px;justify-content:space-between;min-width:260px}.fat-tot .g{font-weight:800;font-size:16px;border-top:1px solid var(--border,#334);padding-top:6px}' +
       '.fat-edit-num{display:inline-flex;align-items:center;gap:4px}.fat-edit-check{color:var(--good,#22a06b);font-weight:800;min-width:0.9em;font-size:13px}.fat-edit-check[hidden]{display:none}.fat-editor-total{display:flex;flex:1 1 190px;align-items:center;gap:8px;margin-inline-end:auto;font-size:13px}.fat-editor-total strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}' +
       '.fat-cash{border:1px solid var(--border,#334);border-radius:12px;padding:12px 14px}.fat-cash .segmented{margin:6px 0 8px;flex-wrap:wrap}.fat-cash .segmented button{flex:1;min-width:140px}' +
