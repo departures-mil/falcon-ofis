@@ -6,7 +6,7 @@ name: release
 on:
   push:
     tags: ['v*']
-    branches: ['ortak-cekirdek-*', 'main']
+    branches: ['ortak-cekirdek-*']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,6 @@ concurrency:
 
 jobs:
   test:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.head_commit.message == 'Falcon Ofis v1.90.44 tek seferlik yayin'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -133,7 +132,7 @@ jobs:
 
   release:
     needs: [build, build-phone]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Falcon Ofis v1.90.44 tek seferlik yayin' && needs.build.outputs.version == '1.90.44')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     permissions:
       contents: write
     uses: departures-mil/ortak-cekirdek/.github/workflows/reusable-release.yml@main
