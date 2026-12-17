@@ -1218,7 +1218,7 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   vm.runInContext(read('dist/assets/paylas-falcon.js'), ctx);
   window.FalconPaylas.run();
   assert.strictEqual(batch, undefined);
-  window.FalconPaylas.openPending();
+  window.FalconPaylas._test.reviewItems(files);
   assert.strictEqual(batch.length, 5);
   assert.strictEqual(acknowledged, true);
   assert.deepStrictEqual(started, ['0.pdf']);
@@ -1247,11 +1247,11 @@ test('Beş paylaşılan PDF: Android sırası, ayrı onay ve sonraya bırakma', 
   assert.deepStrictEqual(started, files.map((item) => item.name));
   assert.deepStrictEqual(removed, ['/share/0', '/share/2', '/share/3', '/share/4']);
   assert.deepStrictEqual(JSON.parse(logs.get('paylas_queue')).map((item) => item.path), ['/share/1']);
-  assert.deepStrictEqual(progress.at(-1), { total: 5, saved: 3, duplicate: 1, later: 1, active: false });
-  window.FalconPaylas.openPending();
-  assert.strictEqual(batch.length, 0, 'ertelenen dosya aynı incelemeye geri gelmez');
+  assert.deepStrictEqual(progress.at(-1), { total: 5, saved: 3, duplicate: 1, later: 1, cancelled: 0, active: false });
+  window.FalconPaylas._test.reviewItems(files);
+  assert.strictEqual(batch.length, 5, 'ertelenen dosya aynı incelemeye geri gelmez');
   close();
-  window.FalconPaylas.openPending();
+  window.FalconPaylas._test.reviewItems(files);
   assert.deepStrictEqual(Array.from(batch, (item) => item.file.originalName), ['1.pdf']);
   assert.strictEqual(started.at(-1), '1.pdf');
 });
@@ -1662,7 +1662,7 @@ test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle in
   assert.equal(views.length, 1);
   assert.ok(views[0].removed);
   assert.equal(service.at(-1), false);
-  assert.equal(share._test.qGet().length, 4);
+  assert.equal(share._test.qGet().length, 2);
   pending = [make(6), make(7), make(8)];
   share.run();
   await tick();
@@ -1679,9 +1679,58 @@ test('Paylaşım bildirimi: sessiz açılış, iptal, yeni paylaşım ve elle in
   assert.deepEqual(scans.map(x => x.name), ['2.pdf', '6.pdf', '8.pdf', '4.pdf', '5.pdf']);
   assert.equal(batch, undefined);
   views.at(-1).children[1].onclick();
-  assert.equal(batch.length, 9);
-  assert.equal(batch[7].result.doc.ref, '4.pdf');
-  assert.equal(batch[7].result.preview, null);
+  assert.equal(batch.length, 2);
+  assert.deepEqual(Array.from(batch, x => x.file.originalName), ['4.pdf', '5.pdf']);
+  assert.equal(batch[0].result.doc.ref, '4.pdf');
+  assert.equal(batch[0].result.preview, null);
+});
+
+test('Bekleyen PDF yönetimi: kalıcı iptal, yeniden açılış ve eski okumayı beklemeyen yeni paylaşım', async () => {
+  const make = n => ({ path: '/' + n, name: n + '.pdf', size: 1, mime: 'application/pdf', at: n });
+  const storage = new Map([['paylas_queue', JSON.stringify([make(1), make(2)])]]);
+  let incoming = [], recovered = [make(1), make(2)], views = [], batches = [], scans = [];
+  function element() {
+    return { style: {}, children: [], setAttribute() {}, appendChild(x) { this.children.push(x); }, remove() { this.removed = true; }, addEventListener() {},
+      set innerHTML(_) { this.children = []; } };
+  }
+  function boot() {
+    const document = { readyState: 'loading', documentElement: { lang: 'tr' }, body: { appendChild(x) { views.push(x); } }, createElement: element, addEventListener() {}, removeEventListener() {} };
+    const window = { confirm: () => true, FalconNative: {}, FalconShare: {
+      pending: () => incoming.length, peek: () => JSON.stringify(incoming), ack() { incoming = []; },
+      recover: () => JSON.stringify(recovered), remove: () => false, read: () => 'YQ==', busy() {}
+    }, FalconShamDekont: {
+      open(opts) { batches.push(opts); },
+      read(bytes, mime, name) { scans.push(name); return name === '3.pdf' ? new Promise(() => {}) : Promise.resolve({ source: 'offline', doc: {} }); }
+    } };
+    require('node:vm').runInNewContext(read('dist/assets/paylas-falcon.js'), { window, document, console, atob, setTimeout() {}, clearTimeout, setInterval, clearInterval,
+      localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } });
+    return window.FalconPaylas;
+  }
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  let share = boot(); share.run(); await tick();
+  assert.equal(views.length, 0, 'eski dosyalar açılışta sessiz');
+  share.openPending();
+  const dialog = views.at(-1), list = dialog.children[0].children[1];
+  assert.equal(list.children[2].children[0].textContent, '2.pdf', 'yeniden eskiye sıra');
+  list.children[2].children[2].children[1].onclick();
+  assert.deepEqual(Array.from(share._test.qGet(), x => x.name), ['1.pdf']);
+  dialog.children[0].children[0].children[1].onclick();
+  views = []; share = boot(); share.run(); await tick();
+  assert.deepEqual(Array.from(share._test.qGet(), x => x.name), ['1.pdf'], 'native remove başarısız olsa bile recover geri getirmez');
+  incoming = [make(3)]; share.run(); await tick();
+  incoming = [make(4)]; share.run(); await tick();
+  assert.deepEqual(scans, ['3.pdf', '4.pdf'], 'takılmış eski okuma yeni paylaşımı durdurmaz');
+  views.at(-1).children[1].onclick();
+  assert.deepEqual(Array.from(batches.at(-1).items, x => x.file.originalName), ['4.pdf']);
+  assert.equal(batches.at(-1).items[0].onCancel(), true);
+  batches.at(-1).onClose();
+  share.openPending();
+  const list2 = views.at(-1).children[0].children[1];
+  list2.children[1].onclick();
+  assert.equal(share._test.qGet().length, 0);
+  recovered = [1,2,3,4].map(make);
+  share = boot(); share.run(); await tick();
+  assert.equal(share._test.qGet().length, 0, 'toplu ve tekli iptal yeniden başlatmada kalıcı');
 });
 
 test('Fatura birleştirme müşteri adlarını, kaynak dillerini ve para birimlerini korur', async () => {

@@ -28,7 +28,7 @@
       kind: 'İşlem türü', ref: 'İşlem no', date: 'Tarih', time: 'Saat', dateTime: 'Tarih / saat', from_name: 'Gönderen', from_account: 'Gönderen hesap',
       to_name: 'Alıcı', to_account: 'Alıcı hesap', amount: 'Tutar', currency: 'Para birimi', amountCur: 'Tutar', docNote: 'Dekont notu', note: 'Dekont notu', inTitle: 'Sham Cash girişi', generated: 'Dekont oluşturma', extraFields: 'Diğer alanlar', readBy: 'Okuyan',
       record: 'Kayıt', dir: 'Yön', in: 'Giriş', out: 'Çıkış', account: 'Kasa', category: 'Kategori', description: 'Açıklama', descPh: 'İsteğe bağlı',
-      batchProgress: "Dekont {n}/{total}", batchDone: "Sıra tamamlandı · Kaydedilen {saved} · Zaten kayıtlı {duplicate} · Sonraya bırakılan {later}", batchLater: "Sonraya bırak", batchQuestion: "Bu dekont nasıl kaydedilsin?", batchFields: "Tutarı, işlem numarasını, tarihi ve para birimini doğrulayın. Ardından para girişini veya çıkışını seçin.", sharedReview: 'Paylaşılan dekontları incele', rateAgenda: "Kur ajandası", rateFetch: "Bu günün kurunu getir", rateMissing: "Bu gün için doğrulanmış kur bulunamadı.", rateLoading: "Kur alınıyor…", rateIn: "Para girişleri", rateOut: "Para çıkışları", myNote: 'Ek not', comment: 'Yorum', manual: 'Elle gir', addPerson: 'Kişi ekle', selectPerson: 'Kişi seç (isteğe bağlı)', newPerson: 'Yeni kişi', fullName: 'Ad soyad', myNotePh: 'Ör. gerçek sahibi, ne için', addToCash: 'Kasaya ekle (kapalıysa yalnız dekont kaydı)',
+      batchProgress: "Dekont {n}/{total}", batchDone: "Sıra tamamlandı · Kaydedilen {saved} · Zaten kayıtlı {duplicate} · Sonraya bırakılan {later} · İptal {cancelled}", batchCancel: "Tamamen iptal et", batchLater: "Sonraya bırak", batchQuestion: "Bu dekont nasıl kaydedilsin?", batchFields: "Tutarı, işlem numarasını, tarihi ve para birimini doğrulayın. Ardından para girişini veya çıkışını seçin.", sharedReview: 'Paylaşılan dekontları incele', rateAgenda: "Kur ajandası", rateFetch: "Bu günün kurunu getir", rateMissing: "Bu gün için doğrulanmış kur bulunamadı.", rateLoading: "Kur alınıyor…", rateIn: "Para girişleri", rateOut: "Para çıkışları", myNote: 'Ek not', comment: 'Yorum', manual: 'Elle gir', addPerson: 'Kişi ekle', selectPerson: 'Kişi seç (isteğe bağlı)', newPerson: 'Yeni kişi', fullName: 'Ad soyad', myNotePh: 'Ör. gerçek sahibi, ne için', addToCash: 'Kasaya ekle (kapalıysa yalnız dekont kaydı)',
       meSender: 'Gönderen sizsiniz → çıkış', meRecipient: 'Alıcı sizsiniz → giriş', meUnknown: 'Hangisi sizsiniz?',
       iamSender: 'Gönderen benim', iamRecipient: 'Alıcı benim', neither: 'İkisi de değilim',
       save: 'Kaydet', skip: 'Atla', cancel: 'Vazgeç', close: 'Kapat', saved: '✓ Kaydedildi', savedAuto: '✓ Kendiliğinden kaydedildi',
@@ -69,7 +69,7 @@
       kind: 'Transaction type', ref: 'Transaction no', date: 'Date', time: 'Time', dateTime: 'Date / time', from_name: 'Sender', from_account: 'Sender account',
       to_name: 'Recipient', to_account: 'Recipient account', amount: 'Amount', currency: 'Currency', amountCur: 'Amount', docNote: 'Receipt note', note: 'Receipt note', inTitle: 'Sham Cash money in', generated: 'Receipt generated', extraFields: 'Other fields', readBy: 'Read by',
       record: 'Record', dir: 'Direction', in: 'Cash in', out: 'Cash out', account: 'Cash box', category: 'Category', description: 'Description', descPh: 'Optional',
-      batchProgress: "Receipt {n}/{total}", batchDone: "Review complete · Saved {saved} · Already recorded {duplicate} · Deferred {later}", batchLater: "Review later", batchQuestion: "How should this receipt be recorded?", batchFields: "Check the amount, transaction number, date and currency. Then choose money in or money out.", sharedReview: 'Review shared receipts', rateAgenda: "Rate calendar", rateFetch: "Fetch rates for this day", rateMissing: "No verified rates for this day.", rateLoading: "Fetching rates…", rateIn: "Money in", rateOut: "Money out", myNote: 'Extra note', comment: 'Comment', manual: 'Enter manually', addPerson: 'Add person', selectPerson: 'Select a person (optional)', newPerson: 'New person', fullName: 'Full name', myNotePh: 'e.g. actual owner, purpose', addToCash: 'Post to the cash box (unticked: record only)',
+      batchProgress: "Receipt {n}/{total}", batchDone: "Review complete · Saved {saved} · Already recorded {duplicate} · Deferred {later} · Cancelled {cancelled}", batchCancel: "Cancel permanently", batchLater: "Review later", batchQuestion: "How should this receipt be recorded?", batchFields: "Check the amount, transaction number, date and currency. Then choose money in or money out.", sharedReview: 'Review shared receipts', rateAgenda: "Rate calendar", rateFetch: "Fetch rates for this day", rateMissing: "No verified rates for this day.", rateLoading: "Fetching rates…", rateIn: "Money in", rateOut: "Money out", myNote: 'Extra note', comment: 'Comment', manual: 'Enter manually', addPerson: 'Add person', selectPerson: 'Select a person (optional)', newPerson: 'New person', fullName: 'Full name', myNotePh: 'e.g. actual owner, purpose', addToCash: 'Post to the cash box (unticked: record only)',
       meSender: 'You are the sender → cash out', meRecipient: 'You are the recipient → cash in', meUnknown: 'Which one are you?',
       iamSender: 'I am the sender', iamRecipient: 'I am the recipient', neither: 'Neither',
       save: 'Save', skip: 'Skip', cancel: 'Cancel', close: 'Close', saved: '✓ Saved', savedAuto: '✓ Saved automatically',
@@ -110,7 +110,7 @@
       kind: 'نوع العملية', ref: 'رقم العملية', date: 'التاريخ', time: 'الوقت', dateTime: 'التاريخ / الوقت', from_name: 'المرسل', from_account: 'حساب المرسل',
       to_name: 'المستلم', to_account: 'حساب المستلم', amount: 'المبلغ', currency: 'العملة', amountCur: 'المبلغ', docNote: 'ملاحظة الإيصال', inTitle: 'إيداع شام كاش', generated: 'تاريخ إنشاء الإيصال', extraFields: 'حقول أخرى', readBy: 'قُرئ بواسطة', note: 'ملاحظة الإيصال',
       record: 'القيد', dir: 'الاتجاه', in: 'إدخال', out: 'إخراج', account: 'الصندوق', category: 'التصنيف', description: 'الوصف', descPh: 'اختياري',
-      batchProgress: "الإيصال {n}/{total}", batchDone: "اكتملت المراجعة · حُفظ {saved} · موجود مسبقاً {duplicate} · مؤجل {later}", batchLater: "المراجعة لاحقاً", batchQuestion: "كيف تريد تسجيل هذا الإيصال؟", batchFields: "تحقّق من المبلغ ورقم العملية والتاريخ والعملة ثم اختر الإيداع أو السحب.", sharedReview: 'مراجعة الإيصالات المشتركة', rateAgenda: "أجندة أسعار الصرف", rateFetch: "جلب سعر هذا اليوم", rateMissing: "لا يوجد سعر موثّق لهذا اليوم.", rateLoading: "جارٍ جلب السعر…", rateIn: "المبالغ الواردة", rateOut: "المبالغ الصادرة", myNote: 'ملاحظة إضافية', comment: 'تعليق', manual: 'إدخال يدوي', addPerson: 'إضافة شخص', selectPerson: 'اختر شخصاً (اختياري)', newPerson: 'شخص جديد', fullName: 'الاسم الكامل', myNotePh: 'مثلاً: المالك الفعلي، الغرض', addToCash: 'ترحيل إلى الصندوق (دون تحديد: قيد للعلم فقط)',
+      batchProgress: "الإيصال {n}/{total}", batchDone: "اكتملت المراجعة · حُفظ {saved} · موجود مسبقاً {duplicate} · مؤجل {later} · ملغى {cancelled}", batchCancel: "إلغاء نهائي", batchLater: "المراجعة لاحقاً", batchQuestion: "كيف تريد تسجيل هذا الإيصال؟", batchFields: "تحقّق من المبلغ ورقم العملية والتاريخ والعملة ثم اختر الإيداع أو السحب.", sharedReview: 'مراجعة الإيصالات المشتركة', rateAgenda: "أجندة أسعار الصرف", rateFetch: "جلب سعر هذا اليوم", rateMissing: "لا يوجد سعر موثّق لهذا اليوم.", rateLoading: "جارٍ جلب السعر…", rateIn: "المبالغ الواردة", rateOut: "المبالغ الصادرة", myNote: 'ملاحظة إضافية', comment: 'تعليق', manual: 'إدخال يدوي', addPerson: 'إضافة شخص', selectPerson: 'اختر شخصاً (اختياري)', newPerson: 'شخص جديد', fullName: 'الاسم الكامل', myNotePh: 'مثلاً: المالك الفعلي، الغرض', addToCash: 'ترحيل إلى الصندوق (دون تحديد: قيد للعلم فقط)',
       meSender: 'أنت المرسل ← إخراج', meRecipient: 'أنت المستلم ← إدخال', meUnknown: 'أيّهما أنت؟',
       iamSender: 'أنا المرسل', iamRecipient: 'أنا المستلم', neither: 'لا هذا ولا ذاك',
       save: 'حفظ', skip: 'تخطٍّ', cancel: 'إلغاء', close: 'إغلاق', saved: '✓ حُفظ', savedAuto: '✓ حُفظ تلقائياً',
@@ -1604,7 +1604,7 @@
 
   function createReviewQueue(show, progress) {
     var pending = [], active = false;
-    var counts = { total: 0, saved: 0, duplicate: 0, later: 0 };
+    var counts = { total: 0, saved: 0, duplicate: 0, later: 0, cancelled: 0 };
     function next() {
       if (active) { progress(counts, true); return; }
       if (!pending.length) { progress(counts, false); return; }
@@ -1652,13 +1652,18 @@
         onDismiss: function () {
           if (src.onDismiss) src.onDismiss();
           advance('later');
-        }
+        },
+        onCancel: src.onCancel ? function () {
+          if (src.onCancel() === false) return false;
+          advance('cancelled');
+          return true;
+        } : null
       });
       node = card(item, refresh);
       stopActive = node.stopReading;
       list.appendChild(node);
     }, function (counts, active) {
-      var index = counts.saved + counts.duplicate + counts.later + 1;
+      var index = counts.saved + counts.duplicate + counts.later + counts.cancelled + 1;
       status.textContent = !counts.total ? '' : active ? t('batchProgress', { n: index, total: counts.total }) : t('batchDone', counts);
     });
     function addItems(items) {
@@ -1724,6 +1729,14 @@
     var body = el('div'), c = el('div', { class: 'scd-card' }, [pv, el('div', {}, [el('div', { class: 'muted', text: file.originalName || '' }), st, body])]);
     pv.addEventListener('click', function () { if (file.relPath && F().files && F().files.open) F().files.open(file.relPath); });
     var later = function () { if (stopReading) stopReading(); c.remove(); if (src.onDismiss) src.onDismiss(); };
+    var cancelPermanent = function () {
+      if (!src.onCancel || src.onCancel() === false) return;
+      if (stopReading) stopReading();
+      c.remove();
+    };
+    var cancelButton = function () {
+      return src.onCancel ? el('button', { type: 'button', class: 'btn', text: t('batchCancel'), onclick: cancelPermanent }) : null;
+    };
     var manual, stopReading, controls = el('div', { class: 'scd-act' });
     if (src.shared) {
       manual = new Promise(function (resolve) {
@@ -1731,6 +1744,7 @@
         controls.appendChild(el('button', { type: 'button', class: 'btn', text: t('manual'), onclick: function () { resolve(); } }));
       });
       controls.appendChild(el('button', { type: 'button', class: 'btn', text: t('batchLater'), onclick: later }));
+      var cancelRead = cancelButton(); if (cancelRead) controls.appendChild(cancelRead);
       body.appendChild(controls);
     }
     var bytesP = src.loadBytes ? Promise.resolve().then(src.loadBytes) : src.bytes ? Promise.resolve(src.bytes) : bytesOf(file);
@@ -1751,6 +1765,7 @@
       return dupOf(res.doc.ref).then(function (dup) { if (c.isConnected) { controls.remove(); form(res, accs, cats, me, dup, u8); } });
     }).catch(function (e) { controls.remove(); st.className = 'scd-st err'; st.textContent = t('fileErr') + (e && e.message ? ' (' + e.message + ')' : '');
       if (src.review) body.appendChild(el('button', { type: 'button', class: 'btn', text: t('batchLater'), onclick: later }));
+      var cancelError = cancelButton(); if (cancelError) body.appendChild(cancelError);
     });
 
     function form(res, accs, cats, me, dup, u8) {
@@ -1837,7 +1852,8 @@
       ]);
       var saveBtn = el('button', { type: 'button', class: 'btn primary', text: t('save') });
       var skipBtn = el('button', { type: 'button', class: 'btn', text: t(src.review ? 'batchLater' : 'skip'), onclick: later });
-      var act = el('div', { class: 'scd-act' }, [skipBtn, saveBtn]);
+      var permanentBtn = cancelButton();
+      var act = el('div', { class: 'scd-act' }, [skipBtn, permanentBtn, saveBtn]);
       body.appendChild(el('div', { class: 'scd-h', text: t('docInfo') })); body.appendChild(el('div', { class: 'scd-hint', text: t(src.review ? 'batchFields' : 'docHint') })); body.appendChild(g1);
       if (NAME_FIELDS.some(function (k) { return !d[k] || res.diffs.indexOf(k) >= 0; })) {
         body.appendChild(el('div', { class: 'scd-hint', text: t('checkNames') }));
@@ -1865,7 +1881,7 @@
       Promise.all([setting('shamcash_cat_in'), setting('shamcash_cat_out')]).then(function (v) { catMemo.in = v[0] || 'other'; catMemo.out = v[1] || 'other'; if (dir) catSel.value = catFor(dir); else catSel.value = 'other'; });
       updAcc(); updDir();
       var finish = function (r, auto) {
-        saveBtn.remove(); skipBtn.textContent = t('close'); checkedParties.disabled = true;
+        saveBtn.remove(); if (permanentBtn) permanentBtn.remove(); skipBtn.textContent = t('close'); checkedParties.disabled = true;
         if (r.duplicate) { st.className = 'scd-st warn'; st.textContent = t('dup'); }
         else { st.className = 'scd-st ok'; st.textContent = auto ? t('savedAuto') : t('saved'); }
         Array.prototype.forEach.call(g1.querySelectorAll('input'), function (i) { i.disabled = true; });
@@ -1913,6 +1929,7 @@
         var saveStarted = Date.now();
         saveBtn.disabled = true;
         skipBtn.disabled = true;
+        if (permanentBtn) permanentBtn.disabled = true;
         var saveFile = !file.relPath && src.shared
           ? Promise.resolve().then(function () { return F().files.saveReceipt(u8, file.originalName); }).then(unwrap).then(function (saved) { Object.assign(file, saved); })
           : Promise.resolve();
@@ -1921,7 +1938,7 @@
           finish(r, false);
           if (src.onSaved) src.onSaved(Object.assign({ ref: saveData.doc.ref, currency: saveData.doc.currency, amount: saveData.doc.amount, direction: saveData.direction }, r));
         }, function (e) {
-          saveBtn.disabled = false; skipBtn.disabled = false;
+          saveBtn.disabled = false; skipBtn.disabled = false; if (permanentBtn) permanentBtn.disabled = false;
           confirmStatus.textContent = t('fileErr') + ' (' + (e && (e.code || e.message)) + ')';
           toast(confirmStatus.textContent);
         });

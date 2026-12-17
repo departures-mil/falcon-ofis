@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.44': {
+      "tr": "Bekleyen PDF’leri ayrı listeden yönetin. Tek tek veya toplu iptal edin; iptal edilenler yeniden açılmaz. Yeni paylaşım yalnız yeni belgeleri gösterir.",
+      "en": "Manage pending PDFs in a separate list. Cancel individually or together; cancelled documents never reopen. New shares show only new documents.",
+      "ar": "أدر ملفات PDF المعلّقة من قائمة مستقلة. ألغِها منفردةً أو دفعةً واحدة؛ لن تُفتح المستندات الملغاة مجددًا. تعرض المشاركة الجديدة المستندات الجديدة فقط."
+    },
     '1.90.43': {
       "tr": "Sham Cash PDF’leri artık çevrimdışı okunur. Gönderen ve alıcı adlarını inceleyebilir, kesin okunamayan tutarı kaydetmeden önce elle girebilirsiniz.",
       "en": "Sham Cash PDFs are now read offline. Review the sender and recipient names and enter an unreadable amount manually before saving.",
