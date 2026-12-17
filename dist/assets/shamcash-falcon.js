@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.42';
+  var VERSION = '1.90.43';
 
   // ---------- dil ----------
   var TX = {
@@ -840,11 +840,12 @@
     // v1.67.2: iki okuma ayrı izlenir (ekranda saniyeli durum). Online sonuç geldikten sonra offline en çok 4 sn beklenir; bitmediyse alanlar
     // online sonuçla hemen doldurulur, offline teyit arkada sürer ve bitince `late` ile tabloya eklenir. «Beklemeden doldur» (skipWait) hazır
     // olan okumayla (online ya da offline) hemen bitirir.
-    var now = Date.now(); st = { on: { t0: now }, off: { t0: now } };
+    var localOnly = ro.localOnly || mime === 'application/pdf';
+    var now = Date.now(); st = { localOnly: localOnly, on: { t0: now }, off: { t0: now } };
     var tick = function () { step('tick'); };
-    step('online');
+    step(localOnly ? 'offline' : 'online');
     var ticker = setInterval(tick, 250);
-    var cloud = ro.localOnly ? Promise.reject(new Error('offline')) : viaAi(u8, mime);
+    var cloud = localOnly ? Promise.reject(new Error('offline')) : viaAi(u8, mime);
     var aiP = cloud.then(function (d) { st.on.done = Date.now(); st.on.ok = true; tick(); return { d: d }; },
       function (e) { st.on.done = Date.now(); st.on.no = true; tick(); return { e: e }; });
     var offP = cvP.then(function (cv) {
@@ -854,7 +855,7 @@
       var pt = cv.text ? parseText(cv.text) : null;
       if (hasReceiptCore(pt) && pt.from_name && pt.to_name) { pt._text = true; return pt; }
       if (pt) delete pt._text;
-      return localScan(cv.canvas, ro).then(function (ocr) {
+      return localScan(cv.canvas, ro, mime === 'application/pdf' && isDesk()).then(function (ocr) {
         if (!pt || !(pt.ref || pt.amount)) return ocr;
         // Eksik metin ve OCR birleşince yalnız etiketinden okunan değer PDF'ye ait sayılır.
         if (!ocr) return pt;
@@ -962,10 +963,10 @@
       new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, ms); })
     ]).finally(function () { clearTimeout(timer); });
   }
-  function localScan(canvas, ro) {
+  function localScan(canvas, ro, fastModel) {
     if (ro.stopped) return Promise.resolve(null);
     var partial = {};
-    var model = limitedOcr(function () { return viaYz(canvas); }, ro.shared ? 3000 : 18000);
+    var model = limitedOcr(function () { return viaYz(canvas); }, (ro.shared || fastModel) ? 3000 : 18000);
     var regionalOptions = Object.create(ro);
     var region = ocrAvailable() ? limitedOcr(function () {
       var run = ocrRegionQueue.then(function () {
@@ -1090,7 +1091,7 @@
     var now = Date.now(), sec = function (a) { return Math.max(0, Math.round(((a.done || now) - a.t0) / 1000)); };
     var on = st.on.done ? (st.on.ok ? t('stOnOk', { s: sec(st.on) }) : t('stOnNo')) : t('stOn', { s: sec(st.on) });
     var off = st.off.done ? (st.off.ok ? t('stOffOk', { s: sec(st.off) }) : t('stOffNo')) : t('stOff', { s: sec(st.off) });
-    return on + ' · ' + off;
+    return st.localOnly ? off : on + ' · ' + off;
   }
   function canSkip() { return !!(waiting && waiting.can()); }
   function skipWait() { if (waiting) waiting.skip(); }

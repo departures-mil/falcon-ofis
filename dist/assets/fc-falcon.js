@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.43': {
+      "tr": "Sham Cash PDF’leri artık çevrimdışı okunur. Gönderen ve alıcı adlarını inceleyebilir, kesin okunamayan tutarı kaydetmeden önce elle girebilirsiniz.",
+      "en": "Sham Cash PDFs are now read offline. Review the sender and recipient names and enter an unreadable amount manually before saving.",
+      "ar": "تُقرأ ملفات شام كاش PDF محليًا. يمكنك مراجعة اسمي المرسل والمستلم وإدخال المبلغ يدويًا إذا تعذّر قراءته قبل الحفظ."
+    },
     '1.90.42': {
       "tr": "Fatura düzenlerken hedef genel toplamı girin. Falcon Ofis indirimi veya kalem kârını hesaplar ve KDV yuvarlamasını göstererek faturayı hedef tutara getirir.",
       "en": "Enter a target grand total while editing an invoice to calculate the required discount or markup. VAT rounding adjustments appear in the totals.",
