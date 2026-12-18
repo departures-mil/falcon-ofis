@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.45': {
+      "tr": "Ana ekranın üst şeridindeki cüzdan simgesine dokunarak kripto cüzdan hareketlerini hemen kontrol edebilirsiniz.",
+      "en": "Tap the wallet icon in the top bar of the home screen to check for new crypto wallet transactions.",
+      "ar": "اضغط على أيقونة المحفظة في الشريط العلوي للشاشة الرئيسية للتحقق من حركات محافظ العملات الرقمية الجديدة."
+    },
     '1.90.44': {
       "tr": "Bekleyen PDF’leri ayrı listeden yönetin. Tek tek veya toplu iptal edin; iptal edilenler yeniden açılmaz. Yeni paylaşım yalnız yeni belgeleri gösterir.",
       "en": "Manage pending PDFs in a separate list. Cancel individually or together; cancelled documents never reopen. New shares show only new documents.",

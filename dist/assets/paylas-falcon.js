@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var VERSION = '1.90.44';
+  var VERSION = '1.90.45';
   if (!window.FalconNative) return; // yalnız telefon (kabuk köprüsü)
   var TX = {
 
