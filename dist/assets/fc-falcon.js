@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.48': {
+      tr: "Falcon Ofis v1.90.48 güncellemesi yayında!",
+      en: "Falcon Ofis v1.90.48 update is live!",
+      ar: "تحديث Falcon Ofis v1.90.48 متاح الآن!"
+    },
     '1.90.47': {
       tr: "Yeni özellikler ve iyileştirmelerle güncellendi.",
       en: "Updated with new features and improvements.",
