@@ -1880,6 +1880,10 @@
       '.fat-st{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}' +
       '.fat-st.paid{background:#22a06b26;color:#22a06b}.fat-st.partial{background:#e2a40026;color:#d69500}.fat-st.pending{background:#e5484d22;color:#e5484d}.fat-st.cancelled{background:#94a3b833;color:#94a3b8;text-decoration:line-through}' +
       '.fat-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:340px;margin-inline-start:auto}.fat-acts .btn{padding:5px 10px;font-size:12.5px}' +
+      '.fatura-page.stack,.fat-invoice-list.stack{gap:14px}.fat-invoice-list .fat-sum .card{padding:10px 12px}.fat-invoice-list .fat-sum .cur{margin-bottom:4px}' +
+      'html:not(.is-android) .fat-invoice-grid th,html:not(.is-android) .fat-invoice-grid td{padding:6px 7px}.fat-invoice-grid td{line-height:1.35}.fat-invoice-grid .fat-fit{width:1%}.fat-invoice-grid .fat-customer{min-width:13ch;white-space:normal;overflow-wrap:anywhere}' +
+      '.fat-invoice-grid .fat-row-actions{display:grid;grid-template-columns:repeat(4,36px);justify-content:end;gap:4px}.fat-row-actions .btn{justify-content:center;box-sizing:border-box;min-width:0;min-height:28px;padding:3px 2px;font-size:12px;line-height:1.2;white-space:nowrap}.fat-row-actions .fat-pf-badge{margin:0;font-size:10px}' +
+      'html.is-android .fat-invoice-grid tbody tr{gap:5px 10px;padding:8px}html.is-android .fat-invoice-grid .fat-fit{width:auto}html.is-android .fat-invoice-grid .fat-customer{flex-basis:100%}html.is-android .fat-invoice-grid .fat-action-cell{flex-basis:100%}html.is-android .fat-invoice-grid .fat-row-actions{grid-template-columns:repeat(auto-fit,minmax(36px,1fr));justify-content:start}html.is-android .fat-row-actions .btn{min-height:36px}' +
       '.fat-num{font-variant-numeric:tabular-nums;white-space:nowrap}.fat-no{font-weight:700;white-space:nowrap}' +
       '.fat-seg{display:flex;gap:4px;padding:4px;border:1px solid var(--border,#3a4458);border-radius:10px}.fat-seg button{flex:1;border:0;background:none;color:inherit;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;opacity:.75}.fat-seg button.on{background:#0ea5e926;color:#38bdf8;font-weight:700;opacity:1}.fat-pv-sg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fat-items{width:100%;border-collapse:collapse}.fat-items th{font-size:12px;text-align:start;opacity:.75;padding:4px 4px;font-weight:600}' +
       '.fat-items td{padding:3px 4px;vertical-align:top}.fat-items td.l{padding-top:12px}.fat-items td:last-child{padding-top:6px}.fat-items .nmc{position:relative}.fat-items textarea.nm{width:100%;min-width:0;display:block;resize:none;overflow:hidden;line-height:1.4;min-height:38px;padding-inline-end:26px;white-space:pre-wrap;font:inherit}.fat-sug-b{position:absolute;inset-inline-end:10px;top:11px;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:12px;padding:2px}.fat-sug-b:hover{opacity:1}.fat-sug{position:absolute;z-index:30;inset-inline:4px;top:calc(100% - 2px);max-height:240px;overflow:auto;background:var(--surface,var(--card,#1b2333));border:1px solid var(--border,#3a4458);border-radius:8px;box-shadow:0 8px 24px #0006;padding:4px}.fat-sug[hidden]{display:none}.fat-sug .o{padding:6px 10px;border-radius:6px;cursor:pointer;white-space:pre-line;font-size:13.5px}.fat-sug .o:hover{background:#ffffff14}.fat-items input{width:100%;min-width:0}.fat-items .q{width:76px}.fat-items .u{width:80px}.fat-items .p{width:120px}.fat-items .l{width:120px;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}' +
@@ -2187,7 +2191,7 @@
     // v1.60: Faturalar | Müşteriler | Ürünler
     var tab = 'inv';
     var tabsBar = el('div', { class: 'fat-tabs', role: 'tablist' });
-    var invBox = el('div', { class: 'stack' }, [head, sumBox, listBox]);
+    var invBox = el('div', { class: 'stack fat-invoice-list' }, [head, sumBox, listBox]);
     var custBox = el('div', { class: 'stack', style: 'display:none' });
     var prodBox = el('div', { class: 'stack', style: 'display:none' });
     var wrap = el('div', { class: 'stack fatura-page' }, [tabsBar, invBox, custBox, prodBox]);
@@ -2363,20 +2367,22 @@
       listBox.innerHTML = '';
       if (!rows.length) { listBox.appendChild(el('div', { class: 'empty-state', style: 'padding:28px;text-align:center', text: all ? t('noMatch') : t('empty') })); return; }
       var td = today();
+      function action(label, icon, click, tone, children) {
+        return el('button', { type: 'button', class: 'btn' + (tone ? ' ' + tone : ''), title: label, 'aria-label': label, text: icon, onclick: click }, children);
+      }
       var tb = el('tbody', null, rows.map(function (r) {
         var rem = rnd(r.total - r.paid, r.currency_code);
         var quote = r.currency_code === 'SYP' ? invoiceUsdQuote(r) : null;
         var over = r.due_date && r.due_date < td && (r.status === 'pending' || r.status === 'partial');
         var acts = [
-          el('button', { type: 'button', class: 'btn', title: t('preview'), text: '👁', onclick: function () { openPreview(r); } }),
-          el('button', { type: 'button', class: 'btn', text: '⬇ ' + t('pdf'), onclick: function () { openPreview(r); } }),
-          r.status !== 'cancelled' ? el('button', { type: 'button', class: 'btn ' + (rem > 0 ? 'success' : ''), text: rem > 0 ? '₊ ' + t('pay') : t('payments'), onclick: function () { openPay(r); } }) : null,
-          el('button', { type: 'button', class: 'btn', title: t('pfBtn'), onclick: function () { openFiles(r); } }, [el('span', { text: '🔒' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
-          el('button', { type: 'button', class: 'btn', text: '✎', title: t('edit'), onclick: function () { openEditor(r); } }),
-          el('button', { type: 'button', class: 'btn', text: '⧉', title: t('copyInvoice'), 'aria-label': t('copyInvoice'),
-            onclick: function () { openEditor(r, null, true); } }),
-          el('button', { type: 'button', class: 'btn', title: r.status === 'cancelled' ? t('uncancel') : t('cancel'), text: r.status === 'cancelled' ? '↺' : '⊘', onclick: function () { toggleCancel(r); } }),
-          el('button', { type: 'button', class: 'btn danger-soft', title: t('del'), text: '🗑', onclick: function () { del(r); } })
+          action(t('preview'), '👁', function () { openPreview(r); }),
+          action(t('pdf'), 'PDF', function () { openPreview(r); }),
+          r.status !== 'cancelled' ? action(t(rem > 0 ? 'pay' : 'payments'), rem > 0 ? '+' : '≡', function () { openPay(r); }, rem > 0 ? 'success' : '') : null,
+          action(t('pfBtn'), null, function () { openFiles(r); }, '', [el('span', { text: '🔒' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
+          action(t('edit'), '✎', function () { openEditor(r); }),
+          action(t('copyInvoice'), '⧉', function () { openEditor(r, null, true); }),
+          action(t(r.status === 'cancelled' ? 'uncancel' : 'cancel'), r.status === 'cancelled' ? '↺' : '⊘', function () { toggleCancel(r); }),
+          action(t('del'), '🗑', function () { del(r); }, 'danger-soft')
         ];
         var selectInvoice = el('input', { type: 'checkbox', 'aria-label': t('mergeSelect', { n: r.number }), onchange: function () {
           if (selectInvoice.checked) mergeSelected.set(r.id, r); else mergeSelected.delete(r.id);
@@ -2385,21 +2391,21 @@
         selectInvoice.checked = mergeSelected.has(r.id);
         if (selectInvoice.checked) mergeSelected.set(r.id, r);
         return el('tr', null, [
-          el('td', null, [selectInvoice]),
-          el('td', { class: 'fat-no', dir: 'ltr', text: r.number }),
-          el('td', { class: 'nowrap', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null, (function () {
+          el('td', { class: 'fat-fit' }, [selectInvoice]),
+          el('td', { class: 'fat-no fat-fit', dir: 'ltr', text: r.number }),
+          el('td', { class: 'nowrap fat-fit', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null, (function () {
             var d = jparse((jparse(r.meta, {}) || {}).fx_day, null);
             return d && invoiceDay(d.date) ? el('small', { class: 'muted', style: 'display:block', text: t('fxDate') + ' · ' + dmy(d.date) }) : null;
           })()]),
-          el('td', { text: r.customer_name }),
-          el('td', { class: 'num fat-num', dir: 'ltr', text: money(r.total, r.currency_code) }, [quote ? usdSub(r.total, quote) : null]),
-          el('td', { class: 'num fat-num hide-m', dir: 'ltr', text: money(r.paid, r.currency_code) }, [quote ? usdSub(r.paid, quote) : null]),
-          el('td', { class: 'num fat-num', dir: 'ltr', text: r.status === 'cancelled' ? '—' : money(rem, r.currency_code) }, [quote && r.status !== 'cancelled' ? usdSub(rem, quote) : null]),
-          el('td', null, [el('span', { class: 'fat-st ' + r.status, text: t('st_' + r.status) })]),
-          el('td', null, [el('div', { class: 'fat-acts' }, acts)])
+          el('td', { class: 'fat-customer' }, [el('span', { dir: 'auto', text: r.customer_name })]),
+          el('td', { class: 'num fat-num fat-fit', dir: 'ltr', 'data-label': t('total'), text: money(r.total, r.currency_code) }, [quote ? usdSub(r.total, quote) : null]),
+          el('td', { class: 'num fat-num fat-fit hide-m', dir: 'ltr', 'data-label': t('paid'), text: money(r.paid, r.currency_code) }, [quote ? usdSub(r.paid, quote) : null]),
+          el('td', { class: 'num fat-num fat-fit', dir: 'ltr', 'data-label': t('remaining'), text: r.status === 'cancelled' ? '—' : money(rem, r.currency_code) }, [quote && r.status !== 'cancelled' ? usdSub(rem, quote) : null]),
+          el('td', { class: 'fat-fit' }, [el('span', { class: 'fat-st ' + r.status, text: t('st_' + r.status) })]),
+          el('td', { class: 'fat-fit fat-action-cell' }, [el('div', { class: 'fat-row-actions' }, acts)])
         ]);
       }));
-      listBox.appendChild(el('table', { class: 'table fat-tbl' }, [
+      listBox.appendChild(el('table', { class: 'table fat-tbl fat-invoice-grid' }, [
         el('thead', null, [el('tr', null, ['', t('no'), t('date'), t('customer'), t('total'), t('paid'), t('remaining'), t('status'), ''].map(function (h, i) { return el('th', { class: (i >= 4 && i <= 6 ? 'num' : '') + (i === 5 ? ' hide-m' : ''), text: h }); }))]),
         tb
       ]));

@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.49': {
+      "tr": "Fatura listesi sıkılaştırıldı. Müşteri adlarına daha fazla yer açıldı ve işlem düğmeleri düzenli yerleştirildi.",
+      "en": "The invoice list is more compact, with more room for customer names and aligned action buttons.",
+      "ar": "أصبحت قائمة الفواتير أكثر إحكامًا مع مساحة أكبر لأسماء العملاء وترتيب أزرار الإجراءات."
+    },
     '1.90.48': {
       tr: "Falcon Ofis v1.90.48 güncellemesi yayında!",
       en: "Falcon Ofis v1.90.48 update is live!",
