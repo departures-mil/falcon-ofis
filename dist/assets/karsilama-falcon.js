@@ -1,7 +1,7 @@
 // Güncellemeden sonraki ilk görünür açılış. Masaüstü ve telefon aynı kodu kullanır.
 (function () {
   'use strict';
-  const version = "1.90.46";
+  const version = "1.90.47";
   const id = 'falcon-update-greeting', key = id + ':' + version;
   let attempts = 0;
   async function show() {
@@ -23,8 +23,8 @@
     el.setAttribute('role', 'status');
     el.setAttribute('dir', 'auto');
     el.setAttribute('lang', 'tr');
-    el.textContent = "merhaba 1 2314 12 4124 ";
-    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;max-width:85vw;box-sizing:border-box;overflow-wrap:anywhere;padding:16px 32px;border-radius:20px;background:#173451;color:#fff;font:600 26px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 6px 26px #0005';
+    el.textContent = "99999";
+    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;max-width:85vw;box-sizing:border-box;overflow-wrap:anywhere;padding:16px 32px;border-radius:20px;background:#000000;color:#fff;font:600 26px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 6px 26px #0005';
     document.body.appendChild(el);
     try { localStorage.setItem(key, '1'); } catch (_) {}
     setTimeout(() => el.remove(), 5000);

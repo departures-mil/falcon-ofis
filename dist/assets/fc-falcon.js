@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.47': {
+      tr: "Yeni özellikler ve iyileştirmelerle güncellendi.",
+      en: "Updated with new features and improvements.",
+      ar: "تم التحديث مع ميزات جديدة وتحسينات."
+    },
     '1.90.46': {
       tr: "Güncellemeden sonraki ilk açılışta “merhaba 1 2314 12 4124 ” mesajı bir kez gösterilir.",
       en: "The first launch after the update shows “merhaba 1 2314 12 4124 ” once.",
