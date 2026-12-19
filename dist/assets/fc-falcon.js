@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.46': {
+      tr: "Güncellemeden sonraki ilk açılışta “merhaba 1 2314 12 4124 ” mesajı bir kez gösterilir.",
+      en: "The first launch after the update shows “merhaba 1 2314 12 4124 ” once.",
+      ar: "تظهر رسالة «merhaba 1 2314 12 4124 » مرة واحدة عند التشغيل الأول بعد التحديث."
+    },
     '1.90.45': {
       "tr": "Ana ekranın üst şeridindeki cüzdan simgesine dokunarak kripto cüzdan hareketlerini hemen kontrol edebilirsiniz.",
       "en": "Tap the wallet icon in the top bar of the home screen to check for new crypto wallet transactions.",
