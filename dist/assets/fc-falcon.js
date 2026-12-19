@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.51': {
+      tr: "Yeni özellikler ve iyileştirmelerle güncellendi.",
+      en: "Updated with new features and improvements.",
+      ar: "تم التحديث مع ميزات جديدة وتحسينات."
+    },
     '1.90.50': {
       tr: "Yeni özellikler ve iyileştirmelerle güncellendik.",
       en: "Updated with new features and improvements.",
