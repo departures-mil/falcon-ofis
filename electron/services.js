@@ -2248,12 +2248,36 @@ function createServices(db, { removeFile = () => {} } = {}) {
   }
 
   // Bağlantı silinir; ödemelerin kasa kayıtları kasada kalır (para gerçekten çıktı)
+  function saveInternetFile({ service_id, id, relPath, originalName, mime, due_date, paid, note }) {
+    service_id = optId(service_id);
+    if (!db.get('SELECT id FROM internet_services WHERE id = ?', [service_id])) throw new AppError('ERR_NOT_FOUND');
+    const date = optText(due_date);
+    if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date)) throw new AppError('ERR_REQUIRED');
+    const status = paid === true || paid === 1 ? 1 : 0;
+    if (id) {
+      if (!db.get('SELECT id FROM internet_files WHERE id=? AND service_id=?', [optId(id), service_id])) throw new AppError('ERR_NOT_FOUND');
+      db.run(`UPDATE internet_files SET due_date=?, paid=?, note=?, updated_at=${now} WHERE id=? AND service_id=?`, [date,status,optText(note),optId(id),service_id]);
+      return { id: optId(id) };
+    }
+    const file = required(relPath);
+    if (!/^belgeler\/[\w-]+\.[a-z0-9]{1,6}$/i.test(file)) throw new AppError('ERR_FILE_TYPE');
+    const name=optText(originalName)?.slice(0,255) || file.split('/').pop();
+    const result=db.run(`INSERT INTO internet_files (service_id,file_path,original_name,mime_type,due_date,paid,note,updated_at) VALUES (?,?,?,?,?,?,?,${now})`, [service_id,file,name,optText(mime)||'application/octet-stream',date,status,optText(note)]);
+    return { id: result.lastInsertRowid };
+  }
+  function deleteInternetFile({ service_id,id }) {
+    if (!db.get('SELECT id FROM internet_files WHERE id=? AND service_id=?', [optId(id),optId(service_id)])) throw new AppError('ERR_NOT_FOUND');
+    db.run('DELETE FROM internet_files WHERE id=? AND service_id=?', [optId(id),optId(service_id)]);
+    return { ok: true };
+  }
+
   function deleteInternet({ id }) {
     const s = db.get('SELECT qr_path FROM internet_services WHERE id = ?', [id]);
     if (!s) return { ok: true };
     if (s.qr_path) pendingRemovals.push(s.qr_path);
     db.run('UPDATE cash_transactions SET related_type = NULL, related_id = NULL WHERE related_type = ? AND related_id IN (SELECT id FROM internet_payments WHERE service_id = ?)', ['internet', id]);
     db.run('DELETE FROM internet_payments WHERE service_id = ?', [id]);
+    db.run('DELETE FROM internet_files WHERE service_id = ?', [id]);
     db.run('DELETE FROM internet_services WHERE id = ?', [id]);
     return { ok: true };
   }
@@ -3130,7 +3154,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     deleteDebtPayment: 'debt_payments', deleteDebt: 'debts', deleteGift: 'gifts', deleteLocation: 'locations', deleteProduct: 'products',
     deleteTradeFile: 'trade_files', deletePurchase: 'purchases', deleteSale: 'sales', deleteMaterialCategory: 'material_categories',
     deleteMaterialMovement: 'material_movements', deleteMaterial: 'materials', deleteAsset: 'fixed_assets', deleteItemCode: 'item_codes',
-    deleteCashCategory: 'cash_categories', deleteWallet: 'crypto_wallets', deleteInternetPayment: 'internet_payments', deleteInternet: 'internet_services',
+    deleteCashCategory: 'cash_categories', deleteWallet: 'crypto_wallets', deleteInternetPayment: 'internet_payments', deleteInternet: 'internet_services', deleteInternetFile: 'internet_files',
     deleteMeter: 'electricity_meters', deleteReading: 'electricity_readings', deleteMaterialPlace: 'material_places', deleteNote: 'notes',
     deleteRecurringPayment: 'recurring_payments', deleteRecurringPlan: 'recurring_plans', deleteTask: 'tasks',
     deleteInvoice: 'invoices', deleteInvoicePayment: 'invoice_payments', deleteCustomer: 'customers', deleteInvoiceFile: 'invoice_files',
@@ -3370,7 +3394,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     ensureSerials, addItemCode, deleteItemCode,
     saveWallet, deleteWallet, recordWalletTx, fixKnownDuplicates, detectWalletSwaps, markWalletSwap, unpairWalletSwap,
     saveCashCategory, deleteCashCategory, restoreCashCategory, moveCashCategory,
-    saveInternet, setInternetReach, payInternet, deleteInternetPayment, deleteInternet,
+    saveInternet, setInternetReach, payInternet, deleteInternetPayment, deleteInternet, saveInternetFile, deleteInternetFile,
     saveMeter, deleteMeter, saveReading, deleteReading,
     saveNote, pinNote, deleteNote,
     saveMaterialPlace, moveMaterialPlace, deleteMaterialPlace,
@@ -3385,7 +3409,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
 
   const FILE_REFS = [['receipts', 'file_path'], ['product_images', 'file_path'], ['materials', 'image_path'], ['fixed_assets', 'image_path'], ['asset_images', 'file_path'],
     ['trade_files', 'file_path'], ['item_codes', 'image_path'], ['internet_services', 'qr_path'], ['electricity_meters', 'photo_path'], ['electricity_readings', 'photo_path'], ['recurring_plans', 'qr_path'], ['recurring_files', 'file_path'],
-    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path'], ['note_files', 'file_path']];
+    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path'], ['note_files', 'file_path'], ['internet_files', 'file_path']];
   function fileInUse(rel) {
     return FILE_REFS.some(([t, c]) => {
       try { return !!db.get(`SELECT 1 AS x FROM ${t} WHERE ${c} = ? LIMIT 1`, [rel]); } catch { return false; }

@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.52': {"tr": "İnternet aboneliklerine fatura ve dosya ekleri, son ödeme tarihi ve ödeme durumu eklendi.", "en": "Internet subscriptions now support bills and file attachments, due dates and payment status.", "ar": "أضيفت الفواتير ومرفقات الملفات وتواريخ الاستحقاق وحالة الدفع لاشتراكات الإنترنت."},
     '1.90.51': {
       tr: "Yeni özellikler ve iyileştirmelerle güncellendi.",
       en: "Updated with new features and improvements.",

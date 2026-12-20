@@ -1996,3 +1996,32 @@ test('Fatura hedef toplamı: indirim, kâr ve KDV kuruşu kayıtta ve PDF’de e
     assert.throws(() => api.call('saveInvoice', { ...payload, meta: { target_rounding: '350' } }), /ERR_INVALID_AMOUNT/);
   }
 });
+
+test('Internet attachments: scoped rows, due date, payment flag, trash and synchronization', async () => {
+  const db = await openDb();
+  const service = require('../electron/services').createServices(db);
+  const a = service.call('saveInternet', {provider:'Starlink'}).id;
+  const b = service.call('saveInternet', {provider:'Other ISP'}).id;
+  const attachment = {service_id:a, relPath:'belgeler/invoice.pdf', originalName:'Invoice.pdf', mime:'application/pdf', due_date:'2027-01-10', paid:false};
+  const id = service.call('saveInternetFile', attachment).id;
+  assert.equal(db.get('SELECT * FROM internet_files WHERE id=?',[id]).service_id,a);
+  assert.throws(()=>service.call('saveInternetFile',{...attachment,relPath:'belgeler/../bad.pdf'}));
+  assert.throws(()=>service.call('saveInternetFile',{...attachment,relPath:'belgeler/n.pdf',due_date:'2027-02-31'}));
+  assert.throws(()=>service.call('saveInternetFile',{service_id:b,id,paid:true}));
+  service.call('saveInternetFile',{service_id:a,id,paid:true,due_date:'2027-01-10',note:'Paid separately'});
+  assert.equal(db.get('SELECT paid FROM internet_files WHERE id=?',[id]).paid,1);
+  assert.equal(db.all('SELECT * FROM internet_payments').length,0);
+  assert.throws(()=>service.call('deleteInternetFile',{service_id:b,id}));
+  service.call('deleteInternetFile',{service_id:a,id});
+  const trash=db.get("SELECT id FROM trash_items WHERE kind='internet_files'");
+  assert.ok(trash);service.call('restoreTrash',{id:trash.id});
+  assert.ok(db.get('SELECT id FROM internet_files WHERE id=?',[id]));
+  service.call('deleteInternet',{id:a});
+  assert.equal(db.all('SELECT * FROM internet_files').length,0);
+  assert.ok(db.get('SELECT id FROM internet_services WHERE id=?',[b]));
+  const serviceTrash=db.get("SELECT id FROM trash_items WHERE kind='internet_services'");
+  service.call('restoreTrash',{id:serviceTrash.id});
+  assert.ok(db.get('SELECT id FROM internet_files WHERE id=?',[id]));
+  assert.equal(require('../electron/sync').FILE_COLUMNS.internet_files,'file_path');
+  assert.ok(read('dist/assets/lan-falcon.js').includes("internet_files: 'file_path'"));
+});
