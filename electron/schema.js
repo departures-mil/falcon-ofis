@@ -1040,3 +1040,24 @@ migrations.push({
     CREATE INDEX idx_invoice_payment_sc_ref ON invoice_payments(sc_ref);
   `,
 });
+
+migrations.push({
+  version: 36,
+  name: 'internet-attachments',
+  sql: `
+    CREATE TABLE internet_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      service_id INTEGER NOT NULL,
+      file_path TEXT NOT NULL,
+      original_name TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      due_date TEXT,
+      paid INTEGER NOT NULL DEFAULT 0,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      updated_at TEXT,
+      UNIQUE (service_id,file_path)
+    );
+    CREATE INDEX idx_internet_files_service ON internet_files(service_id);
+  `,
+});
