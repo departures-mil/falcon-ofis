@@ -122,9 +122,47 @@
       list(h, note, showError, draft, setDraft));
   }
 
-  window.FalconNoteFiles = { save, list, editor, t };
+  const stateLabels = {
+    tr: { complete: 'Tamamlandı olarak işaretle', reopen: 'Tamamlandı işaretini kaldır', collapse: 'Notu küçült', expand: 'Notu genişlet' },
+    en: { complete: 'Mark as completed', reopen: 'Mark as incomplete', collapse: 'Collapse note', expand: 'Expand note' },
+    ar: { complete: 'وضع علامة مكتملة', reopen: 'إلغاء علامة الاكتمال', collapse: 'طي الملاحظة', expand: 'توسيع الملاحظة' },
+  };
+
+  function stateClass(note) {
+    return (note.completed ? ' note-completed' : '') + (note.collapsed ? ' note-collapsed' : '');
+  }
+
+  function stateActions(h, note, run) {
+    const lang = (document.documentElement.lang || 'tr').slice(0, 2);
+    const labels = stateLabels[lang] || stateLabels.tr;
+    const completed = !!note.completed;
+    const collapsed = !!note.collapsed;
+    const completeLabel = completed ? labels.reopen : labels.complete;
+    const collapseLabel = collapsed ? labels.expand : labels.collapse;
+    const saveState = (state) => run('setNoteState', { id: note.id, ...state }).catch(() => {});
+    return [
+      h('button', { key: 'completed', type: 'button', className: 'icon-btn tiny note-state-button note-complete-button',
+        title: completeLabel, 'aria-label': completeLabel, 'aria-pressed': completed,
+        onClick: () => saveState({ completed: !completed }) }, '✓'),
+      h('button', { key: 'collapsed', type: 'button', className: 'icon-btn tiny note-state-button note-collapse-button',
+        title: collapseLabel, 'aria-label': collapseLabel, 'aria-expanded': !collapsed,
+        onClick: () => saveState({ collapsed: !collapsed }) }, collapsed ? '+' : '−'),
+    ];
+  }
+
+  window.FalconNoteFiles = { save, list, editor, t, stateClass, stateActions };
   const style = document.createElement('style');
   style.textContent = [
+    '.notes-grid .note-card.note-completed{border-top-color:#34d399;background:color-mix(in srgb,var(--card,#101827) 92%,#15805c)}',
+    'html.theme-light .notes-grid .note-card.note-completed{border-top-color:#16805a;background:#ecfdf5}',
+    '.notes-grid .note-card.note-collapsed{padding-block:8px;gap:0;min-height:0}',
+    '.note-collapsed .note-head{align-items:center}',
+    '.note-collapsed .note-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}',
+    '.note-head .note-card-actions{display:grid;grid-auto-flow:column;gap:4px;flex:none}',
+    '.note-state-button{font-weight:700;font-size:16px;line-height:1}',
+    '.note-state-button[aria-pressed=true]{color:#6ee7b7;background:#065f464d;border-color:#34d39977}',
+    'html.theme-light .note-state-button[aria-pressed=true]{color:#065f46;background:#d1fae5;border-color:#a7f3d0}',
+    '@media(max-width:480px){.note-head .note-card-actions{grid-template-columns:repeat(3,auto);grid-auto-flow:row}.note-collapsed .note-head .note-card-actions{grid-template-columns:repeat(2,auto)}.note-state-button{min-width:32px;min-height:32px}}',
     '.note-file-list{list-style:none;display:grid;gap:.35rem;margin:.5rem 0;padding:0;min-width:0}',
     '.note-file-list li{display:flex;align-items:center;gap:.45rem;min-width:0}',
     '.note-file-name{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',

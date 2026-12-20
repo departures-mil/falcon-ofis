@@ -1061,3 +1061,12 @@ migrations.push({
     CREATE INDEX idx_internet_files_service ON internet_files(service_id);
   `,
 });
+
+migrations.push({
+  version: 37,
+  name: 'note-state',
+  sql: `
+    ALTER TABLE notes ADD COLUMN completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1));
+    ALTER TABLE notes ADD COLUMN collapsed INTEGER NOT NULL DEFAULT 0 CHECK (collapsed IN (0, 1));
+  `,
+});

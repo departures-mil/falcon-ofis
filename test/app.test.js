@@ -1073,6 +1073,39 @@ test('Sham Cash (1.82.1): yeniden okumada tutar yalnız kuruş farkıysa değiş
   assert.ok(src.includes("REREAD_KEY = 'sc_reread_1821'") && src.includes('AMT_FMT') && src.includes("'repair'"));
 });
 
+test('Not durumu eski kayıtlarda varsayılan, geri alınabilir ve eşitlenir', async () => {
+  const SQL = await require('sql.js')({ wasmBinary: fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm')) });
+  const { migrations } = require('../electron/schema');
+  const { DatabaseCore } = require('../electron/db-core');
+  class Mem extends DatabaseCore { save() {} }
+  const legacy = new SQL.Database();
+  legacy.run('CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)');
+  for (const migration of migrations.filter(m => m.version < 37)) {
+    legacy.exec(migration.sql);
+    legacy.run('INSERT INTO schema_migrations (version, name) VALUES (?, ?)', [migration.version, migration.name]);
+  }
+  const id = 701;
+  legacy.run('INSERT INTO notes (id, title, body, color) VALUES (?, ?, ?, ?)', [id, 'Eski not', 'Not içeriği', 'blue']);
+  const db = new Mem().openWith(SQL, legacy.export());
+  legacy.close();
+  const service = require('../electron/services').createServices(db);
+  const get = store => store.get('SELECT completed, collapsed, title, body, color FROM notes WHERE id = ?', [id]);
+  assert.deepEqual(get(db), { completed: 0, collapsed: 0, title: 'Eski not', body: 'Not içeriği', color: 'blue' });
+  const { createLanStore } = require('../electron/lan-db');
+  const other = await openDb();
+  const sender = createLanStore(db), receiver = createLanStore(other);
+  sender.prepare(); receiver.prepare();
+  service.call('setNoteState', { id, completed: true });
+  service.call('setNoteState', { id, collapsed: true });
+  service.call('saveNote', { id, title: 'Güncellenen not', body: 'Not içeriği', color: 'blue' });
+  receiver.applyState(sender.exportState());
+  assert.deepEqual(get(other), { completed: 1, collapsed: 1, title: 'Güncellenen not', body: 'Not içeriği', color: 'blue' });
+  service.call('setNoteState', { id, completed: false });
+  assert.equal(get(db).collapsed, 1);
+  service.call('setNoteState', { id, collapsed: false });
+  assert.deepEqual(get(db), { ...get(other), completed: 0, collapsed: 0 });
+});
+
 test('Not ekleri: yalnız dosyayla kayıt, notlar arasında sınır ve silinen notu geri alma', async () => {
   const db = await openDb();
   const removed = [];

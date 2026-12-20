@@ -87,8 +87,7 @@ def patch_schema(s, path):
 
 
 def patch_sync(s, path):
-    current = FILECOL_B.replace(" };", ", note_files: 'file_path' };")
-    if FILECOL_B in s or current in s:
+    if FILECOL_B.removesuffix(" };") in s:
         return s
     if s.count(FILECOL_A) != 1:
         sys.exit('FILE_COLUMNS çapası yok: ' + path)

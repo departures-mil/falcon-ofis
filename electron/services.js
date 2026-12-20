@@ -2441,6 +2441,17 @@ function createServices(db, { removeFile = () => {} } = {}) {
     return { ok: true };
   }
 
+  function setNoteState({ id, completed, collapsed }) {
+    const noteId = optId(id);
+    const done = typeof completed === 'boolean' ? Number(completed) : null;
+    const compact = typeof collapsed === 'boolean' ? Number(collapsed) : null;
+    if (!noteId || (done === null && compact === null)) throw new AppError('ERR_INVALID');
+    if (!db.get('SELECT id FROM notes WHERE id = ?', [noteId])) throw new AppError('ERR_NOT_FOUND');
+    db.run('UPDATE notes SET completed = COALESCE(?, completed), collapsed = COALESCE(?, collapsed) WHERE id = ?',
+      [done, compact, noteId]);
+    return { id: noteId };
+  }
+
   function deleteNote({ id }) {
     for (const file of db.all('SELECT file_path FROM note_files WHERE note_id = ?', [id])) pendingRemovals.push(file.file_path);
     db.run('DELETE FROM note_files WHERE note_id = ?', [id]);
@@ -3396,7 +3407,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     saveCashCategory, deleteCashCategory, restoreCashCategory, moveCashCategory,
     saveInternet, setInternetReach, payInternet, deleteInternetPayment, deleteInternet, saveInternetFile, deleteInternetFile,
     saveMeter, deleteMeter, saveReading, deleteReading,
-    saveNote, pinNote, deleteNote,
+    saveNote, pinNote, setNoteState, deleteNote,
     saveMaterialPlace, moveMaterialPlace, deleteMaterialPlace,
     saveRecurringPlan, setRecurringActive, saveRecurringPayment, setRecurringPaid, deleteRecurringPayment, deleteRecurringPlan,
     saveShamPayee, deleteShamPayee,

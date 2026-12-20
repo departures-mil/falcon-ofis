@@ -11,7 +11,8 @@ def one(s,a,b):
 def service(s):
     if "name: 'internet-attachments'" in s: return s
     schema=(ROOT/'electron/schema.js').read_text()
-    m=schema[schema.rindex('migrations.push({'):].strip()
+    name=schema.index("name: 'internet-attachments'")
+    m=schema[schema.rindex('migrations.push({',0,name):schema.index('\n});',name)+4]
     anchor=re.search(r"migrations\.push\(\{\n  version: 35,\n  name: 'invoice-shamcash-receipt',[\s\S]*?\n\}\);",s)[0]
     s=one(s,anchor,anchor+'\n\n'+m)
     code=(ROOT/'electron/services.js').read_text()

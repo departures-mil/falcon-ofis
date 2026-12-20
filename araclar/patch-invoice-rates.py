@@ -101,7 +101,8 @@ def receipt_service(source):
     ):
         source = once(source, block(source, start, end), block(desktop, start, end))
     schema = Path('electron/schema.js').read_text(encoding='utf-8')
-    migration = schema[schema.rindex('migrations.push({'):].strip()
+    name = schema.index("name: 'invoice-shamcash-receipt'")
+    migration = schema[schema.rindex('migrations.push({', 0, name):schema.index('\n});', name) + 4]
     index = source.index("name: 'invoice-payment-exchange-rates'")
     end = source.index('\n});', index) + len('\n});')
     return source[:end] + '\n\n' + migration + source[end:]
