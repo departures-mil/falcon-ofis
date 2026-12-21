@@ -1270,7 +1270,35 @@
     }).join('');
   }
 
-  function invoiceHtml(inv, cfg, forPdf) {
+  var SUMMARY_ROWS = ['quantity', 'subtotal', 'tax', 'grand', 'paid', 'remaining'];
+  var SUMMARY_UI = {
+    tr: { title: 'Özet satırları', hint: 'Seçili satırlar önizleme ve PDF’te gösterilir. Ödeme ve vergi satırları ilgili faturalarda görünür.', reset: 'Genel ayarları kullan' },
+    en: { title: 'Summary rows', hint: 'Selected rows appear in the preview and PDF when applicable.', reset: 'Use default settings' },
+    ar: { title: 'سطور الملخص', hint: 'تظهر السطور المحددة في المعاينة وملف PDF عند انطباقها.', reset: 'استخدام الإعدادات العامة' }
+  };
+
+  function summaryVisible(cfg, overrides, key) {
+    if (overrides && typeof overrides[key] === 'boolean') return overrides[key];
+    return (cfg.layout || {}).summaryRows?.[key] !== false;
+  }
+
+  function summaryControls(cfg, overrides, changed) {
+    var lg = lang(), d = DOC[lg] || DOC.tr, x = PX[lg] || PX.tr;
+    var labels = { quantity: x.items + ' · ' + x.qty, subtotal: d.subtotal, tax: d.tax, grand: d.grand, paid: d.paid, remaining: d.remaining };
+    var group = el('div', { class: 'fat-chks fat-summary-controls' });
+    SUMMARY_ROWS.forEach(function (key) {
+      var input = el('input', { type: 'checkbox', 'data-summary-row': key, onchange: function (e) { changed(key, e.target.checked); } });
+      input.checked = summaryVisible(cfg, overrides, key);
+      group.appendChild(el('label', { class: 'check' }, [input, el('span', { text: labels[key] })]));
+    });
+    return group;
+  }
+
+  function invoicePreviewKey(inv) {
+    return inv.number ? 'invoice_pv_' + String(inv.number) : '';
+  }
+
+  function invoiceHtml(inv, cfg, forPdf, summaryOverrides) {
     var lg = DOC[inv.lang] ? inv.lang : lang();
     var D = DOC[lg], LB = LBL[lg] || LBL.tr, rtl = lg === 'ar', cur = inv.currency_code, tpl = tplOf(inv.template), P = PALETTE[tpl], gib = tpl === 'efatura';
     var items = jparse(inv.items, []); if (!Array.isArray(items)) items = [];
@@ -1436,22 +1464,26 @@
     var units = {}; items.forEach(function (it) { units[String(it.unit || '')] = 1; });
     var uList = Object.keys(units), qSum = items.reduce(function (a, it) { return a + num(it.qty); }, 0);
     var qTxt = esc(fmt(qSum, 'X', lg).replace(/[.,]00$/, '')) + (uList.length === 1 && uList[0] ? ' ' + esc(uList[0]) : '');
-    var cntRow = '<tr class="q"><td>' + esc(X.items) + ' · ' + esc(X.qty) + '</td><td class="n"><span dir="ltr">' + items.length + ' · ' + qTxt + '</span></td></tr>';
+    var show = function (key) { return summaryVisible(cfg, summaryOverrides, key); };
+    var cntRow = show('quantity') ? '<tr class="q"><td>' + esc(X.items) + ' · ' + esc(X.qty) + '</td><td class="n"><span dir="ltr">' + items.length + ' · ' + qTxt + '</span></td></tr>' : '';
     var rates = Object.keys(tt.byRate).sort(function (a, b) { return Number(b) - Number(a); });
     var G = LB.gib;
-    var vatRows = noVat ? '' : perLine ? rates.map(function (r) { return '<tr><td>' + esc(gib || lg === 'tr' ? G.vat : D.tax) + ' (' + pct(r) + ')</td><td class="n">' + M(tt.byRate[r].tax) + '</td></tr>'; }).join('')
+    var vatRows = noVat || !show('tax') ? '' : perLine ? rates.map(function (r) { return '<tr><td>' + esc(gib || lg === 'tr' ? G.vat : D.tax) + ' (' + pct(r) + ')</td><td class="n">' + M(tt.byRate[r].tax) + '</td></tr>'; }).join('')
       : (inv.tax_rate ? '<tr><td>' + D.tax + ' (' + pct(inv.tax_rate) + ')</td><td class="n">' + M(inv.tax) + '</td></tr>' : '');
     if (rounding) vatRows += '<tr><td>' + esc((TX[lg] || TX.tr).totalRounding) + '</td><td class="n">' + M(rounding) + '</td></tr>';
-    var totals = gib
-      ? cntRow + '<tr><td>' + esc(G.subtotal) + '</td><td class="n">' + M(inv.subtotal) + '</td></tr><tr><td>' + esc(G.discount) + '</td><td class="n">' + M(inv.discount || 0) + '</td></tr>' + vatRows +
-        (noVat ? '' : '<tr><td>' + esc(G.total) + '</td><td class="n">' + M(inv.total) + '</td></tr>') + (inv.paid > 0 ? '<tr><td>' + D.paid + '</td><td class="n">' + M(inv.paid) + '</td></tr>' : '') +
-        '<tr class="g"><td>' + esc(G.payable) + '</td><td class="n">' + M(inv.paid > 0 ? remaining : inv.total) + '</td></tr>'
-      : cntRow + '<tr><td>' + D.subtotal + '</td><td class="n">' + M(inv.subtotal) + '</td></tr>' +
-        (inv.discount ? '<tr><td>' + D.discount + '</td><td class="n">− ' + M(inv.discount) + '</td></tr>' : '') + vatRows +
-        '<tr class="g"><td>' + D.grand + '</td><td class="n">' + M(inv.total) + '</td></tr>' +
-        (inv.paid > 0 ? '<tr><td>' + D.paid + '</td><td class="n">' + M(inv.paid) + '</td></tr><tr class="r"><td>' + D.remaining + '</td><td class="n">' + M(remaining) + '</td></tr>' : '');
-    var lay = cfg.layout || {};
+    var totalRow = function (label, amount, cls) {
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(label) + '</td><td class="n">' + M(amount) + '</td></tr>';
+    };
     var payable = inv.paid > 0 ? remaining : inv.total;
+    var totals = cntRow +
+      (show('subtotal') ? totalRow(gib ? G.subtotal : D.subtotal, inv.subtotal) : '') +
+      (gib ? totalRow(G.discount, inv.discount || 0) : inv.discount ? '<tr><td>' + D.discount + '</td><td class="n">− ' + M(inv.discount) + '</td></tr>' : '') +
+      vatRows +
+      (show('grand') && (!gib || !noVat || !show('remaining')) ? totalRow(gib && !noVat ? G.total : D.grand, inv.total, gib && show('remaining') ? '' : 'g') : '') +
+      (show('paid') && inv.paid > 0 ? totalRow(D.paid, inv.paid) : '') +
+      (show('remaining') && (gib || inv.paid > 0) ? totalRow(gib ? G.payable : D.remaining, payable, gib ? 'g' : 'r') : '');
+    var totalTable = totals ? '<table class="tot">' + totals + '</table>' : '';
+    var lay = cfg.layout || {};
     var words = lay.words !== false ? '<div class="wd"><span class="k">' + esc(X.words) + ':</span> ' + esc(amountWords(num(payable), cur, lg)) + '</div>' : '';
     var qr = lay.qr !== false && hasQr(inv.template) ? qrSvg(qrPayload(inv, cfg, tt), '#000') : '';
     var bc = lay.barcode !== false && hasBc(inv.template) ? barcodeSvg(inv.number, '#000') : '';
@@ -1533,7 +1565,7 @@
         '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
         '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
         '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div><table class="tot">' + totals + '</table></div>' + words + '</div>' + footer + '</div>' +
+        '</div>' + totalTable + '</div>' + words + '</div>' + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     } else {
@@ -1552,7 +1584,7 @@
         '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
         '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
         '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div><table class="tot">' + totals + '</table></div>' + words + '</div>' + footer + '</div>' +
+        '</div>' + totalTable + '</div>' + words + '</div>' + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     }
@@ -1830,9 +1862,11 @@
     });
   }
   function savePdf(inv) {
-    return (CFG ? Promise.resolve(CFG) : loadCfg()).then(function (cfg) {
+    var key = inv.id && invoicePreviewKey(inv);
+    return Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(), key ? sget(key) : Promise.resolve('')]).then(function (res) {
+      var cfg = res[0], preview = jparse(res[1], {});
       var name = (DOC[inv.lang] || DOC.tr).title.replace(/\s/g, '') + '-' + String(inv.number).replace(/[^\w.-]+/g, '_') + '.pdf';
-      return F().report.savePdf(invoiceHtml(inv, cfg, true), name, { open: false });
+      return F().report.savePdf(invoiceHtml(inv, cfg, true, preview.summaryRows), name, { open: false });
     });
   }
 
@@ -1899,6 +1933,7 @@
       '.fat-pv-steps{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border,#ffffff1f);border-radius:12px}.fat-pv-st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
       '.fat-pv-st .n{width:22px;height:22px;border-radius:50%;background:#0ea5e9;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex:none}.fat-pv-st>b{min-width:120px}' +
       '.fat-pv-st .fat-seg{flex:0 1 auto}.fat-pv-st .fat-seg button{padding:6px 14px;white-space:nowrap}.fat-pv-st .field-hint{flex:1;min-width:220px;margin:0}.fat-pv-nm{font-size:12.5px;opacity:.85}.fat-pv-nm.busy{color:#38bdf8}' +
+      '.fat-pv-summary{margin-bottom:10px;padding:8px 12px;border:1px solid var(--border,#ffffff1f);border-radius:10px}.fat-pv-summary summary{cursor:pointer;font-weight:600}.fat-pv-summary[open] summary{margin-bottom:6px}.fat-pv-summary .fat-summary-controls{margin:6px 0}.fat-summary-controls label{white-space:nowrap}' +
       '.fat-pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.fat-pv-bar select{width:auto;min-width:150px}.fat-pv-bar .sp{flex:1}' +
       '.fat-pv{position:relative}.fat-pv-rev{position:absolute;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.35)}.fat-pv-fxcs{display:inline-flex;gap:8px}.fat-pv-cur .fat-seg button{padding:6px 12px;white-space:nowrap}.fat-pv-rate{display:inline-flex;align-items:center;gap:4px}.fat-pv-cur .field-hint{flex-basis:100%}' +
       '.fat-pv-tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;background:#e2a40026;color:#d69500}' +
@@ -2424,7 +2459,7 @@
     // v1.63: çıktı akışı — 1) dil  2) önizle ve düzelt (ürün adları olduğu gibi / çevrilmiş)  3) PDF
     function openPreview(inv, opts) {
       opts = opts || {};
-      var pvKey = (inv.id || opts.onChange) && inv.number ? 'invoice_pv_' + String(inv.number) : '';
+      var pvKey = (inv.id || opts.onChange) ? invoicePreviewKey(inv) : '';
       (opts.cfg ? Promise.resolve(opts.cfg) : CFG ? Promise.resolve(CFG) : loadCfg()).then(function (cfg) {
         // v1.64: önizleme durumu fatura başına kalıcı (settings `invoice_pv_<no>`, eşitlenir):
         //   ed {tr|en|ar: [{o: orijinal metin, i: aynı metnin kaçıncısı, n: yeni metin}]}, cur (çıktı para birimi), rates {TRY, SYP} (kullanılan kur, 1 USD =),
@@ -2645,7 +2680,7 @@
         };
         var render = function () {
           if (ED.recs.length) collect();
-          var h = invoiceHtml(view(), cfg, false);
+          var h = invoiceHtml(view(), cfg, false, pvs.summaryRows);
           sr.innerHTML = '<style>' + h.css.replace(/@page[^{]*\{[^}]*\}/g, '') + '.inv{box-shadow:0 6px 30px rgba(0,0,0,.35)}.inv[contenteditable] *:hover{outline:1px dashed #38bdf8aa}.inv[contenteditable]:focus{outline:none}' +
             '[data-fe]{cursor:pointer}</style>' + h.body;
           hideRev();
@@ -2830,9 +2865,31 @@
           el('label', { class: 'fat-pv-rate' }, [el('span', { text: 'TRY' }), rateIn.TRY]), el('label', { class: 'fat-pv-rate' }, [el('span', { text: 'SYP' }), rateIn.SYP]),
           pinnedRates ? el('span', { class: 'muted small', text: t('fxRatesFor', { d: dmy(invoiceFxDay.date) }) }) : rateBtn, rateMsg, curNote
         ]);
+        var sumUI = SUMMARY_UI[lang()] || SUMMARY_UI.tr;
+        var sumOptions = el('div', { class: 'fat-chks' });
+        var sumReset = el('button', { type: 'button', class: 'btn small', text: sumUI.reset, onclick: function () {
+          delete pvs.summaryRows;
+          drawSummary();
+          render();
+          savePv();
+        } });
+        function drawSummary() {
+          sumOptions.replaceChildren(summaryControls(cfg, pvs.summaryRows, function (key, checked) {
+            pvs.summaryRows = Object.assign({}, pvs.summaryRows, { [key]: checked });
+            sumReset.hidden = false;
+            render();
+            savePv();
+          }));
+          sumReset.hidden = !pvs.summaryRows;
+        }
+        var sumPanel = el('details', { class: 'fat-pv-summary' }, [
+          el('summary', { text: sumUI.title }),
+          el('div', { class: 'field-hint', text: sumUI.hint }), sumOptions, sumReset
+        ]);
+        drawSummary();
         // PDF: önizlemedeki (düzeltilmiş) gövde aynen PDF'e girer
         var pdfHtml = function () {
-          var full = invoiceHtml(view(), cfg, true);
+          var full = invoiceHtml(view(), cfg, true, pvs.summaryRows);
           var x = invEl();
           if (!x) return full;
           var c2 = x.cloneNode(true); c2.removeAttribute('contenteditable'); c2.removeAttribute('spellcheck');
@@ -2854,7 +2911,7 @@
           flush(); langCheck();
           savePdfHtml(cur, pdfHtml()).then(function (x) { b.disabled = false; if (x !== null && x !== undefined && x !== false) toast(t('pdfSaved') + (typeof x === 'string' ? ': ' + x.split(/[\\/]/).pop() : '')); }, function (er) { b.disabled = false; toast(String(er && er.message || er), 'error'); });
         } }));
-        m = modal(t('previewTitle') + (cur.number ? ' · ' + cur.number : ''), [steps, bar, curBar, pv], foot, 'xwide');
+        m = modal(t('previewTitle') + (cur.number ? ' · ' + cur.number : ''), [steps, bar, curBar, sumPanel, pv], foot, 'xwide');
         var onRs = function () { if (!pv.isConnected) { window.removeEventListener('resize', onRs); flush(); return; } fit(); };
         window.addEventListener('resize', onRs);
         // pencere ✕ / Esc ile kapanırsa da bekleyen düzeltme kaydedilir
@@ -2880,7 +2937,7 @@
       var tt = calcTotals(items, 0, tr, c, pl);
       return { number: (cfg.prefix || 'FAL') + '-' + today().slice(0, 4) + '-0001', date: today(), due_date: '', customer_name: t('previewSampleCust'),
         customer_phone: '+90 555 000 00 00', customer_address: 'Örnek Mah. 1. Cad. No: 5', customer_tax: '1234567890', currency_code: c, items: JSON.stringify(items), subtotal: tt.subtotal, discount: 0, tax_rate: pl ? 0 : tr, tax: tt.tax,
-        total: tt.total, paid: 0, status: 'pending', template: d.template || 'falcon', lang: d.lang || lang(), note: '',
+        total: tt.total, paid: rnd(tt.total / 2, c), status: 'partial', template: d.template || 'falcon', lang: d.lang || lang(), note: '',
         meta: JSON.stringify({ scenario: d.scenario || 'TEMELFATURA', inv_type: d.inv_type || 'SATIS', customization: d.customization || 'TR1.2', issue_time: nowTime(), 'c.tax_office': 'Örnek V.D.', 'c.city': 'İSTANBUL' }) };
     }
 
@@ -5345,7 +5402,13 @@
         var c = Object.assign({}, cfg.company), d = Object.assign({ currency: 'USD', tax_rate: 0, template: 'falcon', lang: lang(), scenario: '', inv_type: '', customization: '' }, cfg.defaults);
         var img = { signature: cfg.signature, stamp: cfg.stamp, logo: cfg.logo, logo2: cfg.logo2 || '' };
         // v1.60: fatura düzeni (sütunlar, fatura bilgileri, müşteri ve ürün alanları), karekod / barkod
-        var lay = { cols: layOf(cfg, 'cols'), meta: layOf(cfg, 'meta'), cust: layOf(cfg, 'cust'), prod: layOf(cfg, 'prod'), qr: (cfg.layout || {}).qr !== false, barcode: (cfg.layout || {}).barcode !== false };
+        var lay = Object.assign({}, cfg.layout, {
+          cols: layOf(cfg, 'cols'), meta: layOf(cfg, 'meta'), cust: layOf(cfg, 'cust'), prod: layOf(cfg, 'prod'),
+          qr: (cfg.layout || {}).qr !== false, barcode: (cfg.layout || {}).barcode !== false,
+          summaryRows: Object.assign({}, (cfg.layout || {}).summaryRows)
+        });
+        var sumUI = SUMMARY_UI[lang()] || SUMMARY_UI.tr;
+        var layoutSummary = summaryControls({ layout: lay }, null, function (key, checked) { lay.summaryRows[key] = checked; });
         var chk = function (k, label) { var x = el('input', { type: 'checkbox', onchange: function (e) { lay[k] = e.target.checked; } }); x.checked = !!lay[k]; return el('label', { class: 'check' }, [x, el('span', { text: label })]); };
         var bound = {};
         var sync = function (k, src) { (bound[k] || []).forEach(function (x) { if (x !== src) x.value = c[k] || ''; }); };
@@ -5441,6 +5504,7 @@
             field(t('layMeta'), layEditor('meta', lay.meta), { span: 2, group: true }),
             field(t('layCust'), layEditor('cust', lay.cust), { span: 2, group: true, hint: t('layCustHint') }),
             field(t('layProd'), layEditor('prod', lay.prod), { span: 2, group: true }),
+            field(sumUI.title, layoutSummary, { span: 2, group: true, hint: sumUI.hint }),
             el('div', { class: 'span-2 fat-chks' }, [chk('qr', t('layQr')), chk('barcode', t('layBarcode')), chk('fx_show', t('layFx'), true)]),
             el('div', { class: 'span-2 field-hint', text: t('layFxHint') })
           ]),

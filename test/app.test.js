@@ -369,6 +369,34 @@ test('İngilizce fatura miktarında AD ve Adet, ürün çevirisi açık olmasa d
   assert.match(window.FalconFatura.html({ ...inv, lang: 'tr' }, { company: {} }, true), /\b1 AD\b/);
 });
 
+test('Fatura özet satırları bağımsız olarak önizleme ve PDF çıktısından gizlenir', () => {
+  const window = {};
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const html = window.FalconFatura.html;
+  const inv = { lang: 'en', currency_code: 'USD', template: 'falcon', items: '[{"name":"Module","qty":2,"price":50}]',
+    subtotal: 100, discount: 0, tax_rate: 20, tax: 20, total: 120, paid: 50 };
+  const original = { ...inv };
+  const cfg = { company: {}, layout: { summaryRows: { paid: false } } };
+  const block = markup => markup.match(/<table class="tot">[^]*?<\/table>/)?.[0] || '';
+  const labels = { quantity: 'Lines · Total quantity', subtotal: 'Subtotal', tax: 'Tax (20%)', grand: 'Grand Total', paid: 'Paid', remaining: 'Balance Due' };
+  for (const [key, label] of Object.entries(labels)) {
+    const overrides = { paid: true, [key]: false };
+    const expected = Object.keys(labels).filter(k => k !== key).map(k => labels[k]);
+    for (const body of [block(html(inv, cfg, false, overrides).body), block(html(inv, cfg, true, overrides))]) {
+      assert.ok(!body.includes(label), label);
+      for (const other of expected) assert.ok(body.includes(other), other);
+    }
+  }
+  assert.ok(!block(html(inv, cfg, true)).includes('Paid'));
+  assert.ok(block(html(inv, cfg, true)).includes('Balance Due'));
+  assert.ok(block(html(inv, cfg, true, { paid: true })).includes('Paid'));
+  assert.equal(block(html(inv, cfg, true, Object.fromEntries(Object.keys(labels).map(k => [k, false])))), '');
+  const gib = block(html({ ...inv, template: 'efatura|nv' }, cfg, true, { remaining: false }));
+  assert.ok(gib.includes('Grand Total'));
+  assert.ok(!gib.includes('Amount Payable'));
+  assert.deepStrictEqual(inv, original);
+});
+
 test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>

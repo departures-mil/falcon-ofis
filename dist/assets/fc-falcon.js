@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.54': {"tr":"Fatura özetindeki kalem sayısı, ara toplam, vergi, genel toplam, ödenen ve kalan satırları ayrı ayrı gösterilebilir veya gizlenebilir.","en":"Show or hide invoice summary rows individually, including Paid and Balance Due, in previews and PDF files.","ar":"يمكن إظهار سطور ملخص الفاتورة أو إخفاؤها كلٌّ على حدة في المعاينة وملفات PDF، بما فيها المدفوع والمبلغ المستحق."},
     '1.90.53': {"tr":"Notlar tamamlandı olarak işaretlenebiliyor, yeşil renkle ayırt ediliyor ve yalnızca başlık görünene kadar küçültülebiliyor.","en":"Mark notes as completed in green, and collapse them to show only the title.","ar":"يمكن وضع علامة مكتملة على الملاحظات وتمييزها بالأخضر وطيها لإظهار العنوان فقط."},
     '1.90.52': {"tr": "İnternet aboneliklerine fatura ve dosya ekleri, son ödeme tarihi ve ödeme durumu eklendi.", "en": "Internet subscriptions now support bills and file attachments, due dates and payment status.", "ar": "أضيفت الفواتير ومرفقات الملفات وتواريخ الاستحقاق وحالة الدفع لاشتراكات الإنترنت."},
     '1.90.51': {
