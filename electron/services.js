@@ -388,6 +388,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const doc = p && p.doc && typeof p.doc === 'object' ? p.doc : {};
     const ref = optText(doc.ref);
     if (!ref) throw new AppError('ERR_REQUIRED');
+    if (debtReceiptByReference(ref)) throw new AppError('ERR_SC_DUPLICATE');
     const dup = db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? AND sc_doc IS NOT NULL ORDER BY id LIMIT 1', [ref]);
     if (dup) return { id: dup.id, duplicate: true };
     const direction = p.direction === 'in' ? 'in' : p.direction === 'out' ? 'out' : null;
@@ -558,6 +559,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     if (doc.file_path) keep.file_path = String(doc.file_path);
     const ref = optText(keep.ref) || optText(p.sc_ref);
     if (ref && db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? AND id <> ? AND sc_doc IS NOT NULL LIMIT 1', [ref, txId])) throw new AppError('ERR_SC_DUPLICATE');
+    if (debtReceiptByReference(ref)) throw new AppError('ERR_SC_DUPLICATE');
     const file = p.sc_doc_file && typeof p.sc_doc_file === 'object' && optText(p.sc_doc_file.relPath) ? p.sc_doc_file : null;
     if (file) keep.file_path = String(file.relPath);
     db.run(`UPDATE cash_transactions SET sc_doc=?, sc_ref=COALESCE(?, sc_ref), pay_method='shamcash', updated_at=${now} WHERE id=?`, [JSON.stringify(keep), ref, txId]);
@@ -831,7 +833,42 @@ function createServices(db, { removeFile = () => {} } = {}) {
     db.run('UPDATE debts SET status = ? WHERE id = ?', [status, debtId]);
   }
 
-  function saveDebt({ id, person, direction, amount, currency, date, due_date, description, record_cash = true }) {
+  function debtReceiptByReference(ref) {
+    return ref && db.get('SELECT id FROM debts WHERE receipt_ref = ? COLLATE NOCASE', [ref]);
+  }
+
+  function checkDebtReceipt({ id, fingerprint, ref }) {
+    id = optId(id);
+    const existingTx = id ? db.get('SELECT cash_transaction_id AS tx FROM debts WHERE id = ?', [id])?.tx : null;
+    const conflict = debtReceiptByReference(ref);
+    if ((conflict && conflict.id !== id) ||
+        db.get('SELECT id FROM debts WHERE receipt_fingerprint = ? AND id <> ?', [fingerprint, id || 0]) ||
+        (ref && (db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? COLLATE NOCASE AND id <> ?', [ref, existingTx || 0]) ||
+          db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? COLLATE NOCASE', [ref])))) {
+      throw new AppError('ERR_SC_DUPLICATE');
+    }
+    return { available: true };
+  }
+
+  function storeDebtReceipt(id, receipt) {
+    const file = optText(receipt.relPath);
+    const fingerprint = optText(receipt.fingerprint);
+    const ref = optText(receipt.ref);
+    if (!file || !/^receipts\/[\w-]+\.pdf$/i.test(file) || !fingerprint || !/^[a-f0-9]{64}$/.test(fingerprint) ||
+        (ref && !/^[A-Za-z0-9-]{5,64}$/.test(ref))) throw new AppError('ERR_FILE_TYPE');
+    const old = db.get('SELECT receipt_path, receipt_fingerprint FROM debts WHERE id = ?', [id]);
+    checkDebtReceipt({ id, fingerprint, ref });
+    if (old.receipt_fingerprint === fingerprint) {
+      // Preserve the saved original when the same file is selected again on its own debt.
+      if (old.receipt_path !== file) pendingRemovals.push(file);
+      return;
+    }
+    if (old.receipt_path && old.receipt_path !== file) pendingRemovals.push(old.receipt_path);
+    db.run('UPDATE debts SET receipt_path=?, receipt_name=?, receipt_ref=?, receipt_fingerprint=? WHERE id=?',
+      [file, optText(receipt.originalName)?.slice(0, 255) || file.split('/').pop(), ref, fingerprint, id]);
+  }
+
+  function saveDebt({ id, person, direction, amount, currency, date, due_date, description, record_cash = true, receipt }) {
     if (!['borrowed', 'lent'].includes(direction)) throw new AppError('ERR_REQUIRED');
     const personId = resolvePerson(person);
     if (!personId) throw new AppError('ERR_PERSON_REQUIRED');
@@ -853,6 +890,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
       ]).lastInsertRowid;
     }
     const existingTx = db.get('SELECT cash_transaction_id AS t FROM debts WHERE id = ?', [debtId]).t;
+    if (receipt) storeDebtReceipt(debtId, receipt);
     if (record_cash) {
       const txId = upsertLinkedTx(existingTx, {
         currency: cur, direction: direction === 'borrowed' ? 'in' : 'out', amount: amt, date: d, category: 'debt',
@@ -902,6 +940,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
       db.run('DELETE FROM debt_payments WHERE id = ?', [p.id]);
       deleteTx(p.cash_transaction_id);
     }
+    if (debt.receipt_path) pendingRemovals.push(debt.receipt_path);
     db.run('DELETE FROM debts WHERE id = ?', [id]);
     deleteTx(debt.cash_transaction_id);
     return { ok: true };
@@ -2758,7 +2797,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
   function invoicePay(invoiceId, { amount, date, account_id, note, sc, no_cash, payment_currency, fx }) {
     // v1.66: Sham Cash dekontu (sc) — aynı işlem no ikinci kez yazılmaz
     const scRef = sc && typeof sc === 'object' ? optText(sc.ref) : null;
-    if (scRef && (db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? LIMIT 1', [scRef]) || db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [scRef]))) throw new AppError('ERR_SC_DUPLICATE');
+    if (scRef && (debtReceiptByReference(scRef) || db.get('SELECT id FROM cash_transactions WHERE sc_ref = ? LIMIT 1', [scRef]) || db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [scRef]))) throw new AppError('ERR_SC_DUPLICATE');
     const inv = db.get('SELECT * FROM invoices WHERE id = ?', [invoiceId]);
     if (!inv) throw new AppError('ERR_NOT_FOUND');
     if (inv.status === 'cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
@@ -3424,11 +3463,11 @@ function createServices(db, { removeFile = () => {} } = {}) {
     saveInvoice, ensureInvoiceQr, addInvoicePayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
     saveCustomer, deleteCustomer, importInvoiceCustomers, saveProductCard,
   };
-  const reads = { nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };
+  const reads = { checkDebtReceipt, nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };
 
   const FILE_REFS = [['receipts', 'file_path'], ['product_images', 'file_path'], ['materials', 'image_path'], ['fixed_assets', 'image_path'], ['asset_images', 'file_path'],
     ['trade_files', 'file_path'], ['item_codes', 'image_path'], ['internet_services', 'qr_path'], ['electricity_meters', 'photo_path'], ['electricity_readings', 'photo_path'], ['recurring_plans', 'qr_path'], ['recurring_files', 'file_path'],
-    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path'], ['note_files', 'file_path'], ['internet_files', 'file_path']];
+    ['cash_transactions', 'sc_qr_path'], ['shamcash_payees', 'qr_path'], ['invoice_files', 'file_path'], ['note_files', 'file_path'], ['internet_files', 'file_path'], ['debts', 'receipt_path']];
   function fileInUse(rel) {
     return FILE_REFS.some(([t, c]) => {
       try { return !!db.get(`SELECT 1 AS x FROM ${t} WHERE ${c} = ? LIMIT 1`, [rel]); } catch { return false; }

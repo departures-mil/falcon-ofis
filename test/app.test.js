@@ -369,6 +369,72 @@ test('İngilizce fatura miktarında AD ve Adet, ürün çevirisi açık olmasa d
   assert.match(window.FalconFatura.html({ ...inv, lang: 'tr' }, { company: {} }, true), /\b1 AD\b/);
 });
 
+test('Borç dekontu PDF’yi saklar, mükerrer işlemi engeller ve eşitlemede geri gelir', async () => {
+  const db = await openDb();
+  const removed = [];
+  const service = require('../electron/services').createServices(db, { removeFile: path => removed.push(path) });
+  const primary = { person: { name: 'Test alıcı' }, direction: 'lent', amount: 120, currency: 'USD', date: '2026-12-15', record_cash: false };
+  const pdf = { relPath: 'receipts/debt-test.pdf', originalName: 'Örnek dekont.pdf', fingerprint: 'a'.repeat(64), ref: '928100004' };
+  const saved = service.call('saveDebt', { ...primary, receipt: pdf });
+  const row = () => db.get('SELECT * FROM debts WHERE id = ?', [saved.id]);
+  assert.equal(row().receipt_path, pdf.relPath);
+  assert.equal(row().receipt_name, pdf.originalName);
+  assert.equal(row().amount, 120);
+  assert.equal(row().cash_transaction_id, null);
+  assert.throws(() => service.call('checkDebtReceipt', { ...pdf, id: null }), /ERR_SC_DUPLICATE/);
+  assert.throws(() => service.call('saveDebt', { ...primary, receipt: { ...pdf, ref: '928100008' } }), /ERR_SC_DUPLICATE/);
+  assert.throws(() => service.call('saveDebt', { ...primary, receipt: { ...pdf, fingerprint: 'b'.repeat(64) } }), /ERR_SC_DUPLICATE/);
+  assert.throws(() => service.call('importShamCashReceipt', { doc: { ref: pdf.ref } }), /ERR_SC_DUPLICATE/);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM debts').n, 1);
+  service.call('saveDebt', { id: saved.id, ...primary, amount: 125 });
+  assert.equal(row().receipt_path, pdf.relPath);
+  const peer = await openDb();
+  const { createLanStore } = require('../electron/lan-db');
+  const columns = require('../electron/sync').FILE_COLUMNS;
+  const sender = createLanStore(db, { fileColumns: columns });
+  const state = sender.exportState();
+  assert.ok(sender.fileRefs(state).includes(pdf.relPath));
+  createLanStore(peer, { fileColumns: columns }).applyState(state);
+  assert.equal(peer.get('SELECT receipt_path FROM debts WHERE id = ?', [saved.id]).receipt_path, pdf.relPath);
+  service.call('deleteDebt', { id: saved.id });
+  assert.deepEqual(removed, []);
+  const deleted = db.get("SELECT id FROM trash_items WHERE kind = 'debts'");
+  service.call('restoreTrash', { id: deleted.id });
+  assert.equal(row().receipt_path, pdf.relPath);
+});
+
+test('Borç formu güvenilir Sham Cash alanlarını ve onaylı orijinal baytları kayda gönderir', async () => {
+  const checks = [], errors = [];
+  const context = { console, document: { documentElement: { lang: 'tr' }, createElement: () => ({}), head: { appendChild() {} } },
+    window: { falcon: { call: async (method, p) => { checks.push([method, p.ref]); return { ok: true, data: {} }; },
+      files: { saveReceipt: async (bytes, name) => {
+        checks.push([name, ...bytes]); return { ok: true, data: { relPath: 'receipts/debt-test.pdf' } };
+      } } } } };
+  require('node:vm').runInNewContext(read('dist/assets/debt-receipt-falcon.js'), context);
+  const api = context.window.FalconDebtReceipt;
+  const doc = { to_name: 'Test alıcı', amount: '120', currency: 'USD', date: '15/12/2026' };
+  const reader = { directionOf: () => 'out', amountNum: Number, toIso: () => '2026-12-15' };
+  const fields = { ...api.receiptFields(doc, reader, {}), record_cash: false };
+  assert.equal(fields.direction, 'lent');
+  assert.equal(fields.person, doc.to_name);
+  assert.ok(!Object.hasOwn(api.receiptFields({ ...doc, amount: '' }, reader, {}), 'amount'));
+  const draft = { file: { name: 'Örnek.pdf' }, bytes: new Uint8Array([37,80,68,70,45]), fingerprint: 'c'.repeat(64), ref: '928100004' };
+  const run = async (method, payload) => {
+    assert.equal(method, 'saveDebt');
+    assert.equal(payload.amount, 120);
+    assert.equal(payload.receipt.originalName, draft.file.name);
+    assert.equal(payload.receipt.relPath, 'receipts/debt-test.pdf');
+    return { id: 5 };
+  };
+  await assert.rejects(api.save(run, {}, fields, draft, message => errors.push(message)), /DEBT_RECEIPT_REVIEW/);
+  assert.equal(checks.length, 0);
+  draft.confirmed = JSON.stringify([fields.person, fields.direction, fields.amount, fields.currency, fields.date, fields.record_cash]);
+  await assert.rejects(api.save(run, {}, { ...fields, amount: 125 }, draft, () => {}), /DEBT_RECEIPT_REVIEW/);
+  assert.equal(checks.length, 0);
+  assert.equal((await api.save(run, {}, fields, draft, () => {})).id, 5);
+  assert.deepEqual(checks, [['checkDebtReceipt', draft.ref], [draft.file.name, ...draft.bytes]]);
+});
+
 test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenlemede kimliği korunur', async () => {
   const db = await openDb();
   const svc = require('../electron/services').createServices(db);
@@ -1345,11 +1411,15 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(bundle.includes("old.amount_confirmed !== '1'"));
     assert.ok(bundle.includes("name: 'invoice-qr-reference'") && bundle.includes('saveInvoice, ensureInvoiceQr,'));
     assert.ok(h.includes('./assets/invoice-qr-falcon.js'));
+    assert.ok(h.includes('./assets/debt-receipt-falcon.js'));
+    assert.ok(bundle.includes("name: 'debt-shamcash-receipt'") && bundle.includes("debts: 'receipt_path'"));
+
     assert.ok(bundle.includes("name: 'note-attachments'") && bundle.includes("note_files: 'file_path'"));
     assert.ok(h.includes('./assets/note-files-falcon.js'));
     assert.strictEqual(fs.readFileSync(path.join(assets, 'note-files-falcon.js'), 'utf8'), read('dist/assets/note-files-falcon.js'));
     const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
     assert.ok(phoneUi.includes('FalconInvoiceQr?.accept(e.text)'));
+    assert.ok(phoneUi.includes('FalconDebtReceipt.editor('));
     assert.ok(phoneUi.includes('D.editParties(t.id'));
     assert.ok(phoneUi.includes('window.FalconNoteFiles.editor') && phoneUi.includes('window.FalconNoteFiles.list'));
     assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');

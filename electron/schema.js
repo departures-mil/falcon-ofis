@@ -1079,3 +1079,16 @@ migrations.push({
     CREATE UNIQUE INDEX idx_invoice_qr_id ON invoices(qr_id) WHERE qr_id IS NOT NULL;
   `,
 });
+
+migrations.push({
+  version: 39,
+  name: 'debt-shamcash-receipt',
+  sql: `
+    ALTER TABLE debts ADD COLUMN receipt_path TEXT;
+    ALTER TABLE debts ADD COLUMN receipt_name TEXT;
+    ALTER TABLE debts ADD COLUMN receipt_ref TEXT;
+    ALTER TABLE debts ADD COLUMN receipt_fingerprint TEXT;
+    CREATE UNIQUE INDEX idx_debts_receipt_ref ON debts(receipt_ref COLLATE NOCASE) WHERE receipt_ref IS NOT NULL;
+    CREATE UNIQUE INDEX idx_debts_receipt_fingerprint ON debts(receipt_fingerprint) WHERE receipt_fingerprint IS NOT NULL;
+  `,
+});

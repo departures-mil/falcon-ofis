@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.59': {
+      tr: "Borç ve alacak kayıtlarına Sham Cash PDF dekontu ekleyin. Okunan bilgileri forma aktarın ve kaydedince orijinal PDF’yi aynı kayıttan açın.",
+      en: "Attach Sham Cash PDF receipts to debts and receivables. Apply the scanned details and open the original PDF from the saved record.",
+      ar: "أرفق إيصالات شام كاش بصيغة PDF بسجلات الديون والمستحقات. انقل البيانات المقروءة وافتح الملف الأصلي من السجل المحفوظ."
+    },
     '1.90.58': {
       tr: "Telefon kamerasıyla Falcon Ofis bağlantı karekodunu okutun veya uygulama kamerasıyla mevcut fatura karekodunu tarayın. Kayıt açıldığında görüntüleyebilir ve uygulama kilidi açıldıktan sonra düzenleyebilirsiniz.",
       en: "Scan the Falcon Ofis link QR with your phone camera or scan an existing invoice QR in the app. Open the saved invoice and edit it after unlocking the app.",
