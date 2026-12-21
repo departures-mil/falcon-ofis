@@ -44,7 +44,7 @@ async function refresh() {
     if (!m || !m.version || !m.file || !m.sha256) return state;
     const want = [[m.file, Number(m.size), m.sha256]];
     for (const p of Object.values(m.patches || {})) if (p && p.file) want.push([p.file, Number(p.size), p.sha256]);
-    if (state.version === m.version && want.every(([n, s]) => state.files[n] === s)) return state;
+    if (state.manifest && state.version === m.version && want.every(([n, s]) => state.files[n] === s)) return state;
     if (!pack.verify('telefon', m.version, m.sha256, m.sig)) throw new Error('imza');
     fs.mkdirSync(dir, { recursive: true });
     const files = {};
@@ -62,7 +62,7 @@ async function refresh() {
       files[n] = s;
     }
     for (const f of fs.readdirSync(dir)) if (NAME_RE.test(f) && !files[f]) try { fs.rmSync(path.join(dir, f)); } catch (e) { /* */ }
-    state = { version: m.version, files, at: new Date().toISOString() };
+    state = { version: m.version, files, manifest: m, at: new Date().toISOString() };
     fs.writeFileSync(path.join(dir, 'durum.json'), JSON.stringify(state));
     return state;
   } catch (e) {
@@ -70,8 +70,12 @@ async function refresh() {
   } finally { busy = false; }
 }
 
-/** lan-server için: {ok, version, files: {ad: boyut}} */
-function info() { return { ok: !!state.version, version: state.version, files: state.files }; }
+/** Doğrulanan tam dosya hazırsa eşleşmiş telefona sürüm bilgisi de verilir. */
+function info() {
+  const cached = state.manifest;
+  const manifest = cached && state.files[cached.file] === Number(cached.size) ? cached : undefined;
+  return { ok: !!state.version, version: state.version, files: state.files, manifest };
+}
 
 /** Bir dosyanın parçası (base64). En çok 4 MB. */
 function part(name, start, len) {

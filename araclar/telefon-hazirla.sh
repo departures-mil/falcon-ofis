@@ -86,5 +86,6 @@ python3 araclar/patch-invoice-qr.py ui "$W"/assets/main-*.js
 python3 araclar/patch-debt-receipt.py service "$W"/assets/index-*.js
 python3 araclar/patch-debt-receipt.py ui "$W"/assets/main-*.js
 python3 araclar/patch-phone-update-prompt.py "$W"/assets/main-*.js
+python3 araclar/patch-phone-lan-update.py "$W"/assets/index-*.js "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"

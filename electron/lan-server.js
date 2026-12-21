@@ -176,6 +176,7 @@ async function start() {
   port = s.address().port;
   const p = state();
   if (!p.lanOn) { p.lanOn = true; savePrefs(p); }
+  phoneCache().refresh().catch(() => {});
   return info();
 }
 

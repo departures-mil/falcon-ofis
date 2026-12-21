@@ -18,7 +18,7 @@
       desk_on: 'Telefonda bu programı açın → 📶 → "QR kodu okut". Kod bir kez okutulur, sonra tek tuşla eşitlenir.',
       desk_off: 'Açınca bu bilgisayar aynı Wi‑Fi\'deki telefonlarınızla internetsiz eşitlenir. Windows "erişime izin ver" sorarsa İzin ver deyin.',
       code: 'Bağlantı kodu', reset: 'Eşleşmeyi sıfırla', reset_q: 'Eşleşmiş cihazlar yeniden QR okutmak zorunda kalır. Devam?',
-      scan: 'QR kodu okut', scan_hint: 'Bilgisayardaki QR kodu çerçeveye getirin', photo: 'Fotoğrafını çek',
+      scan: 'QR kodu okut', scan_hint: 'Bilgisayardaki Wi-Fi eşleştirme kodunu çerçeveye getirin', photo: 'Fotoğrafını çek', image: 'Görsel seç',
       manual: 'Kod ile bağlan', manual_ph: 'ör. 192.168.1.5:47123-ABCD2345', connect: 'Bağlan',
       paired: 'Eşleşmiş cihazlar', sync: 'Eşitle', forget: 'Unut', none: 'Henüz eşleşmiş cihaz yok.',
       finding: 'Cihaz aranıyor…', sending: 'Kayıtlar gönderiliyor…', merging: 'Kayıtlar birleştiriliyor…', photos: 'Fotoğraflar',
@@ -37,7 +37,7 @@
       desk_on: 'On the phone open this app → 📶 → "Scan QR code". Scan once, then sync with one tap.',
       desk_off: 'When on, this computer syncs with your phones on the same Wi‑Fi without internet. If Windows asks to allow access, choose Allow.',
       code: 'Connection code', reset: 'Reset pairing', reset_q: 'Paired devices will have to scan the QR code again. Continue?',
-      scan: 'Scan QR code', scan_hint: 'Point the camera at the QR code on the computer', photo: 'Take a photo of it',
+      scan: 'Scan QR code', scan_hint: 'Center the computer’s Wi-Fi pairing code', photo: 'Take a photo of it', image: 'Choose image',
       manual: 'Connect with code', manual_ph: 'e.g. 192.168.1.5:47123-ABCD2345', connect: 'Connect',
       paired: 'Paired devices', sync: 'Sync', forget: 'Forget', none: 'No paired devices yet.',
       finding: 'Looking for the device…', sending: 'Sending records…', merging: 'Merging records…', photos: 'Photos',
@@ -56,7 +56,7 @@
       desk_on: 'على الهاتف افتح هذا البرنامج ← 📶 ← "مسح رمز QR". يُمسح الرمز مرة واحدة ثم تتم المزامنة بلمسة واحدة.',
       desk_off: 'عند التشغيل يتزامن هذا الحاسوب مع هواتفك على نفس شبكة Wi‑Fi بدون إنترنت. إذا سأل Windows عن السماح بالوصول فاختر سماح.',
       code: 'رمز الاتصال', reset: 'إعادة تعيين الاقتران', reset_q: 'ستحتاج الأجهزة المقترنة إلى مسح رمز QR من جديد. متابعة؟',
-      scan: 'مسح رمز QR', scan_hint: 'وجّه الكاميرا إلى رمز QR على الحاسوب', photo: 'التقط صورة له',
+      scan: 'مسح رمز QR', scan_hint: 'ضع رمز اقتران Wi-Fi من الحاسوب في منتصف الإطار', photo: 'التقط صورة له', image: 'اختر صورة',
       manual: 'الاتصال بالرمز', manual_ph: 'مثال 192.168.1.5:47123-ABCD2345', connect: 'اتصال',
       paired: 'الأجهزة المقترنة', sync: 'مزامنة', forget: 'إزالة', none: 'لا توجد أجهزة مقترنة بعد.',
       finding: 'جارٍ البحث عن الجهاز…', sending: 'جارٍ إرسال السجلات…', merging: 'جارٍ دمج السجلات…', photos: 'الصور',
@@ -174,12 +174,17 @@
 
   function parseTarget(text) {
     const s = String(text || '').trim();
+    const ip = h => typeof h === 'string' && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(h) && h.split('.').every(x => +x <= 255);
+    const port = p => Number.isInteger(p) && p > 0 && p <= 65535;
     try {
       const j = JSON.parse(s);
-      if (j && j.t === 'lan1' && j.k) return { app: j.a, hosts: j.h || [], port: j.p, key: j.k, name: j.n || '' };
+      if (j && j.t === 'lan1' && Array.isArray(j.h) && /^[A-Z0-9]{8}$/i.test(j.k) && port(j.p)) {
+        const hosts = [...new Set(j.h.filter(ip))];
+        if (hosts.length) return { app: j.a, hosts, port: j.p, key: j.k, name: j.n || '' };
+      }
     } catch (e) { /* elle yazılmış kod olabilir */ }
-    const m = s.match(/(\d{1,3}(?:\.\d{1,3}){3})\s*:\s*(\d{2,5})\s*[-–·\s]\s*([A-Za-z2-9]{8})/);
-    if (m) return { app: A.app, hosts: [m[1]], port: +m[2], key: m[3].toUpperCase(), name: m[1] };
+    const m = s.match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*:\s*(\d{1,5})\s*[-–·\s]\s*([A-Za-z0-9]{8})$/);
+    if (m && ip(m[1]) && port(+m[2])) return { app: A.app, hosts: [m[1]], port: +m[2], key: m[3].toUpperCase(), name: m[1] };
     return null;
   }
 
@@ -316,81 +321,117 @@
     const q = window.qrcode(0, 'M');
     q.addData(String(text).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))); // QR yalnız ASCII taşır; JSON kaçışı
     q.make();
-    return q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    return q.createSvgTag({ cellSize: 6, margin: 24, scalable: true });
   }
 
-  function decodeImage(img) {
-    const c = document.createElement('canvas');
-    const sc = Math.min(1, 1400 / Math.max(img.naturalWidth || img.videoWidth || 1, img.naturalHeight || img.videoHeight || 1));
-    c.width = Math.round((img.naturalWidth || img.videoWidth) * sc);
-    c.height = Math.round((img.naturalHeight || img.videoHeight) * sc);
+  async function decodeImage(img, canvas, detector, live) {
+    const width = img.naturalWidth || img.videoWidth, height = img.naturalHeight || img.videoHeight;
+    if (!width || !height) return '';
+    const c = canvas;
     const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, c.width, c.height);
-    const d = g.getImageData(0, 0, c.width, c.height);
-    const r = window.jsQR(d.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
-    return r ? r.data : '';
+    const square = Math.round(Math.min(width, height) * 0.8);
+    const crop = [(width - square) / 2, (height - square) / 2, square, square];
+    for (const [x, y, w, h] of live ? [crop, [0, 0, width, height]] : [[0, 0, width, height], crop]) {
+      const sc = Math.min(1, 1600 / Math.max(w, h));
+      c.width = Math.max(1, Math.round(w * sc));
+      c.height = Math.max(1, Math.round(h * sc));
+      g.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+      if (typeof window.jsQR === 'function') {
+        const data = g.getImageData(0, 0, c.width, c.height);
+        const result = window.jsQR(data.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+        if (result && parseTarget(result.data)) return result.data;
+      }
+    }
+    if (detector) {
+      const results = await detector.detect(img).catch(() => []);
+      return results.find(r => parseTarget(r.rawValue))?.rawValue || '';
+    }
+    return '';
   }
 
-  /** Kamera / dosya seçici ile resim alır (uygulamaya özel yol verilmemişse). */
-  function pickImage() {
+  function pickImage(camera) {
     return new Promise(resolve => {
       const inp = document.createElement('input');
-      inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+      inp.type = 'file'; inp.accept = 'image/*';
+      if (camera) inp.setAttribute('capture', 'environment');
       inp.style.display = 'none';
       inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); resolve(f ? URL.createObjectURL(f) : ''); };
+      inp.oncancel = () => { inp.remove(); resolve(''); };
       document.body.appendChild(inp);
       inp.click();
     });
   }
 
-  /** Canlı kamera ile okur; açılamazsa fotoğraf çekerek okur. */
   function scan() {
-    return new Promise((resolve, reject) => {
+    return new Promise(resolve => {
       const box = document.createElement('div');
       box.className = 'lanx-scan';
       box.innerHTML = `<video playsinline muted></video><div class="lanx-frame"></div>
-        <p>${escH(tt('scan_hint'))}</p><div class="lanx-row"><button class="lanx-btn" data-x="photo">📷 ${escH(tt('photo'))}</button><button class="lanx-btn" data-x="close">✕ ${escH(tt('close'))}</button></div>`;
+        <p role="status">${escH(tt('scan_hint'))}</p><div class="lanx-row"><button class="lanx-btn" data-x="photo">📷 ${escH(tt('photo'))}</button><button class="lanx-btn" data-x="image">${escH(tt('image'))}</button><button class="lanx-btn" data-x="close">✕ ${escH(tt('close'))}</button></div>`;
       document.body.appendChild(box);
       const video = box.querySelector('video');
-      let stream = null, done = false;
-      const end = (v, err) => {
+      const hint = box.querySelector('p'), canvas = document.createElement('canvas');
+      let detector;
+      try { if (window.BarcodeDetector) detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+      let stream = null, done = false, picking = false, timer;
+      const end = v => {
         if (done) return; done = true;
+        clearTimeout(timer);
         if (stream) stream.getTracks().forEach(t => t.stop());
         box.remove();
-        if (err) reject(err); else resolve(v);
+        resolve(v);
       };
-      const fromPhoto = async () => {
-        if (stream) stream.getTracks().forEach(t => t.stop());
+      const fromPhoto = async camera => {
+        if (picking) return;
+        picking = true;
+        let url = '';
+        if (camera && stream) {
+          clearTimeout(timer);
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
         try {
-          const url = A.capturePhoto ? await A.capturePhoto() : await pickImage();
-          if (!url) return end('');
+          url = await pickImage(camera);
+          if (!url || done) return;
           const img = new Image();
-          img.onload = () => { const v = decodeImage(img); A.capturedDone && A.capturedDone(); v ? end(v) : end(null, new Error('e_qr')); };
-          img.onerror = () => end(null, new Error('e_qr'));
-          img.src = url;
-        } catch (e) { end(null, new Error('e_qr')); }
+          await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
+          const value = await decodeImage(img, document.createElement('canvas'), detector, false);
+          if (value) end(value);
+          else hint.textContent = tt('e_qr');
+        } catch (e) { hint.textContent = tt('e_qr'); }
+        finally {
+          if (url) URL.revokeObjectURL(url);
+          picking = false;
+          if (camera && !done && !stream) startCamera();
+        }
       };
       box.addEventListener('click', e => {
         const x = e.target.closest('[data-x]');
         if (!x) return;
         if (x.dataset.x === 'close') end('');
-        if (x.dataset.x === 'photo') fromPhoto();
+        if (x.dataset.x === 'photo' || x.dataset.x === 'image') fromPhoto(x.dataset.x === 'photo');
       });
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fromPhoto(); return; }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }).then(s => {
+      function startCamera() {
+        if (!navigator.mediaDevices?.getUserMedia) { hint.textContent = tt('e_cam'); return; }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(s => {
+        if (done) { s.getTracks().forEach(t => t.stop()); return; }
         stream = s;
         video.srcObject = s;
         video.play().catch(() => {});
-        const tick = () => {
+        const tick = async () => {
           if (done) return;
-          if (video.readyState >= 2 && video.videoWidth) {
-            const v = decodeImage(video);
-            if (v) return end(v);
+          if (!picking && video.readyState >= 2 && video.videoWidth) {
+            try {
+              const v = await decodeImage(video, canvas, detector, true);
+              if (!picking && v) return end(v);
+            } catch (e) {}
           }
-          setTimeout(tick, 180);
+          if (!done) timer = setTimeout(tick, 180);
         };
         tick();
-      }).catch(() => { toast(tt('e_cam')); fromPhoto(); });
+        }).catch(() => { if (!done) hint.textContent = tt('e_cam'); });
+      }
+      startCamera();
     });
   }
 
@@ -473,7 +514,7 @@
       if (info && typeof info.then === 'function') info = await info;
       if (typeof info === 'string') info = JSON.parse(info);
       if (info.on) {
-        const payload = JSON.stringify({ t: 'lan1', a: A.app, h: info.ips, p: info.port, k: info.key, n: A.deviceName ? A.deviceName() : info.name });
+        const payload = JSON.stringify({ t: 'lan1', a: A.app, h: info.ips, p: info.port, k: info.key });
         html += `<h4>${escH(tt('this_pc'))}</h4><p>${escH(tt('desk_on'))}</p><div class="lanx-qr">${qrSvg(payload)}</div>
           <div class="lanx-code">${escH((info.ips[0] || '?') + ':' + info.port + '-' + info.key)}</div>
           ${info.ips.length > 1 ? `<p class="mut" style="text-align:center;direction:ltr">${escH(info.ips.join('  ·  '))}</p>` : ''}
@@ -505,6 +546,11 @@
       status(repText(rep), 'ok');
       A.refresh && A.refresh();
       await paint();
+      if (!isDesk()) {
+        Promise.resolve(window.__falconUpdateCheck?.(true)).then(info => {
+          if (info?.available) close();
+        }).catch(() => {});
+      }
     } catch (e) {
       status('⚠️ ' + (String(e.message) === 'busy' ? tt('busy') : errText(e)), 'err');
     }

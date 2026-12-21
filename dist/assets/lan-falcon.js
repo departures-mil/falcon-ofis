@@ -168,6 +168,12 @@
       var tryAuto = function () { if (phoneDb()) window.LanCore.autoTry(); };
       setTimeout(tryAuto, 6000);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(tryAuto, 2500); });
+      var sync = F().sync;
+      if (sync?.onChanged && sync.status) sync.onChanged(function () {
+        Promise.resolve(sync.status()).then(function (state) {
+          if (!document.hidden && (state?.phase === 'quota' || state?.quotaUntil)) tryAuto();
+        }).catch(function () {});
+      });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

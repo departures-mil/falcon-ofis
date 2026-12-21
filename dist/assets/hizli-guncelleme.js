@@ -178,8 +178,7 @@
     try { var m = JSON.parse(localStorage.getItem('falcon-lan-meta') || 'null'); return (m && m.pairs) || []; } catch (e) { return []; }
   }
 
-  /** Eşleşmiş bilgisayarda bu dosya hazır mı? → {base, key} */
-  function lanFind(file, size) {
+  function fromLan(select) {
     var pairs = lanPairs();
     if (!pairs.length || !window.FalconLan || typeof window.FalconLan.lanHttp !== 'function') return Promise.resolve(null);
     var tries = [];
@@ -192,13 +191,23 @@
         if (r.status !== 200) return next();
         var j = null;
         try { j = JSON.parse(r.body); } catch (e) { /* */ }
-        if (j && j.ok && j.files && Number(j.files[file]) === Number(size)) return t;
-        return next();
+        return j && j.ok ? select(j, t) || next() : next();
       });
     };
     return next();
   }
 
+  /** Eşleşmiş bilgisayarda bu dosya hazır mı? → {base, key} */
+  function lanFind(file, size) {
+    return fromLan(function (j, t) { return Number(j.files?.[file]) === Number(size) ? t : null; });
+  }
+
+  function cachedManifest() {
+    return fromLan(function (j) {
+      var m = j.manifest;
+      return m && m.version === j.version && Number(j.files?.[m.file]) === Number(m.size) ? m : null;
+    });
+  }
   function b64ToU8(s) {
     var bin = atob(s);
     var u = new Uint8Array(bin.length);
@@ -474,5 +483,5 @@
     });
   }
 
-  window.FalconHizli = { download: download, storedGzip: storedGzip, buildRaw: buildRaw, crc32: crc32, readPack: readPack, version: 1 };
+  window.FalconHizli = { download: download, cachedManifest: cachedManifest, storedGzip: storedGzip, buildRaw: buildRaw, crc32: crc32, readPack: readPack, version: 1 };
 })();
