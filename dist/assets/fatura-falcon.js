@@ -679,7 +679,7 @@
       var q = window.qrcode(0, 'M'); q.addData(String(text)); q.make();
       var n = q.getModuleCount(), d = '';
       for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
-      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="' + (color || '#000') + '"/></svg>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges"><rect x="-4" y="-4" width="' + (n + 8) + '" height="' + (n + 8) + '" fill="#fff"/><path d="' + d + '" fill="' + (color || '#000') + '"/></svg>';
     } catch (e) { return ''; }
   }
   // Code 128-B (desen tablosu: JsBarcode, MIT)
@@ -697,7 +697,7 @@
   // GİB karekodundaki gibi JSON: satıcı / alıcı VKN, senaryo, tip, tarih, no, ETTN, para birimi, toplamlar
   function qrPayload(inv, cfg, tt) {
     var m = jparse(inv.meta, {}) || {};
-    var o = { vkntckn: (cfg.company || {}).tax || '', avkntckn: inv.customer_tax || '', senaryo: m.scenario || '', tip: m.inv_type || '', tarih: inv.date, no: inv.number, ettn: '',
+    var o = { vkntckn: (cfg.company || {}).tax || '', avkntckn: inv.customer_tax || '', senaryo: m.scenario || '', tip: m.inv_type || '', tarih: inv.date, no: inv.number, ettn: m.ettn || '',
       parabirimi: inv.currency_code === 'TRY' ? 'TRY' : inv.currency_code, malhizmettoplam: String(tt.subtotal) };
     Object.keys(tt.byRate).forEach(function (r) { o['kdvmatrah(' + r + ')'] = String(rnd(tt.byRate[r].base, inv.currency_code)); o['hesaplanankdv(' + r + ')'] = String(rnd(tt.byRate[r].tax, inv.currency_code)); });
     o.vergidahil = String(tt.total); o.odenecek = String(rnd(tt.total - (inv.paid || 0), inv.currency_code));
@@ -1298,9 +1298,12 @@
     return inv.number ? 'invoice_pv_' + String(inv.number) : '';
   }
 
+  var INVOICE_DATE_LABEL = { tr: 'Fatura Tarihi', en: 'Invoice Date', ar: 'تاريخ الفاتورة' };
+  var PAYMENT_DATE_LABEL = { tr: 'Ödeme Tarihi', en: 'Payment Due Date', ar: 'تاريخ استحقاق الدفع' };
+
   function invoiceHtml(inv, cfg, forPdf, summaryOverrides) {
     var lg = DOC[inv.lang] ? inv.lang : lang();
-    var D = DOC[lg], LB = LBL[lg] || LBL.tr, rtl = lg === 'ar', cur = inv.currency_code, tpl = tplOf(inv.template), P = PALETTE[tpl], gib = tpl === 'efatura';
+    var D = DOC[lg], LB = LBL[lg] || LBL.tr, rtl = lg === 'ar', cur = inv.currency_code, tpl = tplOf(inv.template), P = PALETTE[tpl], gib = tpl === 'efatura', corporate = tpl === 'falcon';
     var items = jparse(inv.items, []); if (!Array.isArray(items)) items = [];
     items = items.map(function (it) {
       if (!it) return it;
@@ -1367,8 +1370,8 @@
       if ((k === 'inv_type' || k === 'scenario') && meta[k]) return codeText(meta[k], lg, gib);
       return meta[k] || '';
     };
-    var LTR_META = { number: 1, ettn: 1, customization: 1, issue_time: 1, order_no: 1, waybill_no: 1, campaign: 1 };
-    var metaRows = layOn(cfg, 'meta').filter(function (f) { return metaVal(f.k); }).map(function (f) { return { k: f.k, label: fLabel('meta', f, lg), v: metaVal(f.k), ltr: LTR_META[f.k] || f.custom }; });
+    var LTR_META = { date: 1, due_date: 1, number: 1, ettn: 1, customization: 1, issue_time: 1, order_no: 1, waybill_no: 1, campaign: 1 };
+    var metaRows = layOn(cfg, 'meta').filter(function (f) { return metaVal(f.k); }).map(function (f) { return { k: f.k, label: corporate && !f.label && f.k === 'date' ? INVOICE_DATE_LABEL[lg] : corporate && !f.label && f.k === 'due_date' ? PAYMENT_DATE_LABEL[lg] : fLabel('meta', f, lg), v: metaVal(f.k), ltr: LTR_META[f.k] || f.custom }; });
     // v1.64: döviz kuru satırı varsayılan olarak GİZLİ; fatura başına (önizlemedeki «Döviz kuru») ya da Ayarlar → Fatura düzeni varsayılanıyla açılır.
     // Metin: önizlemede seçilen kurlar (inv._fx, ör. «1 USD = 51,17 TRY · 1 USD = 13.000 SYP»); yoksa düzenleyicide çeviride kullanılan kur (meta.fx_rate)
     var fxTxt = inv._fx != null ? inv._fx : meta.fx_rate;
@@ -1498,6 +1501,11 @@
       '.tt{text-align:' + (rtl ? 'left' : 'right') + '}.tt h1{margin:0;font-size:' + (rtl ? '26pt' : '24pt') + ';letter-spacing:' + (rtl ? '0' : '.14em') + ';font-weight:800;color:' + (tpl === 'falcon' ? '#fff' : P.accent) + '}' +
       '.tt .o{font-size:8.5pt;opacity:.75;margin-top:1mm}.meta{margin-top:3mm;font-size:9pt;line-height:1.55}.meta span{opacity:.75}.tt .l2{max-height:14mm;max-width:50mm;margin-bottom:2mm}' +
       '.body{padding:6mm 14mm 0;flex:1}' +
+      '.falcon-hd,.falcon-parties{direction:ltr}.falcon-hd .brand{min-width:0}.falcon-hd .brand img{max-width:38mm;object-fit:contain}.falcon-hd .co{overflow-wrap:anywhere}' +
+      '.falcon-doc{display:flex;align-items:center;justify-content:flex-end;gap:6mm;min-width:0}.falcon-doc .tt{text-align:right}.falcon-doc .l2{object-fit:contain}.falcon-qr{flex:none}.falcon-qr svg{display:block;width:31mm;height:31mm}' +
+      '.falcon-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6mm;margin-bottom:4mm;break-inside:avoid}.falcon-parties .box{min-width:0;overflow-wrap:anywhere}.falcon-parties .box>b{display:inline-block}' +
+      '.falcon-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 3mm;margin-top:3mm;border-top:1px solid ' + P.line + ';padding-top:2mm}.falcon-facts .first{grid-column:1/-1}.falcon-fact span{display:block;color:' + P.ink + ';opacity:.72;font-size:8pt;line-height:1.26}' +
+      '.falcon-fact b{font-size:9pt;font-weight:650;line-height:1.35}.falcon-extras{display:flex;flex-wrap:wrap;gap:1.5mm 5mm;margin-bottom:4mm;font-size:8.5pt;overflow-wrap:anywhere}.falcon-extras .falcon-fact span{display:inline;margin-inline-end:1mm}.falcon-doc-codes{display:flex;justify-content:space-between;align-items:center;gap:3mm;margin:0 0 4mm;flex-wrap:wrap}' +
       '.parties{display:flex;justify-content:space-between;gap:8mm;margin-bottom:5mm}' +
       '.box{flex:1;background:' + P.soft + ';border-' + (rtl ? 'right' : 'left') + ':3px solid ' + P.accent + ';padding:4mm 5mm;border-radius:2mm;font-size:9.5pt;line-height:1.6}' +
       '.box h3{margin:0 0 1.5mm;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.box b{font-size:11.5pt}.box .k,.gb .k{opacity:.7}' +
@@ -1545,7 +1553,24 @@
       '.g-bc{margin-top:3mm}.g-bc svg{width:100%;height:14mm;display:block}.g-bc .t{font-size:7pt;text-align:center;letter-spacing:.05em}' +
       '.g-ettn{padding:3mm 14mm 0;font-size:9pt}.g-st{margin-top:2mm}';
     var stamp = hasStatus(inv.template) ? '<span class="st ' + st + '">' + esc(D['st_' + st] || '') + '</span>' : '';
-    var custBlock = '<b>' + esc(inv.customer_name) + '</b>' + custLines(gib).map(function (x) { return '<br>' + x; }).join('');
+    var custBlock = '<b dir="auto">' + esc(inv.customer_name) + '</b>' + custLines(gib).map(function (x) { return '<br>' + x; }).join('');
+    var corporateHeader = function () {
+      var direction = rtl ? 'rtl' : 'ltr';
+      var otherRows = metaRows.filter(function (row) { return ['number', 'date', 'due_date'].indexOf(row.k) < 0; });
+      var fact = function (row) {
+        return '<div class="falcon-fact' + (row.k === 'number' ? ' first' : '') + '"><span>' + esc(row.label) + '</span><b' + (row.ltr ? ' dir="ltr"' : '') + '>' + esc(row.v) + '</b></div>';
+      };
+      var dates = ['number', 'date', 'due_date'].map(function (key) { return metaRows.find(function (row) { return row.k === key; }); }).filter(Boolean);
+      return '<div class="hd falcon-hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co" dir="' + direction + '"><b>' + esc(c.name || '') + '</b></div></div>' +
+        '<div class="falcon-doc"><div class="tt" dir="' + direction + '">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(D.title) + '</h1></div>' +
+        (qr ? '<div class="falcon-qr" role="img" aria-label="QR">' + qr + '</div>' : '') + '</div></div>' +
+        '<div class="body"><div class="falcon-parties"><div class="box falcon-seller" dir="' + direction + '"><h3>' + esc(D.seller) + '</h3><b dir="auto">' + esc(c.name || '') + '</b>' +
+        (contact.length ? '<br>' + contact.join('<br>') : '') + '</div>' +
+        '<div class="box falcon-buyer" dir="' + direction + '"><h3>' + esc(D.billTo) + '</h3>' + custBlock +
+        (dates.length ? '<div class="falcon-facts">' + dates.map(fact).join('') + '</div>' : '') + '</div></div>' +
+        '<div class="falcon-extras">' + otherRows.concat({ label: D.currency, v: cur, ltr: true }).map(fact).join('') + '</div>' +
+        ((stamp || bc) ? '<div class="falcon-doc-codes">' + stamp + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '');
+    };
     var body;
     if (gib) {
       var earsiv = /ar[sş]iv/i.test(meta.scenario || '');
@@ -1573,14 +1598,14 @@
         '<div class="inv" dir="' + (rtl ? 'rtl' : 'ltr') + '" lang="' + lg + '">' +
         (tpl !== 'minimal' ? '<img class="wmlogo" src="' + falconLogo(P.ink, false) + '" alt="">' : '') +
         (st === 'cancelled' ? '<div class="wm">' + esc(D.st_cancelled) + '</div>' : '') +
-        '<div class="hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co"><b>' + esc(c.name || '') + '</b>' + contact.join('<br>') + '</div></div>' +
+        (corporate ? corporateHeader() : '<div class="hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co"><b>' + esc(c.name || '') + '</b>' + contact.join('<br>') + '</div></div>' +
         '<div class="tt">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(D.title) + '</h1><div class="meta">' +
         metaRows.filter(function (r) { return r.k !== 'ettn'; }).map(function (r) { return '<span>' + esc(r.label) + ':</span> ' + (r.ltr ? '<b dir="ltr">' + esc(r.v) + '</b>' : esc(r.v)); }).join('<br>') +
         '<br><span>' + D.currency + ':</span> ' + esc(cur) + '</div></div></div>' +
         '<div class="body"><div class="parties"><div class="box"><h3>' + D.billTo + '</h3>' + custBlock + '</div>' +
         // v1.64: «Fatura özeti» kartı kaldırıldı (ödenecek tutar toplamlarda); durum damgası + karekod + barkod sağda kalır
         ((stamp || qr || bc) ? '<div class="stbox">' + stamp + ((qr || bc) ? '<div class="codes">' + (qr ? '<div class="qr">' + qr + '</div>' : '') + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '') + '</div>' : '') + '</div>' +
-        metaRows.filter(function (r) { return r.k === 'ettn'; }).map(function (r) { return '<div style="font-size:8.5pt;margin:-4mm 0 4mm"><span style="opacity:.7">' + esc(r.label) + ':</span> ' + L(r.v) + '</div>'; }).join('') +
+        metaRows.filter(function (r) { return r.k === 'ettn'; }).map(function (r) { return '<div style="font-size:8.5pt;margin:-4mm 0 4mm"><span style="opacity:.7">' + esc(r.label) + ':</span> ' + L(r.v) + '</div>'; }).join('')) +
         '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
         '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
         '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
@@ -2935,7 +2960,7 @@
         { name: t('previewSampleItem2'), code: 'EGT.002', depot: 'D1', qty: 4, unit: t('unitHour'), price: c === 'SYP' ? 200000 : c === 'TRY' ? 3000 : 90 }];
       if (pl) items.forEach(function (it) { it.vat = tr; });
       var tt = calcTotals(items, 0, tr, c, pl);
-      return { number: (cfg.prefix || 'FAL') + '-' + today().slice(0, 4) + '-0001', date: today(), due_date: '', customer_name: t('previewSampleCust'),
+      return { number: (cfg.prefix || 'FAL') + '-' + today().slice(0, 4) + '-0001', date: today(), due_date: today(), customer_name: t('previewSampleCust'),
         customer_phone: '+90 555 000 00 00', customer_address: 'Örnek Mah. 1. Cad. No: 5', customer_tax: '1234567890', currency_code: c, items: JSON.stringify(items), subtotal: tt.subtotal, discount: 0, tax_rate: pl ? 0 : tr, tax: tt.tax,
         total: tt.total, paid: rnd(tt.total / 2, c), status: 'partial', template: d.template || 'falcon', lang: d.lang || lang(), note: '',
         meta: JSON.stringify({ scenario: d.scenario || 'TEMELFATURA', inv_type: d.inv_type || 'SATIS', customization: d.customization || 'TR1.2', issue_time: nowTime(), 'c.tax_office': 'Örnek V.D.', 'c.city': 'İSTANBUL' }) };
@@ -3550,7 +3575,7 @@
               return field(fLabel('meta', f, lang()), w, { span: 2, group: true });
             }
           }
-          return field(fLabel('meta', f, lang()), x, f.k === 'number' ? { hint: t('invNoHint') } : null);
+          return field(f.k === 'due_date' && !f.label ? PAYMENT_DATE_LABEL[lang()] : fLabel('meta', f, lang()), x, f.k === 'number' ? { hint: t('invNoHint') } : null);
         });
         var lockedCurrency = !!(inv && num(inv.paid) > 0);
         var fxChoices = el('div', { class: 'fat-seg fat-fx-choices', role: 'group', 'aria-label': t('currency') });

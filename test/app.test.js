@@ -397,6 +397,30 @@ test('Fatura özet satırları bağımsız olarak önizleme ve PDF çıktısınd
   assert.deepStrictEqual(inv, original);
 });
 
+test('Falcon fatura şablonu satıcıyı solda, alıcıyı ve tarihleri sağda, karekodu üstte gösterir', () => {
+  const window = { qrcode: require('../dist/assets/qrcode-gen.js') };
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const html = window.FalconFatura.html;
+  const inv = { lang: 'tr', template: 'falcon|nb', currency_code: 'USD', number: 'FAL-2026-0099',
+    date: '2026-12-21', due_date: '2027-01-05', customer_name: 'Örnek Alıcı A.Ş.',
+    items: '[{"name":"Modül","qty":1,"price":100}]', subtotal: 100, total: 100 };
+  const cfg = { company: { name: 'Falcon System', address: 'Satıcı adresi' }, layout: {} };
+  for (const pdf of [false, true]) {
+    const out = html(inv, cfg, pdf);
+    const markup = pdf ? out : out.body;
+    assert.match(markup, /class="falcon-qr"[^>]*><svg/);
+    const seller = markup.indexOf('class="box falcon-seller"');
+    const buyer = markup.indexOf('class="box falcon-buyer"');
+    assert.ok(seller > 0 && buyer > seller);
+    assert.ok(markup.slice(seller, buyer).includes('Satıcı adresi'));
+    assert.match(markup.slice(buyer), /Örnek Alıcı A\.Ş\.[\s\S]*Fatura Tarihi[\s\S]*21\.12\.2026[\s\S]*Ödeme Tarihi[\s\S]*05\.01\.2027/);
+  }
+  assert.ok(html({ ...inv, due_date: '' }, cfg, false).body.indexOf('Ödeme Tarihi') < 0);
+  assert.ok(html({ ...inv, template: 'falcon|nb|nq' }, cfg, false).body.indexOf('class="falcon-qr"') < 0);
+  assert.ok(html(inv, { ...cfg, layout: { qr: false } }, true).indexOf('class="falcon-qr"') < 0);
+  assert.ok(html({ ...inv, template: 'classic' }, cfg, false).body.indexOf('class="box falcon-seller"') < 0);
+});
+
 test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>
