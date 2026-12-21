@@ -460,6 +460,8 @@ test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenl
   assert.equal(qr.parse('https://example.test/invoice/' + key), null);
   const legacy = qr.parse(JSON.stringify({ no: fields.number, tarih: fields.date, parabirimi: 'USD', ettn: '', vergidahil: '250' }));
   assert.equal((await lookup(legacy)).id, existing.id);
+  const noEttn = qr.parse(JSON.stringify({ no: fields.number, tarih: fields.date, parabirimi: 'USD', vergidahil: '250' }));
+  assert.equal((await lookup(noEttn)).id, existing.id, 'ETTN alanı olmayan QR da okunur');
   assert.equal((await lookup({ ...legacy, currency: 'SYP' })).id, existing.id, 'çıktı para birimi değişse de tek kayıt bulunur');
   assert.equal(await lookup({ ...legacy, date: '2026-12-14' }), null);
   assert.equal(await qr.lookup(legacy, async () => [get(), { ...get(), id: existing.id + 1, currency_code: 'SYP' }]), null, 'belirsiz kayıt açılmaz');
@@ -509,6 +511,33 @@ test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenl
   payloads = [];
   win.FalconFatura.html({ ...get(), template: 'falcon|nq' }, { company: {} }, true);
   assert.equal(payloads.length, 0, 'kullanıcının mevcut QR kapatma seçeneği korunur');
+});
+
+test('Fatura PDF çıktısı toplu standart ayarını ve sonraki fatura tercihlerini uygular', async () => {
+  const settings = new Map([
+    ['invoice_defaults', JSON.stringify({ template: 'falcon', lang: 'en', vat_on: false })],
+    ['invoice_pv_Q-001', JSON.stringify({ tpl: 'minimal', lang: 'tr', summaryRows: { paid: false } })],
+    ['invoice_output_standard_batch', JSON.stringify({ token: 'batch-1', keys: ['invoice_pv_Q-001'] })]
+  ]);
+  const window = { falcon: {
+    settings: { get: async key => settings.get(key) },
+    report: { savePdf: (html, name) => ({ html, name }) }
+  } };
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const inv = { id: 1, number: 'Q-001', lang: 'tr', template: 'minimal', currency_code: 'USD',
+    items: '[{"name":"Module","qty":1,"price":100}]', subtotal: 100, tax_rate: 20, tax: 20, total: 120, paid: 50 };
+  const original = JSON.stringify(inv);
+  const first = await window.FalconFatura.savePdf(inv);
+  assert.equal(first.name, 'INVOICE-Q-001.pdf');
+  assert.match(first.html, /data-invoice-section="items"/);
+  assert.match(first.html, /Tax \(20%\)/);
+  assert.match(first.html, />Paid</);
+  assert.match(first.html, /120\.00 \$/);
+  assert.equal(JSON.stringify(inv), original);
+  settings.set('invoice_pv_Q-001', JSON.stringify({ standard: true, standardToken: 'batch-1', lang: 'tr', summaryRows: { paid: false } }));
+  const second = await window.FalconFatura.savePdf(inv);
+  assert.equal(second.name.toUpperCase(), 'FATURA-Q-001.PDF');
+  assert.doesNotMatch(second.html, />Ödenen</);
 });
 
 test('Fatura özet satırları bağımsız olarak önizleme ve PDF çıktısından gizlenir', () => {

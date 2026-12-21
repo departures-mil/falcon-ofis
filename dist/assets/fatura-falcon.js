@@ -1298,6 +1298,31 @@
     return inv.number ? 'invoice_pv_' + String(inv.number) : '';
   }
 
+  var STANDARD_BATCH_KEY = 'invoice_output_standard_batch';
+  var STANDARD_UI = {
+    tr: { all: 'Bütün Faturalar', one: 'Standart ayar', allConfirm: 'Tüm kayıtlı faturalara Fatura ayarları uygulansın mı? Faturaya özel çıktı düzenlemeleri sıfırlanacak.', oneConfirm: '{n} numaralı faturaya Fatura ayarları uygulansın mı? Faturaya özel çıktı düzenlemeleri sıfırlanacak.', done: 'Standart fatura düzeni uygulandı.' },
+    en: { all: 'All Invoices', one: 'Apply standard', allConfirm: 'Apply Invoice settings to all saved invoices and reset their individual output customizations?', oneConfirm: 'Apply Invoice settings to invoice {n} and reset its output customizations?', done: 'Standard invoice layout applied.' },
+    ar: { all: 'جميع الفواتير', one: 'تطبيق الإعداد القياسي', allConfirm: 'هل تريد تطبيق إعدادات الفاتورة على جميع الفواتير المحفوظة وإعادة تعيين تخصيصات الإخراج؟', oneConfirm: 'هل تريد تطبيق إعدادات الفاتورة على الفاتورة {n} وإعادة تعيين تخصيصات الإخراج؟', done: 'تم تطبيق تنسيق الفاتورة القياسي.' }
+  };
+  function loadInvoicePreview(key) {
+    if (!key) return Promise.resolve({});
+    return Promise.all([sget(key), sget(STANDARD_BATCH_KEY)]).then(function (values) {
+      var saved = jparse(values[0], {}), batch = jparse(values[1], null);
+      if (batch?.token && Array.isArray(batch.keys) && batch.keys.includes(key) && saved.standardToken !== batch.token) {
+        return { standard: true, standardToken: batch.token };
+      }
+      return saved;
+    });
+  }
+  function invoiceOutput(inv, cfg, saved) {
+    var defaults = cfg.defaults || {};
+    var template = saved.standard ? withVat(withStatus(tplOf(defaults.template), defaults.status_stamp !== false), hasVat(inv.template)) : inv.template;
+    return Object.assign({}, inv, {
+      template: saved.tpl || template,
+      lang: DOC[saved.lang] ? saved.lang : (saved.standard && DOC[defaults.lang] ? defaults.lang : inv.lang)
+    });
+  }
+
   var INVOICE_DATE_LABEL = { tr: 'Fatura Tarihi', en: 'Invoice Date', ar: 'تاريخ الفاتورة' };
   var PAYMENT_DATE_LABEL = { tr: 'Ödeme Tarihi', en: 'Payment Due Date', ar: 'تاريخ استحقاق الدفع' };
 
@@ -1978,10 +2003,9 @@
   }
   function savePdf(inv) {
     var key = inv.id && invoicePreviewKey(inv);
-    return Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(), key ? sget(key) : Promise.resolve('')]).then(function (res) {
-      var cfg = res[0], preview = jparse(res[1], {});
-      var name = (DOC[inv.lang] || DOC.tr).title.replace(/\s/g, '') + '-' + String(inv.number).replace(/[^\w.-]+/g, '_') + '.pdf';
-      return F().report.savePdf(invoiceHtml(inv, cfg, true, preview.summaryRows), name, { open: false });
+    return Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(), loadInvoicePreview(key)]).then(function (res) {
+      var cfg = res[0], preview = res[1], output = preview.standard ? invoiceOutput(inv, cfg, preview) : inv;
+      return F().report.savePdf(invoiceHtml(output, cfg, true, preview.summaryRows), pdfName(output), { open: false });
     });
   }
 
@@ -2432,6 +2456,26 @@
       });
     }
 
+    var applyingStandard = false;
+    async function applyInvoiceStandard(inv) {
+      if (applyingStandard) return;
+      applyingStandard = true;
+      var ui = STANDARD_UI[lang()];
+      try {
+        if (!await confirmBox(inv ? ui.oneConfirm.replace('{n}', inv.number) : ui.allConfirm)) return;
+        if (inv) {
+          var batch = jparse(await F().settings.get(STANDARD_BATCH_KEY), null);
+          await sset(invoicePreviewKey(inv), JSON.stringify({ standard: true, standardToken: batch?.token || '' }));
+        } else {
+          var rows = await q('SELECT DISTINCT number FROM invoices WHERE number IS NOT NULL');
+          await sset(STANDARD_BATCH_KEY, JSON.stringify({ token: uuid(), keys: rows.map(invoicePreviewKey).filter(Boolean) }));
+        }
+        toast(ui.done);
+      } catch (e) {
+        toast(String(e && e.message || e), 'error');
+      } finally { applyingStandard = false; }
+    }
+
     function drawHead() {
       head.innerHTML = '';
       var qIn = el('input', { type: 'search', placeholder: t('search'), value: flt.q, oninput: function (e) { flt.q = e.target.value; load(); } });
@@ -2444,6 +2488,7 @@
       updateMergeButton();
       head.appendChild(el('div', { class: 'actions' }, [mergeButton,
         el('button', { type: 'button', class: 'btn', text: '⚙ ' + t('settings'), onclick: function () { openSettings(); } }),
+        el('button', { type: 'button', class: 'btn', text: '▤ ' + STANDARD_UI[lang()].all, onclick: function () { applyInvoiceStandard(null); } }),
         el('button', { type: 'button', class: 'btn', title: t('fromPdfHint'), text: '📄 ' + t('fromPdf'), onclick: function () { pickPdf(function (data) { openEditor(null, data); }); } }),
         el('button', { type: 'button', class: 'btn primary', text: '+ ' + t('newInv'), onclick: function () { openEditor(null); } })
       ]));
@@ -2533,6 +2578,7 @@
           action(t('pfBtn'), null, function () { openFiles(r); }, '', [el('span', { text: '🔒' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
           action(t('edit'), '✎', function () { openEditor(r); }),
           action(t('copyInvoice'), '⧉', function () { openEditor(r, null, true); }),
+          action(STANDARD_UI[lang()].one, '⚙', function () { applyInvoiceStandard(r); }),
           action(t(r.status === 'cancelled' ? 'uncancel' : 'cancel'), r.status === 'cancelled' ? '↺' : '⊘', function () { toggleCancel(r); }),
           action(t('del'), '🗑', function () { del(r); }, 'danger-soft')
         ];
@@ -2581,14 +2627,14 @@
         // v1.64: önizleme durumu fatura başına kalıcı (settings `invoice_pv_<no>`, eşitlenir):
         //   ed {tr|en|ar: [{o: orijinal metin, i: aynı metnin kaçıncısı, n: yeni metin}]}, cur (çıktı para birimi), rates {TRY, SYP} (kullanılan kur, 1 USD =),
         //   fxc (kur satırında gösterilecek birimler), lang / tpl (yalnız kayıtlı faturanın listeden önizlemesinde)
-        return Promise.all([pvKey ? sget(pvKey) : Promise.resolve(''), opts.sampleCurrentRates ? Promise.resolve({ USD: 1 }) : loadRates()]).then(function (r0) {
-          if (alive) start(cfg, jparse(r0[0], {}) || {}, r0[1]);
+        return Promise.all([loadInvoicePreview(pvKey), opts.sampleCurrentRates ? Promise.resolve({ USD: 1 }) : loadRates()]).then(function (r0) {
+          if (alive) start(cfg, r0[0], r0[1]);
         });
       }).catch(function (error) { if (alive) toast(errText(error) || String(error.message || error), 'error'); });
       function start(cfg, pvs, dbRates) {
         if (!pvs.ed || typeof pvs.ed !== 'object') pvs.ed = {};
         var cur = Object.assign({}, inv);
-        if (!opts.onChange && inv.id) { if (DOC[pvs.lang]) cur.lang = pvs.lang; if (pvs.tpl) cur.template = pvs.tpl; }
+        if (!opts.onChange && inv.id) cur = invoiceOutput(inv, cfg, pvs);
         if (!DOC[cur.lang]) cur.lang = lang();
         var orig = inv.currency_code;
         var invoiceFxDay = jparse((jparse(inv.meta, {}) || {}).fx_day, null);

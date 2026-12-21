@@ -25,9 +25,9 @@
       if (typeof json.no !== 'string' || !json.no.trim() || json.no.length > 160 ||
           typeof json.tarih !== 'string' || !legacyDate.test(json.tarih) ||
           typeof json.parabirimi !== 'string' || !/^[A-Z]{3}$/.test(json.parabirimi) ||
-          !Object.hasOwn(json, 'ettn') || typeof json.ettn !== 'string' || json.ettn.length > 64 ||
           !Object.hasOwn(json, 'vergidahil')) return null;
-      return { number: json.no.trim(), date: json.tarih, currency: json.parabirimi, ettn: json.ettn.trim().toLowerCase(),
+      return { number: json.no.trim(), date: json.tarih, currency: json.parabirimi,
+        ettn: typeof json.ettn === 'string' && json.ettn.length <= 64 ? json.ettn.trim().toLowerCase() : '',
         buyerTax: typeof json.avkntckn === 'string' && /^\d{10,11}$/.test(json.avkntckn) ? json.avkntckn : '' };
     } catch {
       return null;
