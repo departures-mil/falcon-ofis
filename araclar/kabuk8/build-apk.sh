@@ -45,6 +45,7 @@ for activity in ('MainActivity', 'ShareActivity'):
     pattern = r'<activity\b(?=[^>]*android:name="(?:com\.falcon\.ofis)?\.' + activity + r'")[^>]*>'
     s, activities = re.subn(pattern, app_label, s)
     assert activities == 1, activity
+s = re.sub(r'android:label="Falcon Ofis(?: 2)?"', 'android:label="Falcon Office"', s)
 
 for perm in ('android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MANAGE_EXTERNAL_STORAGE'):
     if perm not in s:
@@ -167,6 +168,9 @@ grep -Eq "^launchable-activity: name='com\.falcon\.ofis\.MainActivity'[[:space:]
 manifest=$("$BT/aapt2" dump xmltree "$apk" --file AndroidManifest.xml)
 grep -Fq 'com.falcon.ofis.InvoiceLinkActivity' <<< "$manifest"
 grep -Fq 'falcon-ofis' <<< "$manifest"
+if grep -Eq ':label.*="Falcon Ofis( 2)?"' <<< "$manifest"; then
+  echo "Android etiketlerinden biri eski uygulama adını kullanıyor"; exit 1
+fi
 python3 - "$WWW" "$apk" <<'PY'
 from pathlib import Path
 from zipfile import ZipFile
