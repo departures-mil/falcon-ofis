@@ -1,46 +1,46 @@
 {
- "version": "1.90.65",
- "notes": "Android uygulamasının adı Falcon Office olarak gösterilir. Windows aynı anda tek bir Falcon Ofis örneği çalıştırır.",
- "size": 16724572,
- "sha256": "7f96b23f787442daf0b24e18e37c854d9df4b65ff08825cb90405583d8732bfb",
- "sig": "MEUCIQDpOYoShJfFitoRFJM3K2FNefROBlaCSsiVNAcGLLtnRQIgafke+UXcfgorkJMW65X+mRvmCjSqFYNHjTCIOYe2lDc=",
- "file": "telefon-1.90.65.fopk",
+ "version": "1.90.66",
+ "notes": "Eşleşmiş Windows bilgisayarı, imzalı Falcon Office APK güncellemesini de önbelleğe alır ve telefon internetsizken Wi-Fi üzerinden sunar.",
+ "size": 16724565,
+ "sha256": "8aec73f698dfdd64a74058042a095963d44b968caa34aa50cd2a709fa4bbbd5d",
+ "sig": "MEUCIBP+r+l5HI2PWYvUxh8wVJ6ACtGVwXYLh3oac02vWMDQAiEAx2AIR+b4EETa/7fWYbLTG0/996Q9L28r3mIzHksF+7E=",
+ "file": "telefon-1.90.66.fopk",
  "minShell": 10,
- "publishedAt": "2026-12-21T19:52:41.224Z",
+ "publishedAt": "2026-12-21T20:04:01.616Z",
  "raw": {
   "size": 27432198,
-  "sha256": "704746a7790ff6e6e7c53360298598a26d1a67c311638a0fee815daab0147960",
-  "sig": "MEYCIQCnd2dcTBmyt5RV67FdtF7OsMRHvr18cOUpMRSmwZcjWwIhAKm+sYjR47TgxpIuaO7IjA6veiqYHtPzaRwMUH4v+QTY"
+  "sha256": "94727cfc75a450e516101cef3273aa3abad07e35867a07f7cdd172a201cdf49b",
+  "sig": "MEUCIQDm/jtnait/kJQsrqGuU2m00uNdy+ii5rT449r4HOZbSwIgBtUgRgVPI8cGrtQdx0Ffwqu64+6MqHTmyEUQ7Cv6nqc="
  },
  "patches": {
-  "1.90.63": {
-   "file": "telefon-yama-1.90.63-1.90.65.fopk",
+  "1.90.65": {
+   "file": "telefon-yama-1.90.65-1.90.66.fopk",
    "size": 163914,
-   "sha256": "4fb15e562a95583f8f09f7c8b5250f6d0d8b146f8fbd03f9a21daa64bb979ca9",
+   "sha256": "8856e34cc111a331ed32d248aa47b526e749bfaa83221599c8352f82cf8297fc",
+   "changed": 3
+  },
+  "1.90.63": {
+   "file": "telefon-yama-1.90.63-1.90.66.fopk",
+   "size": 163914,
+   "sha256": "156de4df9aabea501240c8e296073519111ebbadb56ff443762b50c7bad27534",
    "changed": 3
   },
   "1.90.62": {
-   "file": "telefon-yama-1.90.62-1.90.65.fopk",
+   "file": "telefon-yama-1.90.62-1.90.66.fopk",
    "size": 515522,
-   "sha256": "82c7c45853a71e2c05ff02dc899c25268c37dba15ab624cdff2a66eaffdbc278",
+   "sha256": "7140ffd2c23ac5be662e6e771ea188e07d2cf495e7129349882ab87abd0e74de",
    "changed": 7
   },
   "1.90.61": {
-   "file": "telefon-yama-1.90.61-1.90.65.fopk",
-   "size": 684422,
-   "sha256": "48bedae8f7998c04381cd5f106365979b89e9ae1e18b5936393d7007e474c409",
+   "file": "telefon-yama-1.90.61-1.90.66.fopk",
+   "size": 684423,
+   "sha256": "dfac1d27d2d6ba15c4d7e74c60baee8a04aaad7946d4da2d9526ab8b743c147f",
    "changed": 9
   },
   "1.90.60": {
-   "file": "telefon-yama-1.90.60-1.90.65.fopk",
-   "size": 684422,
-   "sha256": "53429e15dd501aa722f931f3c47744fc5a65709de31337a2969757ef77847720",
-   "changed": 9
-  },
-  "1.90.59": {
-   "file": "telefon-yama-1.90.59-1.90.65.fopk",
+   "file": "telefon-yama-1.90.60-1.90.66.fopk",
    "size": 684423,
-   "sha256": "1af57ab0d261c4a998260fc2b75b5b87bf8fdfbce3005b6e0c67a8c3174fe60c",
+   "sha256": "67c9c4a8ccd66cef40f172391d659d8d3f06ee61b4b897e4180fff0054bd01ca",
    "changed": 9
   }
  },
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    607,
-   "b137cb6e7f5c926a47190b65fdf8eebf0d40d3b7522b452330324941f8b226c5"
+   "d4512133bcbe404be33ddb5fe42baf47a289748068998d36e715e5bfe50647ea"
   ],
   [
    "assets/ai-models.js",
@@ -113,7 +113,7 @@
   [
    "assets/index-j5p7v7a8.js",
    408015,
-   "15f983bda28357e6fb0d7e8ac8c3686a4053b20e931d9b189ac7cededee27c12"
+   "6898c7d730a39b947630c8ca45b30bfafae20e69965e23a8b3c92e39516980ff"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -683,7 +683,7 @@
   [
    "assets/shamcash-falcon.js",
    169434,
-   "c3d38876a6f43a943c21bfc795dfc5e91181ede0972fb19b5141df1027a3ed33"
+   "4008769bd0f69b7708a4b014ea808c9fb746844093ae3f7c5df233d696af0d97"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -791,10 +791,9 @@
    "c218a5dd1a3c4eca6e8f2f2663e0bf6dc33a7914a5ac1436804dd39eb3a4dbb6"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.65.apk",
- "apkVersion": "1.90.65",
+ "apkFile": "Falcon-Ofis-v1.90.66.apk",
+ "apkVersion": "1.90.66",
  "apkSize": 17796473,
- "apkSha256": "327b4da44df4f1a748138e03039dc836db5b992fe06ca4c7d47054a1d7d129fe",
- "apkSig": "MEUCID4Gf86QCsXI+cauo7Z6bKDbHO5ZVPIjJg3HjhbrY6UnAiEApMI5Th0/XdV303PEo4vHz0j78cz+2//2ncLFxoOaeqM=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@f32f8e8879b93a3bf079942a7a0a44c573c480cc/guncelleme/"
+ "apkSha256": "a7fec3440d1bf7d33fae34e90a548490cf05c2027c2b1c4c413103fa15ea8619",
+ "apkSig": "MEQCIG2TLfY9PajlkcvBw84v+uT8L8TtkoUsyexSvjpFppc7AiAcQCxwY1PgR0bZOKrG+HvDbB375pweMj+4USkG3w6Rnw=="
 }
