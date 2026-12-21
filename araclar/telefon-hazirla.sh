@@ -89,3 +89,5 @@ python3 araclar/patch-phone-update-prompt.py "$W"/assets/main-*.js
 python3 araclar/patch-phone-lan-update.py "$W"/assets/index-*.js "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"
+
+for f in "$W"/assets/main-*.js; do python3 araclar/patch-cloud-count.py "$f"; done
