@@ -1,5 +1,5 @@
 {
-  "tr": "Falcon fatura şablonunda satıcı solda, alıcı sağda yer alıyor. Ödeme tarihi alıcı bilgilerine, karekod ise sağ üst köşeye eklendi.",
-  "en": "The Falcon invoice places the seller on the left and the buyer on the right, with a payment due date and a QR code at the top right.",
-  "ar": "يعرض قالب فالكون البائع يسارًا والمشتري يمينًا، مع تاريخ استحقاق الدفع ورمز QR أعلى اليمين."
+  "tr": "Falcon System fatura bölümlerini sürükleyerek sırala, başlıkları değiştir, metin kutusu ekle ve düzenini örnek faturada dene.",
+  "en": "Reorder Falcon System invoice sections, edit headings, add text boxes and try the layout on a sample invoice.",
+  "ar": "رتّب أقسام فاتورة Falcon System، وعدّل العناوين، وأضف مربعات نص، وجرّب التصميم على فاتورة نموذجية."
 }

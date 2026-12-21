@@ -421,6 +421,31 @@ test('Falcon fatura şablonu satıcıyı solda, alıcıyı ve tarihleri sağda, 
   assert.ok(html({ ...inv, template: 'classic' }, cfg, false).body.indexOf('class="box falcon-seller"') < 0);
 });
 
+test('Fatura şekillendirme bölüm sırasını ve dile özgü başlıkları çıktıya uygular', () => {
+  const window = {};
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const html = window.FalconFatura.html;
+  const inv = { lang: 'en', template: 'falcon', currency_code: 'USD', subtotal: 100, total: 100,
+    items: '[{"name":"Example module","qty":1,"price":100}]' };
+  const cfg = { company: {}, layout: { invoiceShape: {
+    labels: { document: { en: 'Sales & Service' }, grand: { en: 'Final amount' } },
+    sections: [
+      { id: 'text-1', title: { en: 'Terms' }, text: { en: '<example>\nSecond line', tr: 'İkinci satır' } },
+      { id: 'parties' }, { id: 'details', on: false }, { id: 'parties' }, { id: 'unknown' }, { id: 'totals' }
+    ]
+  } } };
+  for (const output of [html(inv, cfg, false).body, html(inv, cfg, true)]) {
+    assert.deepEqual([...output.matchAll(/data-invoice-section="([^"]+)"/g)].map(m => m[1]), ['text-1', 'parties', 'totals', 'items']);
+    assert.match(output, /<h1>Sales &amp; Service<\/h1>/);
+    assert.match(output, />Final amount</);
+    assert.ok(output.includes('&lt;example&gt;\nSecond line'));
+    assert.ok(output.includes('Example module') && output.includes('100.00 $'));
+  }
+  const tr = html({ ...inv, lang: 'tr' }, cfg, false).body;
+  assert.ok(tr.includes('İkinci satır') && !tr.includes('Sales &amp; Service'));
+  assert.ok(!html({ ...inv, template: 'classic' }, cfg, false).body.includes('Final amount'));
+});
+
 test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>

@@ -1301,9 +1301,57 @@
   var INVOICE_DATE_LABEL = { tr: 'Fatura Tarihi', en: 'Invoice Date', ar: 'تاريخ الفاتورة' };
   var PAYMENT_DATE_LABEL = { tr: 'Ödeme Tarihi', en: 'Payment Due Date', ar: 'تاريخ استحقاق الدفع' };
 
+  var SHAPE_SECTIONS = ['parties', 'details', 'items', 'totals', 'notes'];
+  var SHAPE_UI = {
+    tr: { name: 'Fatura şekillendirme', sections: 'Bölümler', hint: 'Falcon System şablonu. Bölümleri tutup sürükleyin veya okları kullanın. Seçimi kaldırınca bölüm PDF’te gizlenir.',
+      parties: 'Satıcı ve alıcı', details: 'Fatura bilgileri ve kodlar', items: 'Ürün / hizmet tablosu', totals: 'Toplamlar ve imza', notes: 'Fatura alt bilgileri',
+      custom: 'Metin kutusu', add: 'Metin kutusu ekle', language: 'Çıktı dili', heading: 'Bölüm başlığı', text: 'Metin', drag: 'Sürükle',
+      labels: 'Belge başlıkları', preview: 'Örnek önizleme', up: 'Yukarı taşı', down: 'Aşağı taşı' },
+    en: { name: 'Invoice designer', sections: 'Sections', hint: 'Falcon System template. Drag sections or use the arrow buttons. Clear a checkbox to hide the section in the PDF.',
+      parties: 'Seller and buyer', details: 'Invoice details and codes', items: 'Goods / services table', totals: 'Totals and signature', notes: 'Invoice footer notes',
+      custom: 'Text box', add: 'Add text box', language: 'Output language', heading: 'Section heading', text: 'Text', drag: 'Drag',
+      labels: 'Document headings', preview: 'Sample preview', up: 'Move up', down: 'Move down' },
+    ar: { name: 'تصميم الفاتورة', sections: 'الأقسام', hint: 'قالب Falcon System. اسحب الأقسام أو استخدم الأسهم. أزل علامة التحديد لإخفاء القسم في ملف PDF.',
+      parties: 'البائع والمشتري', details: 'بيانات الفاتورة والرموز', items: 'جدول السلع والخدمات', totals: 'الإجماليات والتوقيع', notes: 'ملاحظات أسفل الفاتورة',
+      custom: 'مربع نص', add: 'إضافة مربع نص', language: 'لغة الإخراج', heading: 'عنوان القسم', text: 'النص', drag: 'سحب',
+      labels: 'عناوين المستند', preview: 'معاينة مثال', up: 'نقل لأعلى', down: 'نقل لأسفل' }
+  };
+
+  function shapeTranslations(values) {
+    var out = {};
+    ['tr', 'en', 'ar'].forEach(function (lg) {
+      if (typeof values?.[lg] === 'string') out[lg] = values[lg];
+    });
+    return out;
+  }
+
+  function invoiceShape(value) {
+    var out = { labels: {}, sections: [] }, used = new Set();
+    ['document', 'seller', 'buyer', 'number', 'date', 'due_date', 'subtotal', 'tax', 'grand', 'paid', 'remaining'].forEach(function (key) {
+      out.labels[key] = shapeTranslations(value?.labels?.[key]);
+    });
+    (Array.isArray(value?.sections) ? value.sections : []).forEach(function (part) {
+      if (!part || typeof part.id !== 'string' || used.has(part.id) || (SHAPE_SECTIONS.indexOf(part.id) < 0 && !/^text-[a-zA-Z0-9-]+$/.test(part.id))) return;
+      used.add(part.id);
+      out.sections.push({ id: part.id, on: part.on !== false, title: shapeTranslations(part.title), text: shapeTranslations(part.text) });
+    });
+    SHAPE_SECTIONS.forEach(function (id) {
+      if (!used.has(id)) out.sections.push({ id: id, on: true, title: {}, text: {} });
+    });
+    return out;
+  }
+
+  function shapeLabelDefaults(lg) {
+    var d = DOC[lg] || DOC.tr;
+    return { document: d.title, seller: d.seller, buyer: d.billTo, number: fLabel('meta', { k: 'number' }, lg),
+      date: INVOICE_DATE_LABEL[lg], due_date: PAYMENT_DATE_LABEL[lg], subtotal: d.subtotal, tax: d.tax, grand: d.grand, paid: d.paid, remaining: d.remaining };
+  }
+
   function invoiceHtml(inv, cfg, forPdf, summaryOverrides) {
     var lg = DOC[inv.lang] ? inv.lang : lang();
     var D = DOC[lg], LB = LBL[lg] || LBL.tr, rtl = lg === 'ar', cur = inv.currency_code, tpl = tplOf(inv.template), P = PALETTE[tpl], gib = tpl === 'efatura', corporate = tpl === 'falcon';
+    var shape = corporate ? invoiceShape(cfg.layout?.invoiceShape) : null;
+    var heading = function (key, fallback) { return shape?.labels[key]?.[lg]?.trim() || fallback; };
     var items = jparse(inv.items, []); if (!Array.isArray(items)) items = [];
     items = items.map(function (it) {
       if (!it) return it;
@@ -1471,20 +1519,20 @@
     var cntRow = show('quantity') ? '<tr class="q"><td>' + esc(X.items) + ' · ' + esc(X.qty) + '</td><td class="n"><span dir="ltr">' + items.length + ' · ' + qTxt + '</span></td></tr>' : '';
     var rates = Object.keys(tt.byRate).sort(function (a, b) { return Number(b) - Number(a); });
     var G = LB.gib;
-    var vatRows = noVat || !show('tax') ? '' : perLine ? rates.map(function (r) { return '<tr><td>' + esc(gib || lg === 'tr' ? G.vat : D.tax) + ' (' + pct(r) + ')</td><td class="n">' + M(tt.byRate[r].tax) + '</td></tr>'; }).join('')
-      : (inv.tax_rate ? '<tr><td>' + D.tax + ' (' + pct(inv.tax_rate) + ')</td><td class="n">' + M(inv.tax) + '</td></tr>' : '');
+    var vatRows = noVat || !show('tax') ? '' : perLine ? rates.map(function (r) { return '<tr><td>' + esc(heading('tax', gib || lg === 'tr' ? G.vat : D.tax)) + ' (' + pct(r) + ')</td><td class="n">' + M(tt.byRate[r].tax) + '</td></tr>'; }).join('')
+      : (inv.tax_rate ? '<tr><td>' + esc(heading('tax', D.tax)) + ' (' + pct(inv.tax_rate) + ')</td><td class="n">' + M(inv.tax) + '</td></tr>' : '');
     if (rounding) vatRows += '<tr><td>' + esc((TX[lg] || TX.tr).totalRounding) + '</td><td class="n">' + M(rounding) + '</td></tr>';
     var totalRow = function (label, amount, cls) {
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(label) + '</td><td class="n">' + M(amount) + '</td></tr>';
     };
     var payable = inv.paid > 0 ? remaining : inv.total;
     var totals = cntRow +
-      (show('subtotal') ? totalRow(gib ? G.subtotal : D.subtotal, inv.subtotal) : '') +
+      (show('subtotal') ? totalRow(heading('subtotal', gib ? G.subtotal : D.subtotal), inv.subtotal) : '') +
       (gib ? totalRow(G.discount, inv.discount || 0) : inv.discount ? '<tr><td>' + D.discount + '</td><td class="n">− ' + M(inv.discount) + '</td></tr>' : '') +
       vatRows +
-      (show('grand') && (!gib || !noVat || !show('remaining')) ? totalRow(gib && !noVat ? G.total : D.grand, inv.total, gib && show('remaining') ? '' : 'g') : '') +
-      (show('paid') && inv.paid > 0 ? totalRow(D.paid, inv.paid) : '') +
-      (show('remaining') && (gib || inv.paid > 0) ? totalRow(gib ? G.payable : D.remaining, payable, gib ? 'g' : 'r') : '');
+      (show('grand') && (!gib || !noVat || !show('remaining')) ? totalRow(heading('grand', gib && !noVat ? G.total : D.grand), inv.total, gib && show('remaining') ? '' : 'g') : '') +
+      (show('paid') && inv.paid > 0 ? totalRow(heading('paid', D.paid), inv.paid) : '') +
+      (show('remaining') && (gib || inv.paid > 0) ? totalRow(heading('remaining', gib ? G.payable : D.remaining), payable, gib ? 'g' : 'r') : '');
     var totalTable = totals ? '<table class="tot">' + totals + '</table>' : '';
     var lay = cfg.layout || {};
     var words = lay.words !== false ? '<div class="wd"><span class="k">' + esc(X.words) + ':</span> ' + esc(amountWords(num(payable), cur, lg)) + '</div>' : '';
@@ -1506,6 +1554,7 @@
       '.falcon-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6mm;margin-bottom:4mm;break-inside:avoid}.falcon-parties .box{min-width:0;overflow-wrap:anywhere}.falcon-parties .box>b{display:inline-block}' +
       '.falcon-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 3mm;margin-top:3mm;border-top:1px solid ' + P.line + ';padding-top:2mm}.falcon-facts .first{grid-column:1/-1}.falcon-fact span{display:block;color:' + P.ink + ';opacity:.72;font-size:8pt;line-height:1.26}' +
       '.falcon-fact b{font-size:9pt;font-weight:650;line-height:1.35}.falcon-extras{display:flex;flex-wrap:wrap;gap:1.5mm 5mm;margin-bottom:4mm;font-size:8.5pt;overflow-wrap:anywhere}.falcon-extras .falcon-fact span{display:inline;margin-inline-end:1mm}.falcon-doc-codes{display:flex;justify-content:space-between;align-items:center;gap:3mm;margin:0 0 4mm;flex-wrap:wrap}' +
+      '.falcon-section+.falcon-section{margin-top:3mm}.falcon-section .falcon-parties,.falcon-section .falcon-extras,.falcon-section .falcon-doc-codes{margin-bottom:0}.falcon-section-title{font-size:11pt;margin:0 0 2mm;break-after:avoid}.falcon-custom-text{padding:3mm 4mm;background:' + P.soft + ';border-radius:1.5mm;overflow-wrap:anywhere;white-space:pre-wrap;orphans:2;widows:2}.falcon-section .doc-footer:first-of-type{margin-top:0}' +
       '.parties{display:flex;justify-content:space-between;gap:8mm;margin-bottom:5mm}' +
       '.box{flex:1;background:' + P.soft + ';border-' + (rtl ? 'right' : 'left') + ':3px solid ' + P.accent + ';padding:4mm 5mm;border-radius:2mm;font-size:9.5pt;line-height:1.6}' +
       '.box h3{margin:0 0 1.5mm;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.box b{font-size:11.5pt}.box .k,.gb .k{opacity:.7}' +
@@ -1554,25 +1603,48 @@
       '.g-ettn{padding:3mm 14mm 0;font-size:9pt}.g-st{margin-top:2mm}';
     var stamp = hasStatus(inv.template) ? '<span class="st ' + st + '">' + esc(D['st_' + st] || '') + '</span>' : '';
     var custBlock = '<b dir="auto">' + esc(inv.customer_name) + '</b>' + custLines(gib).map(function (x) { return '<br>' + x; }).join('');
-    var corporateHeader = function () {
+    var corporateParts = function () {
       var direction = rtl ? 'rtl' : 'ltr';
       var otherRows = metaRows.filter(function (row) { return ['number', 'date', 'due_date'].indexOf(row.k) < 0; });
       var fact = function (row) {
-        return '<div class="falcon-fact' + (row.k === 'number' ? ' first' : '') + '"><span>' + esc(row.label) + '</span><b' + (row.ltr ? ' dir="ltr"' : '') + '>' + esc(row.v) + '</b></div>';
+        return '<div class="falcon-fact' + (row.k === 'number' ? ' first' : '') + '"><span>' + esc(heading(row.k, row.label)) + '</span><b' + (row.ltr ? ' dir="ltr"' : '') + '>' + esc(row.v) + '</b></div>';
       };
       var dates = ['number', 'date', 'due_date'].map(function (key) { return metaRows.find(function (row) { return row.k === key; }); }).filter(Boolean);
-      return '<div class="hd falcon-hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co" dir="' + direction + '"><b>' + esc(c.name || '') + '</b></div></div>' +
-        '<div class="falcon-doc"><div class="tt" dir="' + direction + '">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(D.title) + '</h1></div>' +
-        (qr ? '<div class="falcon-qr" role="img" aria-label="QR">' + qr + '</div>' : '') + '</div></div>' +
-        '<div class="body"><div class="falcon-parties"><div class="box falcon-seller" dir="' + direction + '"><h3>' + esc(D.seller) + '</h3><b dir="auto">' + esc(c.name || '') + '</b>' +
-        (contact.length ? '<br>' + contact.join('<br>') : '') + '</div>' +
-        '<div class="box falcon-buyer" dir="' + direction + '"><h3>' + esc(D.billTo) + '</h3>' + custBlock +
-        (dates.length ? '<div class="falcon-facts">' + dates.map(fact).join('') + '</div>' : '') + '</div></div>' +
-        '<div class="falcon-extras">' + otherRows.concat({ label: D.currency, v: cur, ltr: true }).map(fact).join('') + '</div>' +
-        ((stamp || bc) ? '<div class="falcon-doc-codes">' + stamp + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '');
+      return {
+        header: '<div class="hd falcon-hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co" dir="' + direction + '"><b>' + esc(c.name || '') + '</b></div></div>' +
+          '<div class="falcon-doc"><div class="tt" dir="' + direction + '">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(heading('document', D.title)) + '</h1></div>' +
+          (qr ? '<div class="falcon-qr" role="img" aria-label="QR">' + qr + '</div>' : '') + '</div></div>',
+        parties: '<div class="falcon-parties"><div class="box falcon-seller" dir="' + direction + '"><h3>' + esc(heading('seller', D.seller)) + '</h3><b dir="auto">' + esc(c.name || '') + '</b>' +
+          (contact.length ? '<br>' + contact.join('<br>') : '') + '</div>' +
+          '<div class="box falcon-buyer" dir="' + direction + '"><h3>' + esc(heading('buyer', D.billTo)) + '</h3>' + custBlock +
+          (dates.length ? '<div class="falcon-facts">' + dates.map(fact).join('') + '</div>' : '') + '</div></div>',
+        details: '<div class="falcon-extras">' + otherRows.concat({ label: D.currency, v: cur, ltr: true }).map(fact).join('') + '</div>' +
+          ((stamp || bc) ? '<div class="falcon-doc-codes">' + stamp + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '')
+      };
     };
+    var lineTable = '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>';
+    var summary =
+        '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
+        '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
+        '</div>' + totalTable + '</div>' + words + '</div>';
     var body;
-    if (gib) {
+    if (corporate) {
+      var parts = corporateParts();
+      var blocks = { parties: parts.parties, details: parts.details, items: lineTable, totals: summary, notes: footer };
+      var content = shape.sections.map(function (part) {
+        if (!part.on) return '';
+        var title = part.title[lg]?.trim(), inner = blocks[part.id], text = part.text[lg]?.trim();
+        if (part.id.indexOf('text-') === 0 && text) inner = '<div class="falcon-custom-text" dir="auto">' + esc(text) + '</div>';
+        if (!inner && !title) return '';
+        return '<section class="falcon-section" data-invoice-section="' + esc(part.id) + '">' +
+          (title ? '<h2 class="falcon-section-title" dir="auto">' + esc(title) + '</h2>' : '') + (inner || '') + '</section>';
+      }).join('');
+      body = '<div class="inv" dir="' + (rtl ? 'rtl' : 'ltr') + '" lang="' + lg + '">' +
+        '<img class="wmlogo" src="' + falconLogo(P.ink, false) + '" alt="">' +
+        (st === 'cancelled' ? '<div class="wm">' + esc(D.st_cancelled) + '</div>' : '') +
+        parts.header + '<div class="body">' + content + '</div>' +
+        '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') + '</div></div>';
+    } else if (gib) {
       var earsiv = /ar[sş]iv/i.test(meta.scenario || '');
       var sel = [c.address ? esc(c.address) : '', c.phone ? esc(D.tel) + ': ' + L(c.phone) : '', c.web ? esc(D.web) + ': ' + L(c.web) : '', c.email ? esc(D.mail) + ': ' + L(c.email) : '',
         c.tax_office ? esc(D.taxOffice) + ': ' + esc(c.tax_office) : '', c.tax ? esc(lg === 'tr' ? 'VKN' : D.taxNo) + ': ' + L(c.tax) : '', c.mersis ? esc(D.ff.mersis) + ': ' + L(c.mersis) : '', c.trade_reg ? esc(D.ff.trade_reg) + ': ' + L(c.trade_reg) : ''].filter(Boolean);
@@ -1587,10 +1659,7 @@
         (bc ? '<div class="g-bc">' + bc + '</div>' : '') + '</div></div>' +
         (ettnRow.length ? '<div class="g-ettn"><b>' + esc(ettnRow[0].label) + ':</b> ' + L(ettnRow[0].v) + '</div>' : '') +
         '<div class="body">' +
-        '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
-        '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
-        '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div>' + totalTable + '</div>' + words + '</div>' + footer + '</div>' +
+        lineTable + summary + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     } else {
@@ -1598,18 +1667,15 @@
         '<div class="inv" dir="' + (rtl ? 'rtl' : 'ltr') + '" lang="' + lg + '">' +
         (tpl !== 'minimal' ? '<img class="wmlogo" src="' + falconLogo(P.ink, false) + '" alt="">' : '') +
         (st === 'cancelled' ? '<div class="wm">' + esc(D.st_cancelled) + '</div>' : '') +
-        (corporate ? corporateHeader() : '<div class="hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co"><b>' + esc(c.name || '') + '</b>' + contact.join('<br>') + '</div></div>' +
+        '<div class="hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co"><b>' + esc(c.name || '') + '</b>' + contact.join('<br>') + '</div></div>' +
         '<div class="tt">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(D.title) + '</h1><div class="meta">' +
         metaRows.filter(function (r) { return r.k !== 'ettn'; }).map(function (r) { return '<span>' + esc(r.label) + ':</span> ' + (r.ltr ? '<b dir="ltr">' + esc(r.v) + '</b>' : esc(r.v)); }).join('<br>') +
         '<br><span>' + D.currency + ':</span> ' + esc(cur) + '</div></div></div>' +
         '<div class="body"><div class="parties"><div class="box"><h3>' + D.billTo + '</h3>' + custBlock + '</div>' +
         // v1.64: «Fatura özeti» kartı kaldırıldı (ödenecek tutar toplamlarda); durum damgası + karekod + barkod sağda kalır
         ((stamp || qr || bc) ? '<div class="stbox">' + stamp + ((qr || bc) ? '<div class="codes">' + (qr ? '<div class="qr">' + qr + '</div>' : '') + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '') + '</div>' : '') + '</div>' +
-        metaRows.filter(function (r) { return r.k === 'ettn'; }).map(function (r) { return '<div style="font-size:8.5pt;margin:-4mm 0 4mm"><span style="opacity:.7">' + esc(r.label) + ':</span> ' + L(r.v) + '</div>'; }).join('')) +
-        '<table class="it"><thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>' +
-        '<div class="end"><div class="sum"><div class="notes">' + (inv.note ? '<h4>' + D.note + '</h4><p>' + esc(inv.note) + '</p>' : '') + (c.bank ? '<h4>' + D.bank + '</h4><p>' + esc(c.bank) + '</p>' : '') + '<div class="sig"><div class="sg"><div class="im">' + (cfg.stamp ? '<img src="' + cfg.stamp + '" alt="">' : '') + '</div><div class="ln">' + D.stamp + '</div></div>' +
-        '<div class="sg"><div class="im">' + (sign ? '<img src="' + sign + '" alt="">' : '') + '</div><div class="ln">' + D.sign + '</div></div></div>' +
-        '</div>' + totalTable + '</div>' + words + '</div>' + footer + '</div>' +
+        metaRows.filter(function (r) { return r.k === 'ettn'; }).map(function (r) { return '<div style="font-size:8.5pt;margin:-4mm 0 4mm"><span style="opacity:.7">' + esc(r.label) + ':</span> ' + L(r.v) + '</div>'; }).join('') +
+        lineTable + summary + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
         '</div></div>';
     }
@@ -2017,6 +2083,8 @@
       '.fat-imp-t .fat-imp-name{min-width:min(240px,65vw)}.fat-imp-t textarea.nm2{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:36px;font:inherit;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;resize:none;overflow:hidden}.fat-imp-t .cd{width:140px}.fat-imp-t .q{width:70px}.fat-imp-t .u{width:64px}.fat-imp-t .p{width:100px}.fat-imp-t .v{width:56px}.fat-imp-sel{max-width:260px}' +
       '.fat-click{cursor:pointer}.fat-hist{margin-top:14px}.fat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fat-chks{display:flex;gap:18px;flex-wrap:wrap}' +
       '.fat-lay .r{grid-template-columns:28px minmax(160px,1fr) 44px 96px}.fat-lay .r .bt{justify-content:flex-end}' +
+      '.fat-shape{display:grid;gap:12px}.fat-shape-list{display:grid;gap:6px}.fat-shape-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border:1px solid var(--border,#344153);border-radius:8px}.fat-shape-row.off{opacity:.7}.fat-shape-row.before{box-shadow:0 -2px #0ea5e9}.fat-shape-row.after{box-shadow:0 2px #0ea5e9}.fat-shape-row.moving{opacity:.65}' +
+      '.fat-shape-grip{touch-action:none;cursor:grab}.fat-shape-grip:active{cursor:grabbing}.fat-shape-name,.fat-shape-actions{display:flex;align-items:center;gap:6px}.fat-shape-row input:not([type=checkbox]),.fat-shape-row textarea{grid-column:2/-1;min-width:0;width:100%;box-sizing:border-box}.fat-shape-row textarea{resize:vertical}.fat-shape-headings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin-top:8px}.fat-shape-headings input{width:100%;min-width:0}' +
       '@media (max-width:720px){.fat-items .u{display:none}.fat-items th.uh{display:none}.fat-items .p,.fat-items .l{width:92px}.fat-tbl .hide-m{display:none}.fat-acts{flex-wrap:wrap}.fat-acts .btn{padding:4px 8px}}' +
       '@media (max-width:720px){.fat-items .fat-qu .u{display:block}.fat-tabs button{padding:8px 10px}}';
     document.head.appendChild(s);
@@ -5421,6 +5489,120 @@
       return box;
     }
 
+    function openShapeEditor(lay, preview) {
+      var u = SHAPE_UI[lang()] || SHAPE_UI.tr;
+      var lg = DOC[lang()] ? lang() : 'tr', shape = invoiceShape(lay.invoiceShape);
+      var list = el('div', { class: 'fat-shape-list' });
+      var labels = el('div', { class: 'fat-shape-headings' });
+      var drag;
+      function clearDrag() {
+        if (!drag) return;
+        drag.source.classList.remove('moving');
+        if (drag.target) drag.target.classList.remove('before', 'after');
+        drag = null;
+      }
+      function move(from, to) {
+        if (to < 0 || to >= shape.sections.length || from === to) return;
+        var part = shape.sections.splice(from, 1)[0];
+        shape.sections.splice(to, 0, part);
+        drawSections();
+      }
+      function draftField(tag, value, name, oninput, placeholder) {
+        var input = el(tag, { dir: 'auto', rows: tag === 'textarea' ? '3' : null,
+          'aria-label': name, placeholder: placeholder || name, oninput: function (e) { oninput(e.target.value); } });
+        input.value = value || '';
+        return input;
+      }
+      function drawLabels() {
+        labels.replaceChildren();
+        var defaults = shapeLabelDefaults(lg);
+        Object.keys(defaults).forEach(function (key) {
+          var name = defaults[key];
+          var input = draftField('input', shape.labels[key][lg], name, function (v) { shape.labels[key][lg] = v; });
+          input.dataset.shapeHeading = key;
+          labels.appendChild(field(name, input));
+        });
+      }
+      function drawSections() {
+        list.replaceChildren();
+        shape.sections.forEach(function (part, i) {
+          var custom = part.id.startsWith('text-'), name = u[part.id] || u.custom;
+          var row = el('div', { class: 'fat-shape-row' + (part.on ? '' : ' off'), 'data-shape-index': String(i), 'data-shape-section': part.id });
+          var grip = el('button', { type: 'button', class: 'icon-btn fat-shape-grip', title: u.drag, 'aria-label': u.drag + ' · ' + name, text: '⠿' });
+          grip.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 || drag) return;
+            grip.setPointerCapture(e.pointerId);
+            drag = { from: i, source: row, pointer: e.pointerId };
+            row.classList.add('moving');
+          });
+          grip.addEventListener('pointermove', function (e) {
+            if (!drag || drag.pointer !== e.pointerId) return;
+            var scroll = list.closest('.modal-body'), bounds = scroll.getBoundingClientRect();
+            if (e.clientY < bounds.top + 32) scroll.scrollTop -= 12;
+            if (e.clientY > bounds.bottom - 32) scroll.scrollTop += 12;
+            if (drag.target) drag.target.classList.remove('before', 'after');
+            var target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-shape-index]');
+            drag.target = target && target !== row && list.contains(target) ? target : null;
+            if (!drag.target) return;
+            var rect = target.getBoundingClientRect();
+            drag.after = e.clientY >= rect.top + rect.height / 2;
+            target.classList.add(drag.after ? 'after' : 'before');
+          });
+          grip.addEventListener('pointerup', function (e) {
+            if (!drag || drag.pointer !== e.pointerId) return;
+            var to = drag.target ? Number(drag.target.dataset.shapeIndex) + (drag.after ? 1 : 0) : i;
+            if (drag.target && i < to) to--;
+            clearDrag();
+            move(i, to);
+          });
+          grip.addEventListener('pointercancel', clearDrag);
+          grip.addEventListener('lostpointercapture', clearDrag);
+          var check = el('input', { type: 'checkbox', onchange: function () { part.on = check.checked; row.classList.toggle('off', !part.on); } });
+          check.checked = part.on;
+          var action = function (label, symbol, disabled, fn) {
+            return el('button', { type: 'button', class: 'icon-btn tiny', title: label, 'aria-label': label + ' · ' + name, text: symbol, disabled: disabled || null, onclick: fn });
+          };
+          row.append(grip, el('label', { class: 'fat-shape-name' }, [check, el('span', { text: name })]),
+            el('div', { class: 'fat-shape-actions' }, [
+              action(u.up, '↑', i === 0, function () { move(i, i - 1); }),
+              action(u.down, '↓', i === shape.sections.length - 1, function () { move(i, i + 1); }),
+              custom ? action(t('remove'), '✕', false, function () { shape.sections.splice(i, 1); drawSections(); }) : null
+            ]),
+            draftField('input', part.title[lg], u.heading + ' · ' + name, function (v) { part.title[lg] = v; }, u.heading));
+          if (custom) row.appendChild(draftField('textarea', part.text[lg], u.text, function (v) { part.text[lg] = v; }));
+          list.appendChild(row);
+        });
+      }
+      drawSections();
+      drawLabels();
+      var select = el('select', { onchange: function (e) { lg = e.target.value; drawSections(); drawLabels(); } },
+        [['tr', 'langTr'], ['en', 'langEn'], ['ar', 'langAr']].map(function (x) { return opt(x[0], t(x[1]), x[0] === lg); }));
+      var m = modal(u.name, [el('div', { class: 'fat-shape' }, [
+        el('div', { class: 'field-hint', text: u.hint }),
+        field(u.language, select),
+        el('details', {}, [el('summary', { text: u.labels }), labels]),
+        el('h3', { class: 'section-title', text: u.sections }),
+        list,
+        el('div', {}, [el('button', { type: 'button', class: 'btn small', text: '+ ' + u.add, onclick: function () {
+          shape.sections.push({ id: 'text-' + uuid(), on: true, title: {}, text: {} }); drawSections();
+          list.lastElementChild.querySelector('input:not([type=checkbox])').focus();
+        } })])
+      ])], [
+        el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }),
+        el('button', { type: 'button', class: 'btn', text: u.preview, onclick: function () { preview(shape, lg); } }),
+        el('button', { type: 'button', class: 'btn primary', text: t('save'), onclick: function (e) {
+          var save = e.currentTarget;
+          save.disabled = true;
+          F().settings.get('invoice_layout').then(function (value) {
+            var next = Object.assign({}, jparse(value, {}), { invoiceShape: shape });
+            return sset('invoice_layout', JSON.stringify(next));
+          }).then(function () {
+            lay.invoiceShape = shape; CFG = null; toast(t('saved')); m.close();
+          }, function (er) { save.disabled = false; toast(String(er && er.message || er), 'error'); });
+        } })
+      ], 'wide');
+    }
+
     // ----- ayarlar -----
     function openSettings() {
       loadCfg().then(function (cfg) {
@@ -5508,7 +5690,19 @@
         var dLg = el('select', { onchange: function (e) { d.lang = e.target.value; } }, [['tr', 'langTr'], ['en', 'langEn'], ['ar', 'langAr']].map(function (x) { return opt(x[0], t(x[1]), d.lang === x[0]); }));
         var posSel = el('select', { onchange: function (e) { c.info_pos = e.target.value; } }, [['top', 'sPosTop'], ['bottom', 'sPosBottom'], ['both', 'sPosBoth']].map(function (x) { return opt(x[0], t(x[1]), (c.info_pos || 'both') === x[0]); }));
         drawFF();
+        var previewLayout = function (layout, defaults) {
+          var co = Object.assign({}, c, { footer_fields: ff, footer_titles: ffTitles }); if (!co.name) co.name = 'Falcon System';
+          var px = String(prefix.value || 'FAL').trim().replace(/[^\w-]+/g, '').slice(0, 12) || 'FAL';
+          var tmp = { company: co, defaults: defaults, prefix: px, signature: img.signature || '', stamp: img.stamp || '', logo: img.logo || 'falcon', logo2: img.logo2 || '', layout: layout };
+          openPreview(sampleInv(tmp, defaults), { cfg: tmp, tag: t('previewSample'), extra: function () { return []; } });
+        };
+        var shapeUi = SHAPE_UI[lang()] || SHAPE_UI.tr;
         var body = [
+          el('div', {}, [el('button', { type: 'button', class: 'btn', text: shapeUi.name, onclick: function () {
+            openShapeEditor(lay, function (shape, lg) {
+              previewLayout(Object.assign({}, lay, { invoiceShape: shape }), Object.assign({}, d, { template: 'falcon', lang: lg }));
+            });
+          } })]),
           el('h3', { class: 'section-title', text: t('sCompany') }),
           el('div', { class: 'form' }, [
             field(t('sName'), ci('name')), field(t('sTax'), ci('tax', { dir: 'ltr' })), field(t('sPhone'), ci('phone', { dir: 'ltr', inputmode: 'tel' })), field(t('sEmail'), ci('email', { type: 'email', dir: 'ltr' })),
@@ -5544,10 +5738,7 @@
         var m = modal(t('sTitle'), body, [
           el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } }),
           el('button', { type: 'button', class: 'btn', text: '👁 ' + t('preview'), onclick: function () {
-            var co = Object.assign({}, c, { footer_fields: ff, footer_titles: ffTitles }); if (!co.name) co.name = 'Falcon System';
-            var px = String(prefix.value || 'FAL').trim().replace(/[^\w-]+/g, '').slice(0, 12) || 'FAL';
-            var tmp = { company: co, defaults: d, prefix: px, signature: img.signature || '', stamp: img.stamp || '', logo: img.logo || 'falcon', logo2: img.logo2 || '', layout: lay };
-            openPreview(sampleInv(tmp, d), { cfg: tmp, tag: t('previewSample'), extra: function () { return []; } });
+            previewLayout(lay, d);
           } }),
           el('button', { type: 'button', class: 'btn primary', text: t('save'), onclick: function (e) {
             e.target.disabled = true;
