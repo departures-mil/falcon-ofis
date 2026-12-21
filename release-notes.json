@@ -1,5 +1,5 @@
 {
-  "tr": "Falcon System fatura bölümlerini sürükleyerek sırala, başlıkları değiştir, metin kutusu ekle ve düzenini örnek faturada dene.",
-  "en": "Reorder Falcon System invoice sections, edit headings, add text boxes and try the layout on a sample invoice.",
-  "ar": "رتّب أقسام فاتورة Falcon System، وعدّل العناوين، وأضف مربعات نص، وجرّب التصميم على فاتورة نموذجية."
+  "tr": "Fatura ayarlarında günün Suriye piyasası kurları gösterilir. USD, TL ve SYP karşılıkları fatura çıktısında taşınabilir bir bölümde iki satıra alınabilir.",
+  "en": "Invoice settings show today’s Syrian market rates. Exchange rates can be moved and shown on two lines in invoice output.",
+  "ar": "تعرض إعدادات الفاتورة أسعار اليوم في السوق السورية، ويمكن نقل قسم أسعار الصرف وعرضه في سطرين في الفاتورة."
 }

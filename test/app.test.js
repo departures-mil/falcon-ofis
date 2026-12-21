@@ -446,6 +446,28 @@ test('Fatura şekillendirme bölüm sırasını ve dile özgü başlıkları ç�
   assert.ok(!html({ ...inv, template: 'classic' }, cfg, false).body.includes('Final amount'));
 });
 
+test('Falcon kur bloğu fatura bilgileriyle birlikte veya taşınabilir iki satır olarak basılır', () => {
+  const window = {};
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
+  const html = window.FalconFatura.html;
+  const inv = { lang: 'tr', template: 'falcon|fx', currency_code: 'USD', subtotal: 100, total: 100,
+    items: '[{"name":"Ürün","qty":1,"price":100}]',
+    meta: JSON.stringify({ fx_day: JSON.stringify({ date: '2026-12-20', rates: { USD: 1, TRY: 51.34, SYP: 152 } }) }) };
+  const sections = [{ id: 'parties' }, { id: 'details' }, { id: 'items' }, { id: 'totals' }, { id: 'rates', title: { tr: 'Piyasa kuru' } }];
+  const cfg = { company: {}, layout: { invoiceShape: { ratePlacement: 'block', rateLines: 2, sections } } };
+  for (const output of [html(inv, cfg, false).body, html(inv, cfg, true)]) {
+    const block = output.match(/<section[^>]*data-invoice-section="rates"[^>]*>[^]*?<\/section>/)?.[0];
+    assert.ok(block && output.indexOf(block) > output.indexOf('data-invoice-section="totals"'));
+    assert.match(block, /Piyasa kuru[^]*<b dir="ltr" class="falcon-rate-lines"><span>1 USD = 51,34 TRY<\/span><span>1 USD = 152,00 SYP<\/span>/);
+    assert.equal((output.match(/1 USD = 51,34 TRY/g) || []).length, 1);
+  }
+  const inline = html(inv, { company: {} }, false).body;
+  assert.match(inline, /data-invoice-section="details"[^]*1 USD = 51,34 TRY · 1 USD = 152,00 SYP/);
+  assert.doesNotMatch(inline, /data-invoice-section="rates"/);
+  const disabled = html({ ...inv, template: 'falcon|nf' }, cfg, false).body;
+  assert.doesNotMatch(disabled, /1 USD =|data-invoice-section="rates"/);
+});
+
 test('Fatura alt bilgisi: maddeler tablo dışında kalır, sürer ve düzenlenerek saklanır', async () => {
   const P = require('../dist/assets/fatura-pdf.js');
   const page = (rows) => ({ width: 595, height: 842, items: rows.flatMap(([y, ...cells]) =>

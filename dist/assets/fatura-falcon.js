@@ -1301,7 +1301,12 @@
   var INVOICE_DATE_LABEL = { tr: 'Fatura Tarihi', en: 'Invoice Date', ar: 'تاريخ الفاتورة' };
   var PAYMENT_DATE_LABEL = { tr: 'Ödeme Tarihi', en: 'Payment Due Date', ar: 'تاريخ استحقاق الدفع' };
 
-  var SHAPE_SECTIONS = ['parties', 'details', 'items', 'totals', 'notes'];
+  var SHAPE_SECTIONS = ['parties', 'details', 'rates', 'items', 'totals', 'notes'];
+  var RATE_LAYOUT = {
+    tr: { name: 'Kur', section: 'Döviz kuru', placement: 'Kur yerleşimi', inline: 'Fatura bilgilerinin yanında', block: 'Ayrı, taşınabilir bölüm', lines: 'Kur satırları', one: 'Tek satır', two: 'İki satır', loading: 'Günün kuru alınıyor…', missing: 'Bugün için Suriye piyasası kuru bulunamadı.', refresh: 'Günün kurunu yenile', market: 'Suriye piyasası' },
+    en: { name: 'Exchange rates', section: 'Exchange rates', placement: 'Rate placement', inline: 'Alongside invoice details', block: 'Separate, movable section', lines: 'Rate lines', one: 'One line', two: 'Two lines', loading: 'Loading today’s rates…', missing: 'No Syrian market rates available for today.', refresh: 'Refresh today’s rates', market: 'Syrian market' },
+    ar: { name: 'أسعار الصرف', section: 'أسعار الصرف', placement: 'موضع أسعار الصرف', inline: 'إلى جانب بيانات الفاتورة', block: 'قسم مستقل قابل للنقل', lines: 'سطور أسعار الصرف', one: 'سطر واحد', two: 'سطران', loading: 'جارٍ تحميل أسعار اليوم…', missing: 'أسعار السوق السورية غير متاحة لليوم.', refresh: 'تحديث أسعار اليوم', market: 'السوق السورية' }
+  };
   var SHAPE_UI = {
     tr: { name: 'Fatura şekillendirme', sections: 'Bölümler', hint: 'Falcon System şablonu. Bölümleri tutup sürükleyin veya okları kullanın. Seçimi kaldırınca bölüm PDF’te gizlenir.',
       parties: 'Satıcı ve alıcı', details: 'Fatura bilgileri ve kodlar', items: 'Ürün / hizmet tablosu', totals: 'Toplamlar ve imza', notes: 'Fatura alt bilgileri',
@@ -1326,7 +1331,8 @@
   }
 
   function invoiceShape(value) {
-    var out = { labels: {}, sections: [] }, used = new Set();
+    var out = { labels: {}, sections: [], ratePlacement: value?.ratePlacement === 'block' ? 'block' : 'inline',
+      rateLines: value?.rateLines === 2 ? 2 : 1 }, used = new Set();
     ['document', 'seller', 'buyer', 'number', 'date', 'due_date', 'subtotal', 'tax', 'grand', 'paid', 'remaining'].forEach(function (key) {
       out.labels[key] = shapeTranslations(value?.labels?.[key]);
     });
@@ -1336,7 +1342,11 @@
       out.sections.push({ id: part.id, on: part.on !== false, title: shapeTranslations(part.title), text: shapeTranslations(part.text) });
     });
     SHAPE_SECTIONS.forEach(function (id) {
-      if (!used.has(id)) out.sections.push({ id: id, on: true, title: {}, text: {} });
+      if (used.has(id)) return;
+      var part = { id: id, on: true, title: {}, text: {} };
+      if (id === 'rates' && used.has('details')) {
+        out.sections.splice(out.sections.findIndex(function (p) { return p.id === 'details'; }) + 1, 0, part);
+      } else out.sections.push(part);
     });
     return out;
   }
@@ -1422,8 +1432,10 @@
     var metaRows = layOn(cfg, 'meta').filter(function (f) { return metaVal(f.k); }).map(function (f) { return { k: f.k, label: corporate && !f.label && f.k === 'date' ? INVOICE_DATE_LABEL[lg] : corporate && !f.label && f.k === 'due_date' ? PAYMENT_DATE_LABEL[lg] : fLabel('meta', f, lg), v: metaVal(f.k), ltr: LTR_META[f.k] || f.custom }; });
     // v1.64: döviz kuru satırı varsayılan olarak GİZLİ; fatura başına (önizlemedeki «Döviz kuru») ya da Ayarlar → Fatura düzeni varsayılanıyla açılır.
     // Metin: önizlemede seçilen kurlar (inv._fx, ör. «1 USD = 51,17 TRY · 1 USD = 13.000 SYP»); yoksa düzenleyicide çeviride kullanılan kur (meta.fx_rate)
-    var fxTxt = inv._fx != null ? inv._fx : meta.fx_rate;
     var fxDay = jparse(meta.fx_day, null);
+    var recorded = invoiceRateMap(fxDay?.rates);
+    var fxTxt = inv._fx || meta.fx_rate || (recorded ? ['TRY', 'SYP'].filter(function (c) { return recorded[c]; })
+      .map(function (c) { return '1 USD = ' + fmt(recorded[c], 'X', lg) + ' ' + c; }).join(' · ') : '');
     if (fxDay && invoiceDay(fxDay.date) && invoiceRateMap(fxDay.rates)) {
       var source = fxDay.kind === 'manual' ? TX[lg].fxManual : fxDay.kind === 'local' ? TX[lg].fxSameDay : fxDay.source;
       metaRows.push({ k: 'fx_day', label: TX[lg].fxDate, v: dmy(fxDay.date) + (source ? ' · ' + source : ''), ltr: true });
@@ -1555,6 +1567,7 @@
       '.falcon-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 3mm;margin-top:3mm;border-top:1px solid ' + P.line + ';padding-top:2mm}.falcon-facts .first{grid-column:1/-1}.falcon-fact span{display:block;color:' + P.ink + ';opacity:.72;font-size:8pt;line-height:1.26}' +
       '.falcon-fact b{font-size:9pt;font-weight:650;line-height:1.35}.falcon-extras{display:flex;flex-wrap:wrap;gap:1.5mm 5mm;margin-bottom:4mm;font-size:8.5pt;overflow-wrap:anywhere}.falcon-extras .falcon-fact span{display:inline;margin-inline-end:1mm}.falcon-doc-codes{display:flex;justify-content:space-between;align-items:center;gap:3mm;margin:0 0 4mm;flex-wrap:wrap}' +
       '.falcon-section+.falcon-section{margin-top:3mm}.falcon-section .falcon-parties,.falcon-section .falcon-extras,.falcon-section .falcon-doc-codes{margin-bottom:0}.falcon-section-title{font-size:11pt;margin:0 0 2mm;break-after:avoid}.falcon-custom-text{padding:3mm 4mm;background:' + P.soft + ';border-radius:1.5mm;overflow-wrap:anywhere;white-space:pre-wrap;orphans:2;widows:2}.falcon-section .doc-footer:first-of-type{margin-top:0}' +
+      '.falcon-rate-card{padding:3mm 4mm;background:' + P.soft + ';border-radius:1.5mm;break-inside:avoid}.falcon-rate-card .falcon-fact{display:flex;flex-wrap:wrap;align-items:baseline;gap:1mm 4mm}.falcon-rate-lines{display:inline-grid;gap:1mm;text-align:start;vertical-align:top}.falcon-rate-lines span{margin:0!important}.falcon-extras .falcon-fact.rate{align-self:flex-start}' +
       '.parties{display:flex;justify-content:space-between;gap:8mm;margin-bottom:5mm}' +
       '.box{flex:1;background:' + P.soft + ';border-' + (rtl ? 'right' : 'left') + ':3px solid ' + P.accent + ';padding:4mm 5mm;border-radius:2mm;font-size:9.5pt;line-height:1.6}' +
       '.box h3{margin:0 0 1.5mm;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.box b{font-size:11.5pt}.box .k,.gb .k{opacity:.7}' +
@@ -1605,9 +1618,19 @@
     var custBlock = '<b dir="auto">' + esc(inv.customer_name) + '</b>' + custLines(gib).map(function (x) { return '<br>' + x; }).join('');
     var corporateParts = function () {
       var direction = rtl ? 'rtl' : 'ltr';
-      var otherRows = metaRows.filter(function (row) { return ['number', 'date', 'due_date'].indexOf(row.k) < 0; });
-      var fact = function (row) {
-        return '<div class="falcon-fact' + (row.k === 'number' ? ' first' : '') + '"><span>' + esc(heading(row.k, row.label)) + '</span><b' + (row.ltr ? ' dir="ltr"' : '') + '>' + esc(row.v) + '</b></div>';
+      var ratePart = shape.sections.find(function (part) { return part.id === 'rates'; });
+      var rateRow = ratePart.on && metaRows.find(function (row) { return row.k === 'fx_rate'; });
+      var otherRows = metaRows.filter(function (row) { return ['number', 'date', 'due_date', 'fx_rate'].indexOf(row.k) < 0; });
+      if (rateRow && shape.ratePlacement === 'inline') otherRows.push(rateRow);
+      var fact = function (row, hideLabel) {
+        var label = hideLabel === true ? '' : '<span>' + esc(heading(row.k, row.label)) + '</span>';
+        if (row.k === 'fx_rate' && shape.rateLines === 2) {
+          var rates = String(row.v).split(/\s+·\s+/), midpoint = Math.ceil(rates.length / 2);
+          var lines = [rates.slice(0, midpoint), rates.slice(midpoint)].filter(function (line) { return line.length; });
+          return '<div class="falcon-fact rate">' + label + '<b dir="ltr" class="falcon-rate-lines">' +
+            lines.map(function (line) { return '<span>' + esc(line.join(' · ')) + '</span>'; }).join('') + '</b></div>';
+        }
+        return '<div class="falcon-fact' + (row.k === 'number' ? ' first' : '') + '">' + label + '<b' + (row.ltr ? ' dir="ltr"' : '') + '>' + esc(row.v) + '</b></div>';
       };
       var dates = ['number', 'date', 'due_date'].map(function (key) { return metaRows.find(function (row) { return row.k === key; }); }).filter(Boolean);
       return {
@@ -1618,6 +1641,7 @@
           (contact.length ? '<br>' + contact.join('<br>') : '') + '</div>' +
           '<div class="box falcon-buyer" dir="' + direction + '"><h3>' + esc(heading('buyer', D.billTo)) + '</h3>' + custBlock +
           (dates.length ? '<div class="falcon-facts">' + dates.map(fact).join('') + '</div>' : '') + '</div></div>',
+        rates: rateRow && shape.ratePlacement === 'block' ? '<div class="falcon-rate-card">' + fact(rateRow, !!ratePart.title[lg]?.trim()) + '</div>' : '',
         details: '<div class="falcon-extras">' + otherRows.concat({ label: D.currency, v: cur, ltr: true }).map(fact).join('') + '</div>' +
           ((stamp || bc) ? '<div class="falcon-doc-codes">' + stamp + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '')
       };
@@ -1630,12 +1654,12 @@
     var body;
     if (corporate) {
       var parts = corporateParts();
-      var blocks = { parties: parts.parties, details: parts.details, items: lineTable, totals: summary, notes: footer };
+      var blocks = { parties: parts.parties, details: parts.details, rates: parts.rates, items: lineTable, totals: summary, notes: footer };
       var content = shape.sections.map(function (part) {
         if (!part.on) return '';
         var title = part.title[lg]?.trim(), inner = blocks[part.id], text = part.text[lg]?.trim();
         if (part.id.indexOf('text-') === 0 && text) inner = '<div class="falcon-custom-text" dir="auto">' + esc(text) + '</div>';
-        if (!inner && !title) return '';
+        if ((!inner && !title) || (part.id === 'rates' && !inner)) return '';
         return '<section class="falcon-section" data-invoice-section="' + esc(part.id) + '">' +
           (title ? '<h2 class="falcon-section-title" dir="auto">' + esc(title) + '</h2>' : '') + (inner || '') + '</section>';
       }).join('');
@@ -2557,7 +2581,8 @@
         // v1.64: önizleme durumu fatura başına kalıcı (settings `invoice_pv_<no>`, eşitlenir):
         //   ed {tr|en|ar: [{o: orijinal metin, i: aynı metnin kaçıncısı, n: yeni metin}]}, cur (çıktı para birimi), rates {TRY, SYP} (kullanılan kur, 1 USD =),
         //   fxc (kur satırında gösterilecek birimler), lang / tpl (yalnız kayıtlı faturanın listeden önizlemesinde)
-        return Promise.all([pvKey ? sget(pvKey) : Promise.resolve(''), loadRates()]).then(function (r0) { start(cfg, jparse(r0[0], {}) || {}, r0[1]); });
+        return Promise.all([pvKey ? sget(pvKey) : Promise.resolve(''), opts.sampleCurrentRates ? Promise.resolve({ USD: 1 }) : loadRates()])
+          .then(function (r0) { start(cfg, jparse(r0[0], {}) || {}, r0[1]); });
       });
       function start(cfg, pvs, dbRates) {
         if (!pvs.ed || typeof pvs.ed !== 'object') pvs.ed = {};
@@ -5491,6 +5516,7 @@
 
     function openShapeEditor(lay, preview) {
       var u = SHAPE_UI[lang()] || SHAPE_UI.tr;
+      var ru = RATE_LAYOUT[lang()] || RATE_LAYOUT.tr;
       var lg = DOC[lang()] ? lang() : 'tr', shape = invoiceShape(lay.invoiceShape);
       var list = el('div', { class: 'fat-shape-list' });
       var labels = el('div', { class: 'fat-shape-headings' });
@@ -5526,7 +5552,7 @@
       function drawSections() {
         list.replaceChildren();
         shape.sections.forEach(function (part, i) {
-          var custom = part.id.startsWith('text-'), name = u[part.id] || u.custom;
+          var custom = part.id.startsWith('text-'), name = part.id === 'rates' ? ru.section : u[part.id] || u.custom;
           var row = el('div', { class: 'fat-shape-row' + (part.on ? '' : ' off'), 'data-shape-index': String(i), 'data-shape-section': part.id });
           var grip = el('button', { type: 'button', class: 'icon-btn fat-shape-grip', title: u.drag, 'aria-label': u.drag + ' · ' + name, text: '⠿' });
           grip.addEventListener('pointerdown', function (e) {
@@ -5577,9 +5603,14 @@
       drawLabels();
       var select = el('select', { onchange: function (e) { lg = e.target.value; drawSections(); drawLabels(); } },
         [['tr', 'langTr'], ['en', 'langEn'], ['ar', 'langAr']].map(function (x) { return opt(x[0], t(x[1]), x[0] === lg); }));
+      var placement = el('select', { 'data-rate-placement': '1', onchange: function (e) { shape.ratePlacement = e.target.value; } },
+        [opt('inline', ru.inline, shape.ratePlacement === 'inline'), opt('block', ru.block, shape.ratePlacement === 'block')]);
+      var lines = el('select', { 'data-rate-lines': '1', onchange: function (e) { shape.rateLines = Number(e.target.value); } },
+        [opt(1, ru.one, shape.rateLines === 1), opt(2, ru.two, shape.rateLines === 2)]);
       var m = modal(u.name, [el('div', { class: 'fat-shape' }, [
         el('div', { class: 'field-hint', text: u.hint }),
         field(u.language, select),
+        el('div', { class: 'form' }, [field(ru.placement, placement), field(ru.lines, lines)]),
         el('details', {}, [el('summary', { text: u.labels }), labels]),
         el('h3', { class: 'section-title', text: u.sections }),
         list,
@@ -5615,6 +5646,30 @@
           summaryRows: Object.assign({}, (cfg.layout || {}).summaryRows)
         });
         var sumUI = SUMMARY_UI[lang()] || SUMMARY_UI.tr;
+        var ru = RATE_LAYOUT[lang()] || RATE_LAYOUT.tr;
+        var market;
+        var marketSource = el('div', { class: 'field-hint', role: 'status' });
+        var marketRates = el('div', { class: 'form', 'data-invoice-market-rates': '1' });
+        var marketRefresh = el('button', { class: 'btn small', type: 'button', text: ru.refresh, onclick: loadToday });
+        async function loadToday() {
+          var date = today(), live;
+          marketRefresh.disabled = true;
+          marketSource.textContent = ru.loading;
+          try {
+            if (navigator.onLine !== false) live = await invoiceMarketRates().catch(function () { return null; });
+            market = live?.date === date ? live : await findDayRates(date, false);
+            var rates = market?.rates || { USD: 1 };
+            marketRates.replaceChildren(...['USD', 'TRY', 'SYP'].map(function (c) {
+              return el('div', { class: 'field', 'data-rate-currency': c }, [
+                el('span', { class: 'field-label', text: c === 'TRY' ? 'TL (TRY)' : c }),
+                el('strong', { dir: 'ltr', text: c === 'USD' ? '1' : rates[c] ? fmt(rates[c], 'X', lang()) : '—' })
+              ]);
+            }));
+            marketSource.textContent = market ? ru.market + ' · ' + fxSource(market) : dmy(date) + ' · ' + ru.missing;
+          } catch (e) {
+            marketSource.textContent = dmy(date) + ' · ' + ru.missing;
+          } finally { marketRefresh.disabled = false; }
+        }
         var layoutSummary = summaryControls({ layout: lay }, null, function (key, checked) { lay.summaryRows[key] = checked; });
         var chk = function (k, label) { var x = el('input', { type: 'checkbox', onchange: function (e) { lay[k] = e.target.checked; } }); x.checked = !!lay[k]; return el('label', { class: 'check' }, [x, el('span', { text: label })]); };
         var bound = {};
@@ -5690,19 +5745,33 @@
         var dLg = el('select', { onchange: function (e) { d.lang = e.target.value; } }, [['tr', 'langTr'], ['en', 'langEn'], ['ar', 'langAr']].map(function (x) { return opt(x[0], t(x[1]), d.lang === x[0]); }));
         var posSel = el('select', { onchange: function (e) { c.info_pos = e.target.value; } }, [['top', 'sPosTop'], ['bottom', 'sPosBottom'], ['both', 'sPosBoth']].map(function (x) { return opt(x[0], t(x[1]), (c.info_pos || 'both') === x[0]); }));
         drawFF();
-        var previewLayout = function (layout, defaults) {
+        var previewLayout = function (layout, defaults, showSampleRates) {
           var co = Object.assign({}, c, { footer_fields: ff, footer_titles: ffTitles }); if (!co.name) co.name = 'Falcon System';
           var px = String(prefix.value || 'FAL').trim().replace(/[^\w-]+/g, '').slice(0, 12) || 'FAL';
           var tmp = { company: co, defaults: defaults, prefix: px, signature: img.signature || '', stamp: img.stamp || '', logo: img.logo || 'falcon', logo2: img.logo2 || '', layout: layout };
-          openPreview(sampleInv(tmp, defaults), { cfg: tmp, tag: t('previewSample'), extra: function () { return []; } });
+          var sample = sampleInv(tmp, defaults);
+          if (market?.date === today()) {
+            var meta = jparse(sample.meta, {});
+            meta.fx_day = JSON.stringify(market);
+            sample.meta = JSON.stringify(meta);
+          }
+          if (showSampleRates) sample.template = withFx(sample.template, true);
+          openPreview(sample, { cfg: tmp, sampleCurrentRates: true, tag: t('previewSample'), extra: function () { return []; } });
         };
         var shapeUi = SHAPE_UI[lang()] || SHAPE_UI.tr;
         var body = [
           el('div', {}, [el('button', { type: 'button', class: 'btn', text: shapeUi.name, onclick: function () {
             openShapeEditor(lay, function (shape, lg) {
-              previewLayout(Object.assign({}, lay, { invoiceShape: shape }), Object.assign({}, d, { template: 'falcon', lang: lg }));
+              previewLayout(Object.assign({}, lay, { invoiceShape: shape }), Object.assign({}, d, { template: 'falcon', lang: lg }), true);
             });
           } })]),
+          el('div', { class: 'fat-shape' }, [
+            el('h3', { class: 'section-title', text: ru.name }),
+            marketRates,
+            el('div', { class: 'actions' }, [marketRefresh, marketSource]),
+            chk('fx_show', t('layFx')),
+            el('div', { class: 'field-hint', text: t('layFxHint') })
+          ]),
           el('h3', { class: 'section-title', text: t('sCompany') }),
           el('div', { class: 'form' }, [
             field(t('sName'), ci('name')), field(t('sTax'), ci('tax', { dir: 'ltr' })), field(t('sPhone'), ci('phone', { dir: 'ltr', inputmode: 'tel' })), field(t('sEmail'), ci('email', { type: 'email', dir: 'ltr' })),
@@ -5724,8 +5793,7 @@
             field(t('layCust'), layEditor('cust', lay.cust), { span: 2, group: true, hint: t('layCustHint') }),
             field(t('layProd'), layEditor('prod', lay.prod), { span: 2, group: true }),
             field(sumUI.title, layoutSummary, { span: 2, group: true, hint: sumUI.hint }),
-            el('div', { class: 'span-2 fat-chks' }, [chk('qr', t('layQr')), chk('barcode', t('layBarcode')), chk('fx_show', t('layFx'), true)]),
-            el('div', { class: 'span-2 field-hint', text: t('layFxHint') })
+            el('div', { class: 'span-2 fat-chks' }, [chk('qr', t('layQr')), chk('barcode', t('layBarcode'))])
           ]),
           el('h3', { class: 'section-title', style: 'margin-top:16px', text: t('sDefaults') }),
           el('div', { class: 'form' }, [field(t('currency'), dCur), field(t('taxRate'), dTax, { hint: t('dVatHint') }), field(t('template'), dTpl), field(t('lang'), dLg), el('label', { class: 'check span-2' }, [dSd, el('span', { text: t('statusDefault') })]), el('label', { class: 'check span-2' }, [dVt, el('span', { text: t('vatDefault') })]),
@@ -5750,6 +5818,7 @@
               .then(function () { CFG = null; toast(t('saved')); m.close(); }, function (er) { e.target.disabled = false; toast(String(er && er.message || er), 'error'); });
           } })
         ], 'wide');
+        loadToday();
       });
     }
 
