@@ -221,7 +221,8 @@
 
   async function locate(t, quiet, step) {
     let problem = '';
-    for (const h of t.hosts) {
+    const candidates = isDesk() ? t.hosts : [...new Set([...t.hosts, '127.0.0.1'])];
+    for (const h of candidates) {
       const r = await ping(h, t);
       if (r === 'ok') return h;
       if (r === 'key' || r === 'app') problem = r === 'key' ? 'e_key' : 'e_app';
@@ -569,6 +570,7 @@
 <details><summary>3 · Cihazları özel ağa bağla</summary><ol><li>Bilgisayar profilinin .conf dosyasını güvenli biçimde Windows’a aktar. WireGuard’da dosyadan tünel içe aktarmayı seç ve tüneli etkinleştir.</li><li>Sunucuda <code>pivpn -qr</code> çalıştır ve telefon profilini seç. Android’de WireGuard’ın + düğmesinden QR kodunu tara ve tüneli aç. Bu kod telefona özel erişim anahtarı içerir.</li><li>Sunucuda <code>pivpn -c</code> ile her iki cihazın bağlantısını kontrol et. Her profil karşı cihazın tünel IP adresine trafik yönlendirmeli ve sunucu iki eş arasındaki yönlendirmeye izin vermeli. Windows güvenlik duvarında uygulama portuna yalnız kendi telefonunun tünel IP adresinden erişim ver.</li></ol><a href="https://docs.pivpn.io/wireguard/">Profil ve bağlantı yardımı</a></details>
 <details><summary>4 · Uygulamadaki kayıtları eşleştir</summary><p>Kişisel sunucu yolunu kullanmak istiyorsan önce uygulamada etkin bir bulut eşleşmesi varsa bağlantısını kaldır. Windows uygulamasında Wi-Fi eşitlemesini aç. Android’de aynı uygulamanın eşleştirme ekranından Windows’un gösterdiği uygulama QR kodunu tara. Uygulama elle bağlantı sunuyorsa Windows’un WireGuard IPv4 adresini, uygulamanın gösterdiği portu ve eşleşme kodunu gir. Her uygulama için bu adımı tekrarla.</p><p>“Canlı eşitleme” seçeneği olan sürümlerde telefonda bu seçeneği aç. Bilgisayarı ve uygulamayı açık tut.</p></details>
 <details><summary>5 · Farklı ağda tek kelimeyle dene</summary><ol><li>Telefonda Wi-Fi’yi kapat. Mobil veri ve WireGuard açık kalsın.</li><li>Windows’ta deneme kaydı ekle. Telefonda eşitlemeye dokunmadan kaydın görünmesini bekle.</li><li>Tek bir kelimeyi değiştir ve kaydet. Telefonda aynı kaydın yeni metnini kontrol et.</li><li>Telefonda kaydı sil. Windows’ta uygulamanın silme veya arşivleme sonucunu kontrol et.</li></ol><p>Bağlantı kesildiyse iki tüneli ve uygulamaları yeniden aç. QR ile bulunamayan bilgisayarı tünel IP adresiyle ekle. Telefonu kaybedersen sunucuda <code>pivpn remove</code> ile telefon profilini kaldır ve uygulamada eşleşme anahtarını yenile.</p></details></details>`;
+    html += '<h4>USB kablosu</h4><button class="lanx-btn" data-x="usb">Kablo ile eşitle</button>';
     body.innerHTML = html;
   }
 
@@ -593,6 +595,22 @@
     if (!x) return;
     const m = meta();
     switch (x.dataset.x) {
+      case 'usb': {
+        if (isDesk()) {
+          const result = await call('lanUsb');
+          await paint();
+          status(result.ok ? 'USB hazır. Telefonda Kablo ile eşitle düğmesine dokunun.' : result.error, result.ok ? 'ok' : 'err');
+        } else {
+          const entered = dlg.querySelector('input[data-x="code"]').value.trim();
+          let target = entered ? parseTarget(entered) : (m.pairs.length === 1 ? m.pairs[0] : null);
+          if (!target && !entered) {
+            try { target = parseTarget(await scan()); } catch { /* cancelled */ }
+          }
+          if (!target) { status(tt('e_qr'), 'err'); break; }
+          await run({...target, hosts:['127.0.0.1', ...target.hosts]});
+        }
+        break;
+      }
       case 'live': m.live = x.checked; saveMeta(m); break;
       case 'close': close(); break;
       case 'serve': { const r = await call('lanServe'); if (!r.ok) status('⚠️ ' + (r.error || 'port'), 'err'); await paint(); break; }

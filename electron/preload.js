@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld('falcon', {
   sendContact: (m) => ipcRenderer.invoke('contact:send', m),
   // v1.50: Wi‑Fi (internetsiz) eşitleme
   lan: {
+    lanUsb: () => ipcRenderer.invoke('lan:usb'),
     lanInfo: () => ipcRenderer.invoke('lan:info'),
     lanServe: () => ipcRenderer.invoke('lan:serve'),
     lanStop: () => ipcRenderer.invoke('lan:stop'),

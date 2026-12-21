@@ -740,6 +740,7 @@ function registerIpc() {
 
   handle('db:all', (_e, sql, params) => database.all(sql, params));
   // v1.50: Wi‑Fi eşitleme
+  handle('lan:usb', () => require('./usb-sync')(() => lanServer.start()));
   handle('lan:info', () => lanServer.info());
   handle('lan:serve', () => lanServer.start());
   handle('lan:stop', () => lanServer.stop(true));

@@ -1,5 +1,5 @@
 {
-  "tr": "Wi-Fi eşleştirmesinde kısa kod ve Android için yerel Wi-Fi bağlantısı.",
-  "en": "Compact pairing codes and local Wi-Fi routing on Android.",
-  "ar": "رمز اقتران مختصر واتصال محلي عبر شبكة واي فاي على أندرويد."
+  "tr": "Wi-Fi ulaşmadığında USB kablosuyla eşitleme.",
+  "en": "Sync over USB when Wi-Fi is unavailable.",
+  "ar": "المزامنة عبر USB عند تعذر الاتصال عبر واي فاي."
 }
