@@ -1,46 +1,46 @@
 {
- "version": "1.90.53",
- "notes": "Notlar tamamlandı olarak işaretlenebiliyor, yeşil renkle ayırt ediliyor ve yalnızca başlık görünene kadar küçültülebiliyor.",
- "size": 16707913,
- "sha256": "7caf7b3092da4317188e1319f34cc247ba5064ae6cac95aff1bf2e5138a3dad2",
- "sig": "MEUCIQDfgNRekHCKAFLrji6FKs0k84mDM7l6EHLTsyroET8oFAIgDZQqfD8qYSrHF+I7lRj4sjbklRv8NPbMcWu+yrhnvYk=",
- "file": "telefon-1.90.53.fopk",
+ "version": "1.90.54",
+ "notes": "Fatura özetindeki kalem sayısı, ara toplam, vergi, genel toplam, ödenen ve kalan satırları ayrı ayrı gösterilebilir veya gizlenebilir.",
+ "size": 16708839,
+ "sha256": "8dee6767ec7d169746505fbfd7224f7e98db472ef9f0f3a3785ba9e8d3cc1543",
+ "sig": "MEUCIQDaa4k0aY7jSkr//xyk6c/kEXuiwERZVTLHNdHcdfrnkAIgH9J/NQu86jl78EP1RJl396wCQmVT8CRNs4JRjndfL2k=",
+ "file": "telefon-1.90.54.fopk",
  "minShell": 8,
- "publishedAt": "2026-12-20T06:35:19.436Z",
+ "publishedAt": "2026-12-21T10:20:28.478Z",
  "raw": {
-  "size": 27369470,
-  "sha256": "7c4243a8cd19589cddcc22a80475c3b636f56d79339092eb922c0fc0b137c403",
-  "sig": "MEUCIHhQfzZTeW3jjVBeiomUUP8iaGL+32Lrk3rDajWUBfN4AiEAi16Emhr1vrTwqSM/bOXJ7czdhcc+3VyVH+CuQWueHH8="
+  "size": 27372983,
+  "sha256": "b9892517e629dce588c5827db530f6851bcf25e95eca11bd92c9637bd5654895",
+  "sig": "MEUCIQDSUea3YypeaTBzwi2hpNUTCRHZ9GArT17viZ//WnGaygIgNIXVRjD5Yix82Y7lZ/K8zRpCGWSqa6BtsfL3zRs3RzU="
  },
  "patches": {
+  "1.90.53": {
+   "file": "telefon-yama-1.90.53-1.90.54.fopk",
+   "size": 323195,
+   "sha256": "adb8a08bdf18ff00a976006701771a67f679e3ffa502643b6694e243e7508c21",
+   "changed": 4
+  },
   "1.90.52": {
-   "file": "telefon-yama-1.90.52-1.90.53.fopk",
-   "size": 492951,
-   "sha256": "7d3f469107418839abdf4791a8ee93b85e1793b99e5811d3792be5d1da2a7a09",
-   "changed": 5
+   "file": "telefon-yama-1.90.52-1.90.54.fopk",
+   "size": 653161,
+   "sha256": "8e17dc80676cf1d7b1ff328aa8898431ac479a1d4b53dcca019669fd128f08ea",
+   "changed": 6
   },
   "1.90.51": {
-   "file": "telefon-yama-1.90.51-1.90.53.fopk",
-   "size": 498916,
-   "sha256": "2ab8e5366cdb831b07cb6dfed6bd862c1ab6a35e259d106f892c50c0b2c429e6",
-   "changed": 8
+   "file": "telefon-yama-1.90.51-1.90.54.fopk",
+   "size": 659215,
+   "sha256": "db640885004f09a8fd6f734ac2610eda63cb8999d5876fe63998933d401f8372",
+   "changed": 9
   },
   "1.90.50": {
-   "file": "telefon-yama-1.90.50-1.90.53.fopk",
-   "size": 498916,
-   "sha256": "f893c689df3f3c3db5a25afda6f012ca12b7a1ec23c17bb69b364162853387c8",
-   "changed": 8
+   "file": "telefon-yama-1.90.50-1.90.54.fopk",
+   "size": 659215,
+   "sha256": "9825030aa189c66d3284f0ee6047673807554b10419377520fc19203b32976a7",
+   "changed": 9
   },
   "1.90.49": {
-   "file": "telefon-yama-1.90.49-1.90.53.fopk",
-   "size": 498917,
-   "sha256": "e1ae5232c742fc44c11282451e5def233f77bdfe8a06924c8f28760f489b9a50",
-   "changed": 8
-  },
-  "1.90.48": {
-   "file": "telefon-yama-1.90.48-1.90.53.fopk",
-   "size": 657895,
-   "sha256": "db0bbc2a01719b717b7b688f620e048d8c35bc178470a3f961aad80d9b14ac53",
+   "file": "telefon-yama-1.90.49-1.90.54.fopk",
+   "size": 659216,
+   "sha256": "6d2be01b19e63505f4817071e1bdd7651d829d3b2ad4c75f1aa25062e78412fc",
    "changed": 9
   }
  },
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    607,
-   "902c0abe157f508c2f00c20fa4520eb951ae014a4f540d2a152308101f673896"
+   "9cc09374668adc97c1f74c6540b4048fc8204064f23927542607c58ffef408ed"
   ],
   [
    "assets/ai-models.js",
@@ -87,8 +87,8 @@
   ],
   [
    "assets/fatura-falcon.js",
-   545734,
-   "74782a16e03af8bc6607202dac60ac9af55cf3c1ac783a2fbf0bb200f6137cb4"
+   549247,
+   "ffd5947f56bf1cd5a2047893116215cf6f3207cf5fb3d9abf4af269aa115c450"
   ],
   [
    "assets/fatura-pdf.js",
@@ -108,7 +108,7 @@
   [
    "assets/index-j5p7v7a8.js",
    404053,
-   "ef26d34c9a238dbed8e887f74235ee889e14b80adebe03c846fe8a1734de58ce"
+   "748c9145e8df98edd370a0b98368a7f514e435198c8e8c2c25c1b0ce0e4a9523"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -673,7 +673,7 @@
   [
    "assets/shamcash-falcon.js",
    169434,
-   "b1d9202684009b08797a7faafaef9952160df9081b010a6d6bdd7b402fe926a4"
+   "283045b6e4d594cd377c1bb22ba35797f05190bd68f751b8c64bf73f2092677c"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -781,10 +781,9 @@
    "0a933a00a49a5bb66dbf843fa6f54c0828c282363d5ef5d452b2d57f754f7e25"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.53.apk",
- "apkVersion": "1.90.53",
+ "apkFile": "Falcon-Ofis-v1.90.54.apk",
+ "apkVersion": "1.90.54",
  "apkSize": 17775823,
- "apkSha256": "c059948a341462e9acd1312b48f1a5b0e9954ab5718ef86634626210046e5f20",
- "apkSig": "MEUCIQDRJ3DdcUDhOFtbK/Yf4dyt3NcG889mCT4CVtO6+IokGwIgK2i3JJjmb8+QtiOOM8BrfNXxVU5lLNk/FA17ZDK67fo=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@2f8ba0604b24bc5e24189641c15116191887b09b/guncelleme/"
+ "apkSha256": "4d3327af28dafeee9e39fea42e60a1fe79300c6ddb5d215e8d6b1625f0aad526",
+ "apkSig": "MEQCIF8NbNUSXzwHiERLZHNeHBox6ageuFpbw/wQ7hmCTI1mAiBNxKtPEKGf4mb/BCQ8D6Amp0ErNpk3htQthe9ZnxFxCA=="
 }
