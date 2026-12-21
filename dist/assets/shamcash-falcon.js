@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.FalconShamDekont) return;
-  var VERSION = '1.90.60';
+  var VERSION = '1.90.61';
 
   // ---------- dil ----------
   var TX = {
