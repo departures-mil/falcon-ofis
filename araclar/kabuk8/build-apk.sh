@@ -35,6 +35,17 @@ python3 - "$W/dec" "$VC" "$V" <<'PY'
 import sys, re
 d, vc, v = sys.argv[1:4]
 p = d + '/AndroidManifest.xml'; s = open(p, encoding='utf8').read()
+def app_label(match):
+    tag = re.sub(r'\s+android:label="[^"]*"', '', match.group())
+    return tag.replace('>', ' android:label="Falcon Office">', 1)
+
+s, applications = re.subn(r'<application\b[^>]*>', app_label, s)
+assert applications == 1
+for activity in ('MainActivity', 'ShareActivity'):
+    pattern = r'<activity\b(?=[^>]*android:name="(?:com\.falcon\.ofis)?\.' + activity + r'")[^>]*>'
+    s, activities = re.subn(pattern, app_label, s)
+    assert activities == 1, activity
+
 for perm in ('android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_DATA_SYNC', 'android.permission.MANAGE_EXTERNAL_STORAGE'):
     if perm not in s:
         s = s.replace('    <uses-permission android:name="android.permission.INTERNET"/>', '    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="%s"/>' % perm, 1)
@@ -149,6 +160,8 @@ new_cert=$(fingerprint "$apk")
 [[ -n "$base_cert" && "$base_cert" = "$new_cert" ]] || { echo "APK imzası yayımlanmış taban ile uyuşmuyor"; exit 1; }
 badging=$("$BT/aapt2" dump badging "$apk")
 grep -Fq "package: name='com.falcon.ofis2' versionCode='$VC' versionName='$V'" <<< "$badging"
+grep -Fxq "application-label:'Falcon Office'" <<< "$badging"
+grep -Eq "^launchable-activity: name='com\.falcon\.ofis\.MainActivity'[[:space:]]+label='Falcon Office'" <<< "$badging"
 manifest=$("$BT/aapt2" dump xmltree "$apk" --file AndroidManifest.xml)
 grep -Fq 'com.falcon.ofis.InvoiceLinkActivity' <<< "$manifest"
 grep -Fq 'falcon-ofis' <<< "$manifest"
