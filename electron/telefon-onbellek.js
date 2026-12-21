@@ -8,7 +8,9 @@ const crypto = require('crypto');
 const pack = require('./update-pack');
 
 const RAW = 'https://raw.githubusercontent.com/departures-mil/falcon-ofis/main/guncelleme/';
-const NAME_RE = /^telefon-(yama-)?[0-9.]+(-[0-9.]+)?\.fopk$/;
+const PACK_RE = /^telefon-(yama-)?[0-9.]+(-[0-9.]+)?\.fopk$/;
+const APK_RE = /^Falcon-Ofis-v\d+\.\d+\.\d+\.apk$/;
+const NAME_RE = /^(?:telefon-(?:yama-)?[0-9.]+(?:-[0-9.]+)?\.fopk|Falcon-Ofis-v\d+\.\d+\.\d+\.apk)$/;
 let dir = null;
 let busy = false;
 let state = { version: '', files: {} };
@@ -20,6 +22,7 @@ function load() {
   // kayıtlı ama diskte olmayan / boyutu tutmayan dosyalar sunulmaz
   const files = {};
   for (const [n, s] of Object.entries(state.files || {})) {
+    if (!NAME_RE.test(n)) continue;
     try { if (fs.statSync(path.join(dir, n)).size === s) files[n] = s; } catch (e) { /* */ }
   }
   state.files = files;
@@ -35,31 +38,51 @@ async function get(url, ms) {
   } finally { clearTimeout(t); }
 }
 
+async function cacheFile([name, size, hash], urls) {
+  const file = path.join(dir, name);
+  try {
+    if (fs.statSync(file).size === size && sha(fs.readFileSync(file)) === hash) return;
+  } catch { /* henüz yok */ }
+  for (const url of urls) {
+    try {
+      const bytes = await get(url, 60000);
+      if (bytes.length !== size || sha(bytes) !== hash) continue;
+      fs.writeFileSync(file + '.tmp', bytes);
+      fs.renameSync(file + '.tmp', file);
+      return;
+    } catch { /* sonraki kaynak */ }
+  }
+  throw new Error('telefon paketi: ' + name);
+}
+
 /** telefon.json'u okur; yeni sürüm varsa tam paketi ve yamaları indirir, doğrular, eskileri siler. */
 async function refresh() {
   if (!dir || busy) return state;
   busy = true;
   try {
     const m = JSON.parse((await get(RAW + 'telefon.json?t=' + Date.now(), 20000)).toString('utf8'));
-    if (!m || !m.version || !m.file || !m.sha256) return state;
+    if (!m || !m.version || !PACK_RE.test(m.file) || !m.sha256) return state;
     const want = [[m.file, Number(m.size), m.sha256]];
-    for (const p of Object.values(m.patches || {})) if (p && p.file) want.push([p.file, Number(p.size), p.sha256]);
-    if (state.manifest && state.version === m.version && want.every(([n, s]) => state.files[n] === s)) return state;
+    for (const p of Object.values(m.patches || {})) if (p && PACK_RE.test(p.file)) want.push([p.file, Number(p.size), p.sha256]);
+    const apk = APK_RE.test(m.apkFile) && m.apkFile === `Falcon-Ofis-v${m.apkVersion}.apk` &&
+      Number(m.apkSize) > 0 && pack.verify('telefon-apk', m.apkVersion, m.apkSha256, m.apkSig)
+      ? [m.apkFile, Number(m.apkSize), m.apkSha256] : null;
+    if (state.manifest && state.version === m.version && want.every(([n, s]) => state.files[n] === s) &&
+        (!apk || state.files[apk[0]] === apk[1])) return state;
     if (!pack.verify('telefon', m.version, m.sha256, m.sig)) throw new Error('imza');
     fs.mkdirSync(dir, { recursive: true });
     const files = {};
     for (const [n, s, h] of want) {
-      if (!NAME_RE.test(n)) continue;
-      const fp = path.join(dir, n);
-      let ok = false;
-      try { ok = fs.statSync(fp).size === s && sha(fs.readFileSync(fp)) === h; } catch (e) { /* yok */ }
-      if (!ok) {
-        const b = await get(RAW + n, 30 * 60000);
-        if (b.length !== s || sha(b) !== h) throw new Error('sha ' + n);
-        fs.writeFileSync(fp + '.tmp', b);
-        fs.renameSync(fp + '.tmp', fp);
-      }
+      await cacheFile([n, s, h], [RAW + n]);
       files[n] = s;
+    }
+    if (apk) {
+      const [name, size] = apk;
+      const release = `https://github.com/departures-mil/falcon-ofis/releases/download/v${m.apkVersion}/${name}`;
+      try {
+        await cacheFile(apk, [RAW + name, release]);
+        files[name] = size;
+      } catch { /* arayüz paketi sunulabilir, APK sonraki yenilemede yeniden denenir */ }
     }
     for (const f of fs.readdirSync(dir)) if (NAME_RE.test(f) && !files[f]) try { fs.rmSync(path.join(dir, f)); } catch (e) { /* */ }
     state = { version: m.version, files, manifest: m, at: new Date().toISOString() };

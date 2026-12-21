@@ -1,5 +1,5 @@
 {
-  "tr": "Android uygulamasının adı Falcon Office olarak gösterilir. Windows aynı anda tek bir Falcon Ofis örneği çalıştırır.",
-  "en": "Android displays the app as Falcon Office. Windows runs a single Falcon Ofis instance.",
-  "ar": "يظهر تطبيق Android باسم Falcon Office. يشغّل Windows نسخة واحدة فقط من Falcon Ofis."
+  "tr": "Eşleşmiş Windows bilgisayarı, imzalı Falcon Office APK güncellemesini de önbelleğe alır ve telefon internetsizken Wi-Fi üzerinden sunar.",
+  "en": "A paired Windows PC also caches the signed Falcon Office APK update and can serve it over Wi-Fi while the phone is offline.",
+  "ar": "يخزّن الحاسوب المقترن تحديث APK الموقّع لتطبيق Falcon Office ويقدّمه عبر Wi-Fi عندما يكون الهاتف غير متصل بالإنترنت."
 }
