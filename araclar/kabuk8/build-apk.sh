@@ -3,7 +3,7 @@
 # kullanır (ortak-cekirdek web/yerel-zeka/telefon/ORTAK-DEPO.md). window.FcPaketDeposu (FalconDepo.attach, FalconNative.attach başında),
 # MainActivity$Client.shouldInterceptRequest başında FcPaketDeposu.kesisim(req) (https://fc-depo.invalid/<parça>), MANAGE_EXTERNAL_STORAGE.
 # Kabuk 7'nin her şeyi (FalconWork ön plan servisi, Paylaş) aynen. level() = 8.
-#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7, 8 veya 9)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü> [anahtar-şifresi.txt]
+#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7–10)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü> [anahtar-şifresi.txt]
 # Araçlar ($T, vars. /home/claude/apk/tools): apktool 2.9.3 (`apktool` komutu), build-tools 34 (android-14/), platform 34 (android-34/android.jar).
 # Taban kabuk 6'nın classes3'ü (FalconShare + ShareActivity) atılır; kabuk 7 sınıfları (FalconShare, ShareActivity, FalconWork) yeni classes3.dex.
 # Manifest: FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC izinleri, FalconWork servisi (dataSync). İmza: aynı anahtar. Anahtar / şifre depoya GİRMEZ.
@@ -28,9 +28,9 @@ apktool_run d -f -o "$W/dec" "$BASE" >/dev/null
 OLDV=$(grep -o "versionName: .*" "$W/dec/apktool.yml" | awk '{print $2}' | tr -d "'")
 OLD_CODE=$(awk '/^[[:space:]]+versionCode:/ {gsub(/\047/, "", $2); print $2}' "$W/dec/apktool.yml")
 [[ "$OLD_CODE" =~ ^[0-9]+$ ]] && (( VC > OLD_CODE && VC <= 2100000000 )) || { echo "APK versionCode artmalı: $OLD_CODE → $VC"; exit 1; }
-SHELL_LEVEL=$(sed -n 's/^\.field static final SHELL:I = 0x\([789]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
-[[ "$SHELL_LEVEL" = 7 || "$SHELL_LEVEL" = 8 || "$SHELL_LEVEL" = 9 ]] || { echo "HATA: taban kabuk 7, 8 veya 9 olmalı"; exit 1; }
-echo "taban sürüm $OLDV (kabuk $SHELL_LEVEL)"
+SHELL_HEX=$(sed -n 's/^\.field static final SHELL:I = 0x\([789a]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
+[[ -n "$SHELL_HEX" ]] || { echo "HATA: taban kabuk 7–10 olmalı"; exit 1; }
+echo "taban sürüm $OLDV (kabuk $((16#$SHELL_HEX)))"
 python3 - "$W/dec" "$VC" "$V" <<'PY'
 import sys, re
 d, vc, v = sys.argv[1:4]
@@ -72,7 +72,7 @@ t = re.sub(r"versionName: .*", "versionName: %s" % v, t)
 open(y, 'w', encoding='utf8').write(t)
 PY
 sed -i "s/\"${OLDV//./\\.}\"/\"$V\"/g" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali" "$W/dec/smali/com/falcon/ofis/MainActivity.smali"
-if [ "$SHELL_LEVEL" = 7 ]; then
+if [ "$SHELL_HEX" = 7 ]; then
 sed -i 's/^\.field static final SHELL:I = 0x7/.field static final SHELL:I = 0x8/' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 python3 - "$W/dec" <<'PY'
 import sys, glob
@@ -104,28 +104,30 @@ assert 'FalconDepo;->attach' in open(fn, encoding='utf8').read()
 print('smali tamam')
 PY
 fi
-if [ "$SHELL_LEVEL" != 9 ]; then
-python3 - "$W/dec" <<'PY9'
+if [ "$SHELL_HEX" != a ]; then
+python3 - "$W/dec" <<'PY10'
 from pathlib import Path
 import re
 import sys
 
 root = Path(sys.argv[1])
 info = root / 'smali/com/falcon/ofis/BuildInfo.smali'
-info.write_text(info.read_text().replace('SHELL:I = 0x8', 'SHELL:I = 0x9'))
+content, replacements = re.subn(r'SHELL:I = 0x[89](?=\s)', 'SHELL:I = 0xa', info.read_text())
+assert replacements == 1
+info.write_text(content)
 bridges = [
     (root / 'smali/com/falcon/ofis/MainActivity$Bridge.smali', 'shellLevel'),
     (next(root.glob('smali*/com/falcon/ofis/FalconNative.smali')), 'level'),
 ]
 for path, name in bridges:
     content = path.read_text()
-    pattern = r'(\.method public ' + name + r'\(\)I.*?const/16 v0, )0x8(?=\s)'
-    content, replacements = re.subn(pattern, r'\g<1>0x9', content, count=1, flags=re.S)
+    pattern = r'(\.method public ' + name + r'\(\)I(?:(?!\.end method).)*?const/16 v0, )0x[89](?=\s)'
+    content, replacements = re.subn(pattern, r'\g<1>0xa', content, count=1, flags=re.S)
     assert replacements == 1, (path, name)
     path.write_text(content)
-PY9
+PY10
 fi
-grep -q "SHELL:I = 0x9" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
+grep -q "SHELL:I = 0xa" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 grep -q "\"$V\"" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 rm -rf "$W/dec/smali_classes3"   # kabuk 7 sınıfları → yeni classes3.dex (kabuk 7 + FalconDepo + FcPaketDeposu)
 rm -rf "$W/dec/assets/www" && mkdir -p "$W/dec/assets/www" && cp -r "$WWW"/. "$W/dec/assets/www/" && rm -f "$W/dec/assets/www/.fopk-head.json"
