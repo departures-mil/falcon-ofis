@@ -1,47 +1,47 @@
 {
- "version": "1.90.62",
- "notes": "Bütün Faturalar ve Standart ayar düğmeleri faturaların çıktı düzenini Fatura ayarlarıyla eşleştirir. Fatura QR okutmak için ETTN alanı zorunlu değildir.",
- "size": 16721248,
- "sha256": "55662de55cd1f6b4cf7a5f22e104f2a2c57c2e9592a8d1f2c3efa7f80574632d",
- "sig": "MEUCIQCHQqtChNiMHFVTQKY2AQgXDPd3j1IY/3YOFJt60HB5NgIgJELYrV3Njc+ZTYCODZUoqHsWvLaC2o1OA2sgJeba9XQ=",
- "file": "telefon-1.90.62.fopk",
+ "version": "1.90.63",
+ "notes": "Wi-Fi eşleştirme kodları kameradan ve görselden okunur. Bulut kotası dolduğunda kayıtlı yerel eşleşme denenir. Eşleşmiş bilgisayarda hazır olan telefon güncellemeleri internet olmadan bulunabilir.",
+ "size": 16724565,
+ "sha256": "294216b72807a29b08ebf32c8f4fceadcc51473675f544a4b060488e80435788",
+ "sig": "MEQCIDMyNdjukk41VPGzmF87LcXiFRIdzc2JbsqmZWGHPvnrAiBsPwweLGWU6XZkYOzf74dnhb1rRMaEHkzgO1HQtj5SnA==",
+ "file": "telefon-1.90.63.fopk",
  "minShell": 9,
- "publishedAt": "2026-12-21T15:20:22.961Z",
+ "publishedAt": "2026-12-21T18:00:53.786Z",
  "raw": {
-  "size": 27421871,
-  "sha256": "0cd4fd6a93b62de97b74faa789acd53eebd8a1241212bca2c7505a36cf926c62",
-  "sig": "MEUCIB/rqIN3x7K9fGldNRCAd8w6CI4Ya4c84fAIhqx3MTw8AiEA9GmKx1axFY/Sx1MCMaqb2nzjxzFIwp+AQHDfbjljpBo="
+  "size": 27432198,
+  "sha256": "3ce9e4a290ac8b72a9fea53af8b74b837fdbaee6101c9fc74c764d071fea7535",
+  "sig": "MEYCIQC4NVfdHC7JARtQRvulxX+5kuJCQnlL5s6RGz9Zp5WRewIhAM0Lm0ClQM+uWNzsFyfdDRXUTTOjW/5CURV+8XoZii7e"
  },
  "patches": {
+  "1.90.62": {
+   "file": "telefon-yama-1.90.62-1.90.63.fopk",
+   "size": 515522,
+   "sha256": "adbc4dc644926986e96c41e3e0c6e02997cc83ab02aa36a28550e5e26aaa8a27",
+   "changed": 7
+  },
   "1.90.61": {
-   "file": "telefon-yama-1.90.61-1.90.62.fopk",
-   "size": 660525,
-   "sha256": "7962a208600af7085dfb80b65d79cfe3d6ce6870ec054a6688204d3ddbb64da8",
-   "changed": 6
+   "file": "telefon-yama-1.90.61-1.90.63.fopk",
+   "size": 684422,
+   "sha256": "662c95e640c8461ab2f927bd001a8227d73128494848060c59ca9bb81ce6f500",
+   "changed": 9
   },
   "1.90.60": {
-   "file": "telefon-yama-1.90.60-1.90.62.fopk",
-   "size": 663386,
-   "sha256": "325ca98241e61a05418ba8badacb27a0a0ea8df5c0b8285df102dfe9a3e46f96",
-   "changed": 7
+   "file": "telefon-yama-1.90.60-1.90.63.fopk",
+   "size": 684422,
+   "sha256": "77154b0001ec596cabc6da483e5bbfc9db12eda5f07c08340c8c34b64cb8e588",
+   "changed": 9
   },
   "1.90.59": {
-   "file": "telefon-yama-1.90.59-1.90.62.fopk",
-   "size": 663389,
-   "sha256": "0849921094408f99a95b330b190e55f59ead02b54b594f25fadf2a37fff68945",
-   "changed": 7
+   "file": "telefon-yama-1.90.59-1.90.63.fopk",
+   "size": 684423,
+   "sha256": "d63e33eb7796ccd4c8760796a08fde57babfa749cce1d000b55c7f8576a89224",
+   "changed": 9
   },
   "1.90.58": {
-   "file": "telefon-yama-1.90.58-1.90.62.fopk",
-   "size": 667913,
-   "sha256": "1f14ac958752a0867779bab92260cafc91ae807329553dc4295804da9b73df22",
-   "changed": 9
-  },
-  "1.90.57": {
-   "file": "telefon-yama-1.90.57-1.90.62.fopk",
-   "size": 667913,
-   "sha256": "a9db58ad532ef4de38a9253ed5358138f87f6e6a595331738e81e09380f63c14",
-   "changed": 9
+   "file": "telefon-yama-1.90.58-1.90.63.fopk",
+   "size": 688924,
+   "sha256": "2824968cb647508e01f168e1377fe152eb4413974ff3ad41b4fee1a61489f08a",
+   "changed": 11
   }
  },
  "files": [
@@ -53,7 +53,7 @@
   [
    "assets/agent-baslat.js",
    607,
-   "35e665733922923b2e49de6b01394f6f5efba95183ea1de7f3dcc310f344d134"
+   "69f3197368174c125da6c281640c8e1289de005703a9a21c27814999b102c37d"
   ],
   [
    "assets/ai-models.js",
@@ -107,13 +107,13 @@
   ],
   [
    "assets/hizli-guncelleme.js",
-   21346,
-   "5ad287325c7c43efe9193d07f707f3c894cc21ee271805f26a4990e4fe0f4f8f"
+   21668,
+   "236e36868cd1c169308dc3594960fdcfdff31d3c1114b1ba3fdd34b050cd8fcd"
   ],
   [
    "assets/index-j5p7v7a8.js",
-   407472,
-   "9cafa0a02eb6c1a6711b2c7cad7ef00929d59bab74bf0c5f6d1fb5f0d57548d0"
+   408015,
+   "eb2a667f70e8bf61b85bb36a505df58044d0d7bf00c1bb7ecf09e2ed8b3c366e"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -427,8 +427,8 @@
   ],
   [
    "assets/lan-falcon.js",
-   8160,
-   "e14f04e5a969e649b798ea58ff05621339b39e5d35ab03fbb3554fcff44992be"
+   8459,
+   "e8b91f412c36f3efe2ce3d4d07b9db516eea71c05f7c0d1be3b82b4b4705df59"
   ],
   [
    "assets/lan-vendor.js",
@@ -437,8 +437,8 @@
   ],
   [
    "assets/lan.js",
-   33700,
-   "d664f3ea2764da589e3b132996852768d492dc3568fe50756c2df37c31bb824c"
+   42851,
+   "8a2f315a3dd78ee482cf6ce005fb00ef7383d801df63dc14ff086301e45dee1d"
   ],
   [
    "assets/main-Bfsm3gdD.css",
@@ -447,8 +447,8 @@
   ],
   [
    "assets/main-DU5bBGrJ.js",
-   1088152,
-   "43bd50a834463b5637fa49fb3e90d88b6f8f27ad67884f744e50016c3f305805"
+   1088164,
+   "e0386eea2b3a17f5bb6eccd5e756fda9836308e113c6e5bd92951be9c8552c27"
   ],
   [
    "assets/note-files-falcon.js",
@@ -683,7 +683,7 @@
   [
    "assets/shamcash-falcon.js",
    169434,
-   "f81d4e66b4864d6d8d8a382fe0908df5be6e83580192d40ce8522c344d311060"
+   "44f5d8ee8f5bca108f609174eb9e24ee07ba98933b02cbed798d9de0b6737c91"
   ],
   [
    "assets/sozluk-falcon.js",
@@ -791,10 +791,9 @@
    "c218a5dd1a3c4eca6e8f2f2663e0bf6dc33a7914a5ac1436804dd39eb3a4dbb6"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.62.apk",
- "apkVersion": "1.90.62",
- "apkSize": 17792377,
- "apkSha256": "9ac93972c8b6a1d12171e51b17b3645313bb0307a4360c8c7a6d856ef7155351",
- "apkSig": "MEUCIQCs0mncEBfQEtUhpKbnsvG9D2k8+eQ7YSMJO9GaxmYQNgIgGuc+2h7H19eLCdL708T8mrq4BvtIpWs9YexCmzUvNig=",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@16c7ecadc6a1a0d1989599e1d8bdaf783ea2b07d/guncelleme/"
+ "apkFile": "Falcon-Ofis-v1.90.63.apk",
+ "apkVersion": "1.90.63",
+ "apkSize": 17796473,
+ "apkSha256": "4b5d35f1b51b655eccb9584af6ae74c6eb7fd1278100d59f54195e30880d01df",
+ "apkSig": "MEUCIQDhqWMBuIp+E/FLrB+Ty0SE40fzose+PBaD8HvWj9TH1gIgYipQXsYMC10kMAvRbOfkWtLsb8r/BY7hPRVys1zuB1U="
 }
