@@ -28,7 +28,7 @@ apktool_run d -f -o "$W/dec" "$BASE" >/dev/null
 OLDV=$(grep -o "versionName: .*" "$W/dec/apktool.yml" | awk '{print $2}' | tr -d "'")
 OLD_CODE=$(awk '/^[[:space:]]+versionCode:/ {gsub(/\047/, "", $2); print $2}' "$W/dec/apktool.yml")
 [[ "$OLD_CODE" =~ ^[0-9]+$ ]] && (( VC > OLD_CODE && VC <= 2100000000 )) || { echo "APK versionCode artmalı: $OLD_CODE → $VC"; exit 1; }
-SHELL_HEX=$(sed -n 's/^\.field static final SHELL:I = 0x\([789a]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
+SHELL_HEX=$(sed -n 's/^\.field static final SHELL:I = 0x\([789ab]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
 [[ -n "$SHELL_HEX" ]] || { echo "HATA: taban kabuk 7–10 olmalı"; exit 1; }
 echo "taban sürüm $OLDV (kabuk $((16#$SHELL_HEX)))"
 python3 - "$W/dec" "$VC" "$V" <<'PY'
@@ -105,7 +105,7 @@ assert 'FalconDepo;->attach' in open(fn, encoding='utf8').read()
 print('smali tamam')
 PY
 fi
-if [ "$SHELL_HEX" != a ]; then
+if [ "$SHELL_HEX" != b ]; then
 python3 - "$W/dec" <<'PY10'
 from pathlib import Path
 import re
@@ -113,7 +113,7 @@ import sys
 
 root = Path(sys.argv[1])
 info = root / 'smali/com/falcon/ofis/BuildInfo.smali'
-content, replacements = re.subn(r'SHELL:I = 0x[89](?=\s)', 'SHELL:I = 0xa', info.read_text())
+content, replacements = re.subn(r'SHELL:I = 0x[89a](?=\s)', 'SHELL:I = 0xb', info.read_text())
 assert replacements == 1
 info.write_text(content)
 bridges = [
@@ -122,13 +122,17 @@ bridges = [
 ]
 for path, name in bridges:
     content = path.read_text()
-    pattern = r'(\.method public ' + name + r'\(\)I(?:(?!\.end method).)*?const/16 v0, )0x[89](?=\s)'
-    content, replacements = re.subn(pattern, r'\g<1>0xa', content, count=1, flags=re.S)
+    pattern = r'(\.method public ' + name + r'\(\)I(?:(?!\.end method).)*?const/16 v0, )0x[89a](?=\s)'
+    content, replacements = re.subn(pattern, r'\g<1>0xb', content, count=1, flags=re.S)
     assert replacements == 1, (path, name)
     path.write_text(content)
+lan = next(root.glob('smali*/com/falcon/ofis/FalconLan.smali'))
+content, count = re.subn(r'invoke-virtual (\{\w+\}), Ljava/net/URL;->openConnection\(\)Ljava/net/URLConnection;', r'invoke-static \1, Lcom/falcon/ofis/FalconWifi;->open(Ljava/net/URL;)Ljava/net/URLConnection;', lan.read_text())
+assert count == 1
+lan.write_text(content)
 PY10
 fi
-grep -q "SHELL:I = 0xa" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
+grep -q "SHELL:I = 0xb" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 grep -q "\"$V\"" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 rm -rf "$W/dec/smali_classes3"   # kabuk 7 sınıfları → yeni classes3.dex (kabuk 7 + FalconDepo + FcPaketDeposu)
 rm -rf "$W/dec/assets/www" && mkdir -p "$W/dec/assets/www" && cp -r "$WWW"/. "$W/dec/assets/www/" && rm -f "$W/dec/assets/www/.fopk-head.json"

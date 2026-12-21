@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.67': {"tr": "Wi-Fi eşleştirmesinde kısa kod ve Android için yerel Wi-Fi bağlantısı.", "en": "Compact pairing codes and local Wi-Fi routing on Android.", "ar": "رمز اقتران مختصر واتصال محلي عبر شبكة واي فاي على أندرويد."},
     '1.90.66': {"tr":"Eşleşmiş Windows bilgisayarı, imzalı Falcon Office APK güncellemesini de önbelleğe alır ve telefon internetsizken Wi-Fi üzerinden sunar.","en":"A paired Windows PC also caches the signed Falcon Office APK update and can serve it over Wi-Fi while the phone is offline.","ar":"يخزّن الحاسوب المقترن تحديث APK الموقّع لتطبيق Falcon Office ويقدّمه عبر Wi-Fi عندما يكون الهاتف غير متصل بالإنترنت."},
     '1.90.65': {"tr":"Android uygulamasının adı Falcon Office olarak gösterilir. Windows aynı anda tek bir Falcon Ofis örneği çalıştırır.","en":"Android displays the app as Falcon Office. Windows runs a single Falcon Ofis instance.","ar":"يظهر تطبيق Android باسم Falcon Office. يشغّل Windows نسخة واحدة فقط من Falcon Ofis."},
     '1.90.64': {"tr":"Windows aynı anda tek bir Falcon Ofis örneği çalıştırır. Son Wi-Fi eşleştirme ve telefon güncelleme iyileştirmeleri bu sürümde de bulunur.","en":"Windows runs a single Falcon Ofis instance. This release also includes the latest Wi-Fi pairing and phone update improvements.","ar":"يشغّل Windows نسخة واحدة فقط من Falcon Ofis. يتضمن هذا الإصدار أيضًا أحدث تحسينات الاقتران عبر Wi-Fi وتحديث الهاتف."},

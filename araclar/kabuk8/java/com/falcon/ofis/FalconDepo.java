@@ -11,6 +11,7 @@ public final class FalconDepo {
     private FalconDepo() { }
 
     public static void attach(Activity a, WebView w) {
+        FalconWifi.manager = (android.net.ConnectivityManager) a.getApplicationContext().getSystemService(Activity.CONNECTIVITY_SERVICE);
         try {
             w.addJavascriptInterface(new FcPaketDeposu(a), "FcPaketDeposu");
         } catch (Throwable ignored) { }

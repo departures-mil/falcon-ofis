@@ -13,7 +13,7 @@ ESKI=$(node -p "require('./guncelleme/telefon.json').version")
 APKV=$(node -p "require('./guncelleme/telefon.json').apkVersion || ''")
 MINS=$(node -p "require('./guncelleme/telefon.json').minShell || 0")
 # The launcher name is part of the Android package, so shell 9 needs an APK update.
-[ "$MINS" -ge 10 ] || MINS=10
+[ "$MINS" -ge 11 ] || MINS=11
 T=$(mktemp -d "${TMPDIR:-/tmp}/telefon-ci.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/taban"

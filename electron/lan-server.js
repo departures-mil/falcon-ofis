@@ -57,11 +57,11 @@ function state() {
 /** Bu bilgisayarın yerel ağ adresleri; ev/ofis ağları (192.168.x, 10.x, 172.16-31.x) önce. */
 function lanIps() {
   const out = [];
-  Object.values(os.networkInterfaces()).forEach((list) => (list || []).forEach((a) => {
+  Object.entries(os.networkInterfaces()).sort(([a], [b]) => Number(/tun|vpn|virtual|vethernet|wsl|tap/i.test(a)) - Number(/tun|vpn|virtual|vethernet|wsl|tap/i.test(b))).forEach(([, list]) => (list || []).forEach((a) => {
     if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
   }));
   const rank = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3);
-  return [...new Set(out)].sort((a, b) => rank(a) - rank(b));
+  return [...new Set(out)].filter(ip => rank(ip) < 3);
 }
 
 function send(res, status, obj) {

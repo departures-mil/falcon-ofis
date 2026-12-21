@@ -19,7 +19,7 @@
       desk_off: 'Açınca bu bilgisayar aynı Wi‑Fi\'deki telefonlarınızla internetsiz eşitlenir. Windows "erişime izin ver" sorarsa İzin ver deyin.',
       code: 'Bağlantı kodu', reset: 'Eşleşmeyi sıfırla', reset_q: 'Eşleşmiş cihazlar yeniden QR okutmak zorunda kalır. Devam?',
       scan: 'QR kodu okut', scan_hint: 'Bilgisayardaki Wi-Fi eşleştirme kodunu çerçeveye getirin', photo: 'Fotoğrafını çek', image: 'Görsel seç',
-      manual: 'Kod ile bağlan', manual_ph: 'ör. 192.168.1.5:47123-ABCD2345', connect: 'Bağlan',
+      manual: 'Kod ile bağlan', manual_ph: 'ör. J7-ABCD-2345', connect: 'Bağlan',
       paired: 'Eşleşmiş cihazlar', sync: 'Eşitle', forget: 'Unut', none: 'Henüz eşleşmiş cihaz yok.',
       finding: 'Cihaz aranıyor…', sending: 'Kayıtlar gönderiliyor…', merging: 'Kayıtlar birleştiriliyor…', photos: 'Fotoğraflar',
       done: 'Eşitlendi', added: 'yeni', updated: 'güncellendi', removed: 'arşive alındı', conflicts: 'çakışma yedeklendi', files: 'dosya',
@@ -38,7 +38,7 @@
       desk_off: 'When on, this computer syncs with your phones on the same Wi‑Fi without internet. If Windows asks to allow access, choose Allow.',
       code: 'Connection code', reset: 'Reset pairing', reset_q: 'Paired devices will have to scan the QR code again. Continue?',
       scan: 'Scan QR code', scan_hint: 'Center the computer’s Wi-Fi pairing code', photo: 'Take a photo of it', image: 'Choose image',
-      manual: 'Connect with code', manual_ph: 'e.g. 192.168.1.5:47123-ABCD2345', connect: 'Connect',
+      manual: 'Connect with code', manual_ph: 'e.g. J7-ABCD-2345', connect: 'Connect',
       paired: 'Paired devices', sync: 'Sync', forget: 'Forget', none: 'No paired devices yet.',
       finding: 'Looking for the device…', sending: 'Sending records…', merging: 'Merging records…', photos: 'Photos',
       done: 'Synced', added: 'new', updated: 'updated', removed: 'archived', conflicts: 'conflicts backed up', files: 'files',
@@ -57,7 +57,7 @@
       desk_off: 'عند التشغيل يتزامن هذا الحاسوب مع هواتفك على نفس شبكة Wi‑Fi بدون إنترنت. إذا سأل Windows عن السماح بالوصول فاختر سماح.',
       code: 'رمز الاتصال', reset: 'إعادة تعيين الاقتران', reset_q: 'ستحتاج الأجهزة المقترنة إلى مسح رمز QR من جديد. متابعة؟',
       scan: 'مسح رمز QR', scan_hint: 'ضع رمز اقتران Wi-Fi من الحاسوب في منتصف الإطار', photo: 'التقط صورة له', image: 'اختر صورة',
-      manual: 'الاتصال بالرمز', manual_ph: 'مثال 192.168.1.5:47123-ABCD2345', connect: 'اتصال',
+      manual: 'الاتصال بالرمز', manual_ph: 'مثال J7-ABCD-2345', connect: 'اتصال',
       paired: 'الأجهزة المقترنة', sync: 'مزامنة', forget: 'إزالة', none: 'لا توجد أجهزة مقترنة بعد.',
       finding: 'جارٍ البحث عن الجهاز…', sending: 'جارٍ إرسال السجلات…', merging: 'جارٍ دمج السجلات…', photos: 'الصور',
       done: 'تمت المزامنة', added: 'جديد', updated: 'محدَّث', removed: 'نُقل إلى الأرشيف', conflicts: 'تعارضات محفوظة احتياطياً', files: 'ملفات',
@@ -172,6 +172,17 @@
 
   /* ---------------- istemci tarafı ---------------- */
 
+  function shortCode(info) {
+    const host = info.ips[0];
+    if (!host) return '';
+    const parts = host.split('.').map(Number);
+    const address = parts[0] === 192 && parts[1] === 168
+      ? parts[2] * 256 + parts[3]
+      : 65536 + parts.reduce((value, part) => value * 256 + part, 0);
+    const locator = (address * 9 + info.port - 47381).toString(36).toUpperCase();
+    return locator + '-' + info.key.slice(0, 4) + '-' + info.key.slice(4);
+  }
+
   function parseTarget(text) {
     const s = String(text || '').trim();
     const ip = h => typeof h === 'string' && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(h) && h.split('.').every(x => +x <= 255);
@@ -183,6 +194,16 @@
         if (hosts.length) return { app: j.a, hosts, port: j.p, key: j.k, name: j.n || '' };
       }
     } catch (e) { /* elle yazılmış kod olabilir */ }
+    const compact = s.toUpperCase().match(/^([0-9A-Z]{1,7})[- ]([A-Z0-9]{4})[- ]?([A-Z0-9]{4})$/);
+    if (compact) {
+      const locator = parseInt(compact[1], 36);
+      const encoded = Math.floor(locator / 9);
+      const address = encoded < 65536 ? 3232235520 + encoded : encoded - 65536;
+      if (address <= 0xffffffff) {
+        const host = [24, 16, 8, 0].map(bits => (address >>> bits) & 255).join('.');
+        return { app: A.app, hosts: [host], port: 47381 + locator % 9, key: compact[2] + compact[3], name: host };
+      }
+    }
     const m = s.match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*:\s*(\d{1,5})\s*[-–·\s]\s*([A-Za-z0-9]{8})$/);
     if (m && ip(m[1]) && port(+m[2])) return { app: A.app, hosts: [m[1]], port: +m[2], key: m[3].toUpperCase(), name: m[1] };
     return null;
@@ -527,7 +548,7 @@
       if (info.on) {
         const payload = JSON.stringify({ t: 'lan1', a: A.app, h: info.ips, p: info.port, k: info.key });
         html += `<h4>${escH(tt('this_pc'))}</h4><p>${escH(tt('desk_on'))}</p><div class="lanx-qr">${qrSvg(payload)}</div>
-          <div class="lanx-code">${escH((info.ips[0] || '?') + ':' + info.port + '-' + info.key)}</div>
+          <div class="lanx-code">${escH(shortCode(info))}</div>
           ${info.ips.length > 1 ? `<p class="mut" style="text-align:center;direction:ltr">${escH(info.ips.join('  ·  '))}</p>` : ''}
           <div class="lanx-row"><button class="lanx-btn sm" data-x="reset">♻️ ${escH(tt('reset'))}</button><button class="lanx-btn sm dan" data-x="stop">⏻ ${escH(tt('stop'))}</button></div>`;
       } else {
