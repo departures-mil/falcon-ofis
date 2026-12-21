@@ -39,8 +39,10 @@
       const rows = await dbAll('SELECT * FROM invoices WHERE qr_id = ? LIMIT 2', [query.key]);
       return rows.length === 1 ? rows[0] : null;
     }
-    const rows = await dbAll('SELECT * FROM invoices WHERE number = ? AND date = ? AND currency_code = ?',
-      [query.number, query.date, query.currency]);
+    // PDF çıktısında para birimi değiştirilebilir; kayıt numarası ve tarihi değişmez.
+    // ETTN ve alıcı kontrollerini koru, belirsiz eşleşmelerde hiçbir kaydı açma.
+    const rows = await dbAll('SELECT * FROM invoices WHERE number = ? AND date = ?',
+      [query.number, query.date]);
     const candidates = rows.filter((row) => {
       if (query.buyerTax && row.customer_tax && query.buyerTax !== String(row.customer_tax).replace(/\D/g, '')) return false;
       if (!query.ettn) return true;

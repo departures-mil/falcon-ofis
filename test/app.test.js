@@ -460,6 +460,9 @@ test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenl
   assert.equal(qr.parse('https://example.test/invoice/' + key), null);
   const legacy = qr.parse(JSON.stringify({ no: fields.number, tarih: fields.date, parabirimi: 'USD', ettn: '', vergidahil: '250' }));
   assert.equal((await lookup(legacy)).id, existing.id);
+  assert.equal((await lookup({ ...legacy, currency: 'SYP' })).id, existing.id, 'çıktı para birimi değişse de tek kayıt bulunur');
+  assert.equal(await lookup({ ...legacy, date: '2026-12-14' }), null);
+  assert.equal(await qr.lookup(legacy, async () => [get(), { ...get(), id: existing.id + 1, currency_code: 'SYP' }]), null, 'belirsiz kayıt açılmaz');
   assert.equal(await lookup({ ...legacy, ettn: 'wrong-reference' }), null);
   assert.equal(await lookup({ key: 'f'.repeat(32) }), null);
   queued = url;
@@ -482,12 +485,30 @@ test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenl
   assert.equal(synced.number, 'TEST-QR-RENAMED');
   assert.equal(peer.get('SELECT COUNT(*) AS n FROM invoices').n, 1);
   require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), fake);
-  for (const template of ['falcon', 'efatura', 'classic']) {
-    const pdf = win.FalconFatura.html({ ...get(), template, lang: 'tr' }, { company: {} }, true);
-    assert.ok(pdf.includes('class="qr appqr"'), template);
-    assert.equal((pdf.match(/shape-rendering="crispEdges"/g) || []).length >= 2, true, template);
+  const makeQr = win.qrcode;
+  let payloads = [];
+  win.qrcode = (...args) => {
+    const code = makeQr(...args), add = code.addData;
+    code.addData = (value, ...rest) => { payloads.push(value); return add.call(code, value, ...rest); };
+    return code;
+  };
+  for (const template of ['falcon', 'efatura', 'classic', 'minimal']) {
+    for (const lang of ['tr', 'en', 'ar']) {
+      for (const forPdf of [true, false]) {
+        payloads = [];
+        const rendered = win.FalconFatura.html({ ...get(), template, lang }, { company: {} }, forPdf);
+        const html = forPdf ? rendered : rendered.body;
+        assert.equal(payloads.length, 1, template + ' ' + lang);
+        assert.equal((html.match(/viewBox="-4 -4 /g) || []).length, 1, template);
+        assert.ok(!html.includes('appqr') && !html.includes('Open in Falcon Ofis'));
+        assert.equal(JSON.parse(payloads[0]).no, 'TEST-QR-RENAMED');
+        assert.equal((await lookup(qr.parse(payloads[0]))).id, existing.id);
+      }
+    }
   }
-  assert.ok(!win.FalconFatura.html({ ...get(), template: 'falcon|nq' }, { company: {} }, true).includes('class="qr appqr"'));
+  payloads = [];
+  win.FalconFatura.html({ ...get(), template: 'falcon|nq' }, { company: {} }, true);
+  assert.equal(payloads.length, 0, 'kullanıcının mevcut QR kapatma seçeneği korunur');
 });
 
 test('Fatura özet satırları bağımsız olarak önizleme ve PDF çıktısından gizlenir', () => {

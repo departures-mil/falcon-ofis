@@ -1549,9 +1549,6 @@
     var lay = cfg.layout || {};
     var words = lay.words !== false ? '<div class="wd"><span class="k">' + esc(X.words) + ':</span> ' + esc(amountWords(num(payable), cur, lg)) + '</div>' : '';
     var qr = lay.qr !== false && hasQr(inv.template) ? qrSvg(qrPayload(inv, cfg, tt), '#000') : '';
-    var invoiceLink = qr && window.FalconInvoiceQr && window.FalconInvoiceQr.link(inv.qr_id);
-    var appQr = invoiceLink ? '<div class="qr appqr">' + qrSvg(invoiceLink, '#000') +
-      '<div>' + esc(window.FalconInvoiceQr.t('label', lg)) + '</div></div>' : '';
     var bc = lay.barcode !== false && hasBc(inv.template) ? barcodeSvg(inv.number, '#000') : '';
     var font = rtl ? "'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif" : "'Segoe UI','Inter',Arial,'Noto Sans Arabic',sans-serif";
     var many = cols.length > 8;
@@ -1575,7 +1572,7 @@
       '.box{flex:1;background:' + P.soft + ';border-' + (rtl ? 'right' : 'left') + ':3px solid ' + P.accent + ';padding:4mm 5mm;border-radius:2mm;font-size:9.5pt;line-height:1.6}' +
       '.box h3{margin:0 0 1.5mm;font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;opacity:.7}.box b{font-size:11.5pt}.box .k,.gb .k{opacity:.7}' +
       '.stbox{display:flex;flex-direction:column;align-items:' + (rtl ? 'flex-start' : 'flex-end') + ';justify-content:center;gap:2.5mm;min-width:45mm}' +
-      '.appqr{text-align:center;font-size:6.5pt;width:24mm;flex:none;color:#000;background:#fff}.appqr svg{display:block;width:24mm;height:24mm;margin:auto}.g-qr .appqr svg{width:24mm;height:24mm}.g-qr .appqr{margin-inline-start:auto}.codes{display:flex;gap:3mm;align-items:center}.codes .qr svg{width:24mm;height:24mm;display:block}.bc svg{width:52mm;height:10mm;display:block}.bc .t{font-size:6.5pt;text-align:center;letter-spacing:.04em;margin-top:.6mm}' +
+      '.codes{display:flex;gap:3mm;align-items:center}.codes .qr svg{width:24mm;height:24mm;display:block}.bc svg{width:52mm;height:10mm;display:block}.bc .t{font-size:6.5pt;text-align:center;letter-spacing:.04em;margin-top:.6mm}' +
       '.st{display:inline-block;border:2px solid currentColor;border-radius:2mm;padding:1.5mm 4mm;font-weight:800;letter-spacing:.08em;font-size:11pt;transform:rotate(' + (rtl ? '4' : '-4') + 'deg)}' +
       '.st.paid{color:#15803d}.st.partial{color:#b45309}.st.pending{color:#b91c1c}.st.cancelled{color:#6b7280}' +
       'table.it{width:100%;table-layout:fixed;border-collapse:collapse;font-size:' + (FPT * FK).toFixed(2) + 'pt}table.it th{overflow-wrap:normal;word-break:keep-all}table.it td{overflow-wrap:break-word}' +
@@ -1639,7 +1636,7 @@
       return {
         header: '<div class="hd falcon-hd"><div class="brand"><img src="' + logoSrc + '" alt=""><div class="co" dir="' + direction + '"><b>' + esc(c.name || '') + '</b></div></div>' +
           '<div class="falcon-doc"><div class="tt" dir="' + direction + '">' + (cfg.logo2 ? '<img class="l2" src="' + cfg.logo2 + '" alt="">' : '') + '<h1>' + esc(heading('document', D.title)) + '</h1></div>' +
-          (qr ? '<div class="falcon-qr" role="img" aria-label="QR">' + qr + '</div>' : '') + appQr + '</div></div>',
+          (qr ? '<div class="falcon-qr" role="img" aria-label="QR">' + qr + '</div>' : '') + '</div></div>',
         parties: '<div class="falcon-parties"><div class="box falcon-seller" dir="' + direction + '"><h3>' + esc(heading('seller', D.seller)) + '</h3><b dir="auto">' + esc(c.name || '') + '</b>' +
           (contact.length ? '<br>' + contact.join('<br>') : '') + '</div>' +
           '<div class="box falcon-buyer" dir="' + direction + '"><h3>' + esc(heading('buyer', D.billTo)) + '</h3>' + custBlock +
@@ -1680,7 +1677,7 @@
         (st === 'cancelled' ? '<div class="wm">' + esc(D.st_cancelled) + '</div>' : '') +
         '<div class="g-top"><div class="g-sel"><img src="' + logoSrcOf(cfg.logo, P.ink) + '" alt=""><b>' + esc(c.name || '') + '</b><br>' + sel.join('<br>') + '</div>' +
         '<div class="g-mid"><div class="g-badge">' + esc(earsiv ? G.earsiv : G.efatura) + '</div><div class="t">' + esc(D.title) + '</div><div class="g-st">' + stamp + '</div></div>' +
-        '<div class="g-qr">' + qr + appQr + '</div></div>' +
+        '<div class="g-qr">' + qr + '</div></div>' +
         '<div class="g-row"><div class="gb"><h3>' + esc(D.billTo).toLocaleUpperCase(lg) + '</h3>' + custBlock + '</div>' +
         '<div>' + (cfg.logo2 ? '<div class="gl2"><img src="' + cfg.logo2 + '" alt=""></div>' : '') + '<table class="gm">' + metaRows.filter(function (r) { return ettnRow.indexOf(r) < 0; }).map(function (r) { return '<tr><td>' + esc(r.label) + ':</td><td>' + (r.ltr ? L(r.v) : esc(r.v)) + '</td></tr>'; }).join('') + '</table>' +
         (bc ? '<div class="g-bc">' + bc + '</div>' : '') + '</div></div>' +
@@ -1700,7 +1697,7 @@
         '<br><span>' + D.currency + ':</span> ' + esc(cur) + '</div></div></div>' +
         '<div class="body"><div class="parties"><div class="box"><h3>' + D.billTo + '</h3>' + custBlock + '</div>' +
         // v1.64: «Fatura özeti» kartı kaldırıldı (ödenecek tutar toplamlarda); durum damgası + karekod + barkod sağda kalır
-        ((stamp || qr || bc) ? '<div class="stbox">' + stamp + ((qr || bc) ? '<div class="codes">' + (qr ? '<div class="qr">' + qr + '</div>' : '') + appQr + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '') + '</div>' : '') + '</div>' +
+        ((stamp || qr || bc) ? '<div class="stbox">' + stamp + ((qr || bc) ? '<div class="codes">' + (qr ? '<div class="qr">' + qr + '</div>' : '') + (bc ? '<div class="bc">' + bc + '<div class="t" dir="ltr">' + esc(inv.number) + '</div></div>' : '') + '</div>' : '') + '</div>' : '') + '</div>' +
         metaRows.filter(function (r) { return r.k === 'ettn'; }).map(function (r) { return '<div style="font-size:8.5pt;margin:-4mm 0 4mm"><span style="opacity:.7">' + esc(r.label) + ':</span> ' + L(r.v) + '</div>'; }).join('') +
         lineTable + summary + footer + '</div>' +
         '<div class="ft"><div class="th">' + esc(c.footer || D.thanks) + '</div>' + (fcols && pos !== 'top' ? '<div class="cols">' + fcols + '</div>' : '') +
@@ -1979,17 +1976,9 @@
       });
     });
   }
-  async function prepareInvoiceLink(inv) {
-    if (!inv.id || inv.qr_id || !window.FalconInvoiceQr) return inv;
-    var response = await F().call('ensureInvoiceQr', { id: inv.id });
-    if (response && response.ok === false) throw new Error(response.error);
-    var row = response && response.ok === true ? response.data : response;
-    return Object.assign({}, inv, { qr_id: row.qr_id });
-  }
   function savePdf(inv) {
     var key = inv.id && invoicePreviewKey(inv);
-    return Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(), key ? sget(key) : Promise.resolve(''), prepareInvoiceLink(inv)]).then(function (res) {
-      inv = res[2];
+    return Promise.all([CFG ? Promise.resolve(CFG) : loadCfg(), key ? sget(key) : Promise.resolve('')]).then(function (res) {
       var cfg = res[0], preview = jparse(res[1], {});
       var name = (DOC[inv.lang] || DOC.tr).title.replace(/\s/g, '') + '-' + String(inv.number).replace(/[^\w.-]+/g, '_') + '.pdf';
       return F().report.savePdf(invoiceHtml(inv, cfg, true, preview.summaryRows), name, { open: false });
@@ -2592,8 +2581,7 @@
         // v1.64: önizleme durumu fatura başına kalıcı (settings `invoice_pv_<no>`, eşitlenir):
         //   ed {tr|en|ar: [{o: orijinal metin, i: aynı metnin kaçıncısı, n: yeni metin}]}, cur (çıktı para birimi), rates {TRY, SYP} (kullanılan kur, 1 USD =),
         //   fxc (kur satırında gösterilecek birimler), lang / tpl (yalnız kayıtlı faturanın listeden önizlemesinde)
-        return Promise.all([pvKey ? sget(pvKey) : Promise.resolve(''), opts.sampleCurrentRates ? Promise.resolve({ USD: 1 }) : loadRates(), prepareInvoiceLink(inv)]).then(function (r0) {
-          inv = r0[2];
+        return Promise.all([pvKey ? sget(pvKey) : Promise.resolve(''), opts.sampleCurrentRates ? Promise.resolve({ USD: 1 }) : loadRates()]).then(function (r0) {
           if (alive) start(cfg, jparse(r0[0], {}) || {}, r0[1]);
         });
       }).catch(function (error) { if (alive) toast(errText(error) || String(error.message || error), 'error'); });

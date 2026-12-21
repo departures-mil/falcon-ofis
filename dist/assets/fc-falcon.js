@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.60': {"tr":"Faturalarda yalnızca mevcut fatura karekodu kullanılır. Eski karekodları uygulamadan tarayarak kayıtları açın; çıktı para birimi değişse bile eşleşen tek kayıt bulunur.","en":"Invoices use only the original invoice QR code. Scan existing codes in the app to open the saved invoice, even if its printed currency differs.","ar":"تستخدم الفواتير رمز QR الأصلي فقط. امسح الرموز الحالية داخل التطبيق لفتح الفاتورة المحفوظة حتى إذا اختلفت عملة الطباعة."},
     '1.90.59': {
       tr: "Borç ve alacak kayıtlarına Sham Cash PDF dekontu ekleyin. Okunan bilgileri forma aktarın ve kaydedince orijinal PDF’yi aynı kayıttan açın.",
       en: "Attach Sham Cash PDF receipts to debts and receivables. Apply the scanned details and open the original PDF from the saved record.",
