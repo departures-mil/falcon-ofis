@@ -23,7 +23,7 @@
       paired: 'Eşleşmiş cihazlar', sync: 'Eşitle', forget: 'Unut', none: 'Henüz eşleşmiş cihaz yok.',
       finding: 'Cihaz aranıyor…', sending: 'Kayıtlar gönderiliyor…', merging: 'Kayıtlar birleştiriliyor…', photos: 'Fotoğraflar',
       done: 'Eşitlendi', added: 'yeni', updated: 'güncellendi', removed: 'arşive alındı', conflicts: 'çakışma yedeklendi', files: 'dosya',
-      nochange: 'Her şey zaten aynı.',
+      nochange: 'Her şey zaten aynı.', filesPending: 'Bazı ekler bekliyor. Bağlantı geldiğinde yeniden denenecek.',
       e_find: 'Cihaz bulunamadı. İkisi aynı Wi‑Fi\'de mi (ya da bilgisayar telefonun hotspot\'una bağlı mı) ve bilgisayarda program açık mı?',
       e_key: 'Eşleşme geçersiz. Bilgisayardaki QR kodu yeniden okutun.', e_app: 'Bu kod başka bir programa ait.',
       e_acc: 'Bu iki cihaz farklı hesaplarda. Aynı hesaptaki cihazlar eşitlenebilir.', e_qr: 'QR kod okunamadı. Yeniden deneyin.',
@@ -42,7 +42,7 @@
       paired: 'Paired devices', sync: 'Sync', forget: 'Forget', none: 'No paired devices yet.',
       finding: 'Looking for the device…', sending: 'Sending records…', merging: 'Merging records…', photos: 'Photos',
       done: 'Synced', added: 'new', updated: 'updated', removed: 'archived', conflicts: 'conflicts backed up', files: 'files',
-      nochange: 'Everything is already the same.',
+      nochange: 'Everything is already the same.', filesPending: 'Some attachments are pending. They will be retried when the connection returns.',
       e_find: 'Device not found. Are both on the same Wi‑Fi (or the computer on the phone\'s hotspot), and is the app open on the computer?',
       e_key: 'Pairing is no longer valid. Scan the QR code on the computer again.', e_app: 'This code belongs to another app.',
       e_acc: 'These two devices use different accounts. Only devices on the same account can sync.', e_qr: 'Could not read the QR code. Try again.',
@@ -61,7 +61,7 @@
       paired: 'الأجهزة المقترنة', sync: 'مزامنة', forget: 'إزالة', none: 'لا توجد أجهزة مقترنة بعد.',
       finding: 'جارٍ البحث عن الجهاز…', sending: 'جارٍ إرسال السجلات…', merging: 'جارٍ دمج السجلات…', photos: 'الصور',
       done: 'تمت المزامنة', added: 'جديد', updated: 'محدَّث', removed: 'نُقل إلى الأرشيف', conflicts: 'تعارضات محفوظة احتياطياً', files: 'ملفات',
-      nochange: 'كل شيء متطابق مسبقاً.',
+      nochange: 'كل شيء متطابق مسبقاً.', filesPending: 'هناك مرفقات معلقة. ستُعاد المحاولة عند عودة الاتصال.',
       e_find: 'لم يُعثر على الجهاز. هل الجهازان على نفس شبكة Wi‑Fi (أو الحاسوب متصل بنقطة اتصال الهاتف) والبرنامج مفتوح على الحاسوب؟',
       e_key: 'الاقتران لم يعد صالحاً. امسح رمز QR على الحاسوب من جديد.', e_app: 'هذا الرمز يخص برنامجاً آخر.',
       e_acc: 'هذان الجهازان على حسابين مختلفين. لا تتزامن إلا أجهزة الحساب نفسه.', e_qr: 'تعذّرت قراءة رمز QR. حاول مجدداً.',
@@ -199,11 +199,13 @@
   }
 
   async function locate(t, quiet, step) {
+    let problem = '';
     for (const h of t.hosts) {
       const r = await ping(h, t);
       if (r === 'ok') return h;
-      if (r === 'key' || r === 'app') throw new Error(r === 'key' ? 'e_key' : 'e_app');
+      if (r === 'key' || r === 'app') problem = r === 'key' ? 'e_key' : 'e_app';
     }
+    if (problem) throw new Error(problem);
     if (quiet || !has('lanFind')) return '';
     step(tt('finding'));
     const f = await call('lanFind', t.port, t.key, A.app);
@@ -244,11 +246,17 @@
       const remote = new Set(j.photos || []);
       const ids = photoIds(final);
       const todo = ids.filter(id => (!hasPhoto(id) && remote.has(id)) || (hasPhoto(id) && !remote.has(id)));
+      rep.files = 0;
+      rep.filesPending = 0;
       let n = 0;
       for (const id of todo) {
         step(`${tt('photos')}: ${++n} / ${todo.length}`);
         const fn = hasPhoto(id) ? 'lanPutPhoto' : 'lanGetPhoto';
-        await call(fn, base(host, t.port) + '/lan/photo/' + encodeURIComponent(id), id, t.key);
+        try {
+          const response = await call(fn, base(host, t.port) + '/lan/photo/' + encodeURIComponent(id), id, t.key);
+          if (response?.ok === false || (response?.status != null && response.status !== 200)) throw new Error('photo');
+          rep.files++;
+        } catch { rep.filesPending++; }
       }
       // uygulamanın kendi içinde tuttuğu ekler (ör. dosyalar): yalnızca eksik taraf alır
       const rb = new Set(j.blobs || []);
@@ -256,14 +264,17 @@
       let bn = 0;
       for (const id of btodo) {
         step(`${tt('photos')}: ${++bn} / ${btodo.length}`);
-        const mineHas = A.hasBlob(id);
-        const req = mineHas ? { op: 'putBlob', id, data: await seal(await A.getBlob(id)) } : { op: 'getBlob', id };
-        const rr = await call('lanHttp', 'POST', base(host, t.port) + '/lan/sync', JSON.stringify(Object.assign({ v: 1, app: A.app, account: A.account ? A.account() : '', sealed: !!A.seal }, req)), 180000, t.key);
-        if (!mineHas) { try { const jj = JSON.parse(rr.body); if (jj.ok && jj.data) await A.putBlob(id, await unseal(jj.data)); } catch (e) { /* sonraki eşitlemede yeniden denenir */ } }
+        try {
+          const mineHas = A.hasBlob(id);
+          const req = mineHas ? { op: 'putBlob', id, data: await seal(await A.getBlob(id)) } : { op: 'getBlob', id };
+          const reply = await call('lanHttp', 'POST', base(host, t.port) + '/lan/sync', JSON.stringify(Object.assign({ v: 1, app: A.app, account: A.account ? A.account() : '', sealed: !!A.seal }, req)), 180000, t.key);
+          const result = JSON.parse(reply.body);
+          if (reply.status !== 200 || !result.ok || (!mineHas && !result.data)) throw new Error('blob');
+          if (!mineHas) await A.putBlob(id, await unseal(result.data));
+          rep.files++;
+        } catch { rep.filesPending++; }
       }
-      rep.files = todo.length + btodo.length;
-      if (btodo.length && A.photosChanged) A.photosChanged();
-      if (todo.length && A.photosChanged) A.photosChanged();
+      if (rep.files && A.photosChanged) A.photosChanged();
       // eşleşmeyi hatırla (adres en başta)
       const m = meta();
       const name = (j.dev && j.dev.name) || t.name || host;
@@ -543,7 +554,7 @@
   async function run(t) {
     try {
       const rep = await connect(t, { step: s => status('⏳ ' + s) });
-      status(repText(rep), 'ok');
+      status(rep.filesPending ? repText(rep) + '\n' + tt('filesPending') : repText(rep), rep.filesPending ? 'err' : 'ok');
       A.refresh && A.refresh();
       await paint();
       if (!isDesk()) {
@@ -591,32 +602,48 @@
 
   const cursors = new Map();
   let nextPeer = 0;
+  let followTimer, following = false;
+  function scheduleFollow(delay) {
+    clearTimeout(followTimer);
+    followTimer = setTimeout(followPairedDevices, delay);
+  }
   async function followPairedDevices() {
-    let delay = 350;
+    if (following) return;
+    following = true;
+    let delay = 950;
     try {
       const m = meta();
-      if (document.hidden || running || m.live === false || !m.auto || !m.pairs.length || A.busy && A.busy()) return;
+      if (document.hidden || m.live === false || !m.auto || !m.pairs.length) { delay = 2500; return; }
+      if (running) return;
       const peer = m.pairs[nextPeer++ % m.pairs.length];
-      const host = peer.hosts[0];
-      const reply = await call('lanHttp', 'GET', base(host,peer.port) + '/lan/revision', '', 2500, peer.key);
-      if (reply.status !== 200) { delay = m.pairs.length > 1 ? 350 : 2500; return; }
-      const remote = JSON.parse(reply.body);
-      if (!remote.ok || remote.app !== A.app || !Number.isSafeInteger(remote.revision)) return;
+      let host, remote;
+      for (const candidate of peer.hosts) {
+        const reply = await call('lanHttp', 'GET', base(candidate, peer.port) + '/lan/revision', '', 1300, peer.key);
+        if (reply.status !== 200) continue;
+        const data = JSON.parse(reply.body);
+        if (data.ok && data.app === A.app && Number.isSafeInteger(data.revision)) { host = candidate; remote = data; break; }
+      }
+      if (!remote) { delay = 2500; return; }
       const local = A.revision();
       const old = cursors.get(peer.key);
-      if (old && old.local === local && old.remote === remote.revision) return;
+      if (old && old.host === host && old.local === local && old.remote === remote.revision) return;
       const latest = meta();
       if (latest.live === false || !latest.auto || document.hidden || !latest.pairs.some(p => p.key === peer.key)) return;
-      await connect(peer, { quiet: true });
-      cursors.set(peer.key, {local, remote: remote.revision});
+      const report = await connect({ ...peer, hosts: [host, ...peer.hosts.filter(h => h !== host)] }, { quiet: true });
+      if (report.filesPending) { cursors.delete(peer.key); delay = 2500; }
+      else cursors.set(peer.key, { host, local, remote: remote.revision });
       if (A.refresh) A.refresh();
     } catch { delay = 1500; }
-    finally { setTimeout(followPairedDevices, delay); }
+    finally { following = false; scheduleFollow(delay); }
   }
 
   function init(adapter) {
     A = adapter;
-    if (!isDesk()) setTimeout(followPairedDevices, 1000);
+    if (!isDesk() && typeof A.revision === 'function') {
+      scheduleFollow(1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleFollow(100); });
+      window.addEventListener('online', () => scheduleFollow(100));
+    }
     if (typeof nat().onLanReq === 'function') nat().onLanReq((rid, body) => window.__lanReq && window.__lanReq(rid, body));
     window.__lanReq = async (rid, body) => {
       let r;
