@@ -147,6 +147,7 @@
     photosChanged: function () { phoneChanged(); },
     loadMeta: function () { try { return JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch (e) { return null; } },
     saveMeta: function (m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) { /* */ } },
+    revision: function () { return phoneStore().revision(); },
     deviceName: function () { return 'Falcon Ofis · Bilgisayar'; },
     refresh: function () { try { if (window.__falconLanRefresh) window.__falconLanRefresh(); } catch (e) { /* */ } }
   };

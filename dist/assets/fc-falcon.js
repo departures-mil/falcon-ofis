@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.61': {"tr": "Eşleştirilen telefon ve bilgisayardaki kayıtları kişisel sunucunuz üzerinden eşitleyin. Yeni sürümü açılışta yükleyebilir veya daha sonraya erteleyebilirsiniz.", "en": "Sync paired devices using your personal server. At startup, install a verified update or keep it available for later.", "ar": "زامن السجلات بين الأجهزة المقترنة عبر خادمك الشخصي. يمكنك تثبيت التحديث عند بدء التشغيل أو تأجيله."},
     '1.90.60': {"tr":"Faturalarda yalnızca mevcut fatura karekodu kullanılır. Eski karekodları uygulamadan tarayarak kayıtları açın; çıktı para birimi değişse bile eşleşen tek kayıt bulunur.","en":"Invoices use only the original invoice QR code. Scan existing codes in the app to open the saved invoice, even if its printed currency differs.","ar":"تستخدم الفواتير رمز QR الأصلي فقط. امسح الرموز الحالية داخل التطبيق لفتح الفاتورة المحفوظة حتى إذا اختلفت عملة الطباعة."},
     '1.90.59': {
       tr: "Borç ve alacak kayıtlarına Sham Cash PDF dekontu ekleyin. Okunan bilgileri forma aktarın ve kaydedince orijinal PDF’yi aynı kayıttan açın.",

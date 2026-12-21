@@ -129,6 +129,11 @@ async function handle(req, res) {
       return send(res, 403, { ok: false, error: 'key' });
     }
     bad = 0;
+    if (req.method === 'GET' && url.pathname === '/lan/revision') {
+      const h = cfg.hooks();
+      if (!h || (h.locked && h.locked())) return send(res, 423, { ok: false });
+      return send(res, 200, { ok: true, app: APP_ID, revision: h.store.revision() });
+    }
     if (url.pathname === '/lan/ping') return send(res, 200, { ok: true, app: APP_ID, name: os.hostname(), v: 1 });
     // v1.80: telefon güncellemesi bu bilgisayardan (telefon-onbellek.js indirip doğruladıysa)
     if (url.pathname === '/lan/telefon') return send(res, 200, phoneCache().info());

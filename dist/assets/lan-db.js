@@ -24,6 +24,15 @@ function createLanStore(db, { fileColumns = {}, localSettings = LOCAL_SETTINGS }
   function ensureTables() {
     db.db.exec(`
       CREATE TABLE IF NOT EXISTS local_lan_log (tbl TEXT NOT NULL, pk TEXT NOT NULL, at INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tbl, pk));
+      CREATE TABLE IF NOT EXISTS local_lan_revision (id INTEGER PRIMARY KEY, n INTEGER NOT NULL);
+      INSERT OR IGNORE INTO local_lan_revision (id,n) VALUES (1,0);
+      CREATE TRIGGER IF NOT EXISTS local_lan_rev_insert AFTER INSERT ON local_lan_log
+        BEGIN UPDATE local_lan_revision SET n=n+1 WHERE id=1; END;
+      CREATE TRIGGER IF NOT EXISTS local_lan_rev_update AFTER UPDATE ON local_lan_log
+        WHEN NEW.at != OLD.at OR NEW.del != OLD.del
+        BEGIN UPDATE local_lan_revision SET n=n+1 WHERE id=1; END;
+      CREATE TRIGGER IF NOT EXISTS local_lan_rev_delete AFTER DELETE ON local_lan_log
+        BEGIN UPDATE local_lan_revision SET n=n+1 WHERE id=1; END;
       CREATE TABLE IF NOT EXISTS local_lan_flag (on_ INTEGER NOT NULL);
       INSERT INTO local_lan_flag (on_) SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM local_lan_flag);
       CREATE TABLE IF NOT EXISTS local_lan_meta (key TEXT PRIMARY KEY, value TEXT);
@@ -268,7 +277,12 @@ function createLanStore(db, { fileColumns = {}, localSettings = LOCAL_SETTINGS }
     return { tbl: a.tbl, pk: a.pk };
   }
 
-  return { exportState, applyState, fileRefs, conflicts, prepare, preview, archiveList, archiveRestore, merge: (a, b) => merge(a, b) };
+  let revisionReady = false;
+  function revision() {
+    if (!revisionReady) { prepare(); revisionReady = true; }
+    return one("SELECT n FROM local_lan_revision WHERE id=1").n;
+  }
+  return { revision, exportState, applyState, fileRefs, conflicts, prepare, preview, archiveList, archiveRestore, merge: (a, b) => merge(a, b) };
 }
 
 // v1.58: uzak silme → arşiv (hiç silinmez). Wi‑Fi ve bulut eşitlemesi ortak kullanır.
