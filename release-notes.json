@@ -1,5 +1,5 @@
 {
-  "tr": "Wi-Fi eşleştirme kodları kameradan ve görselden okunur. Bulut kotası dolduğunda kayıtlı yerel eşleşme denenir. Eşleşmiş bilgisayarda hazır olan telefon güncellemeleri internet olmadan bulunabilir.",
-  "en": "Wi-Fi pairing scans work from the camera or an image. If the cloud quota is reached, the app tries saved local pairings. A paired PC can also supply cached phone updates offline.",
-  "ar": "يمكن قراءة رمز اقتران Wi-Fi بالكاميرا أو من صورة. عند بلوغ حد السحابة يحاول التطبيق استخدام الاقتران المحلي المحفوظ. ويمكن للحاسوب المقترن توفير تحديثات الهاتف المحفوظة دون إنترنت."
+  "tr": "Windows aynı anda tek bir Falcon Ofis örneği çalıştırır. Son Wi-Fi eşleştirme ve telefon güncelleme iyileştirmeleri bu sürümde de bulunur.",
+  "en": "Windows runs a single Falcon Ofis instance. This release also includes the latest Wi-Fi pairing and phone update improvements.",
+  "ar": "يشغّل Windows نسخة واحدة فقط من Falcon Ofis. يتضمن هذا الإصدار أيضًا أحدث تحسينات الاقتران عبر Wi-Fi وتحديث الهاتف."
 }

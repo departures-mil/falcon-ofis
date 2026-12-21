@@ -1304,7 +1304,6 @@ try {
   const bootAt = Date.now() - require('os').uptime() * 1000;
   const quitAt = Number(bgSettings().userQuitAt) || 0;
   if (launchedByWatchdog && quitAt > bootAt) skipLaunch = true;
-  else if (!launchedByWatchdog && quitAt) setBgSettings({ userQuitAt: 0 });
 } catch { /* ayar okunamadı */ }
 // Beklenmedik hata: program kendini gizli olarak yeniden başlatır (art arda çökmede bekçiye bırakır)
 process.on('uncaughtException', (err) => {
@@ -1325,13 +1324,32 @@ app.on('render-process-gone', (_e, wc) => {
   setTimeout(() => { try { if (!wc.isDestroyed()) wc.reload(); } catch { /* yok */ } }, 1500);
 });
 
-const gotLock = skipLaunch ? false : app.requestSingleInstanceLock();
+function requestApplicationLock() {
+  if (!app.isPackaged || process.platform !== 'win32' || smokeMode) {
+    return app.requestSingleInstanceLock();
+  }
+  // Kurulum ve taşınabilir kopyalar farklı veri klasörleri kullanabilir, ancak tepsiyi paylaşırlar.
+  const profile = app.getPath('userData');
+  const instanceDir = path.join(defaultUserData(), 'instance');
+  fs.mkdirSync(instanceDir, { recursive: true });
+  app.setPath('userData', instanceDir);
+  try {
+    return app.requestSingleInstanceLock();
+  } finally {
+    app.setPath('userData', profile);
+  }
+}
+
+const gotLock = !skipLaunch && requestApplicationLock();
 if (!gotLock) {
   // v1.49: bekçinin (5 dakikada bir) açtığı ikinci kopya hemen kapanır; bu sayılmamalı. Yoksa overlay her denemede
   // aktif.json'daki tries'ı artırıyordu ve 15 dakikada "3 kez açılamadı" sanıp güncellemeyi devreden çıkarıyordu.
   try { global.__falconOverlay?.ok(); } catch { /* yok */ }
   app.quit();
 } else {
+  if (!launchedByWatchdog && !smokeMode) {
+    try { if (bgSettings().userQuitAt) setBgSettings({ userQuitAt: 0 }); } catch { /* ayar okunamadı */ }
+  }
   app.on('second-instance', (_e, argv) => {
     if (!(argv || []).includes('--hidden')) showWindow();
   });
