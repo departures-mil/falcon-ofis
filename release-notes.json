@@ -1,5 +1,5 @@
 {
-  "tr": "Fatura ayarlarında günün Suriye piyasası kurları gösterilir. USD, TL ve SYP karşılıkları fatura çıktısında taşınabilir bir bölümde iki satıra alınabilir.",
-  "en": "Invoice settings show today’s Syrian market rates. Exchange rates can be moved and shown on two lines in invoice output.",
-  "ar": "تعرض إعدادات الفاتورة أسعار اليوم في السوق السورية، ويمكن نقل قسم أسعار الصرف وعرضه في سطرين في الفاتورة."
+  "tr": "Telefon kamerasıyla Falcon Ofis bağlantı karekodunu okutun veya uygulama kamerasıyla mevcut fatura karekodunu tarayın. Kayıt açıldığında görüntüleyebilir ve uygulama kilidi açıldıktan sonra düzenleyebilirsiniz.",
+  "en": "Scan the Falcon Ofis link QR with your phone camera or scan an existing invoice QR in the app. Open the saved invoice and edit it after unlocking the app.",
+  "ar": "امسح رمز رابط فالكون أوفيس بكاميرا الهاتف، أو امسح رمز الفاتورة الحالي داخل التطبيق. افتح الفاتورة المحفوظة وعدّلها بعد فتح قفل التطبيق."
 }

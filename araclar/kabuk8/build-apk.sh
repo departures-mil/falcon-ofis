@@ -3,7 +3,7 @@
 # kullanır (ortak-cekirdek web/yerel-zeka/telefon/ORTAK-DEPO.md). window.FcPaketDeposu (FalconDepo.attach, FalconNative.attach başında),
 # MainActivity$Client.shouldInterceptRequest başında FcPaketDeposu.kesisim(req) (https://fc-depo.invalid/<parça>), MANAGE_EXTERNAL_STORAGE.
 # Kabuk 7'nin her şeyi (FalconWork ön plan servisi, Paylaş) aynen. level() = 8.
-#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7 veya 8)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü> [anahtar-şifresi.txt]
+#   bash araclar/kabuk8/build-apk.sh <taban.apk (kabuk 7, 8 veya 9)> <telefon www> <sürüm> <android-imza.jks> <şifre.txt> <çıktı klasörü> [anahtar-şifresi.txt]
 # Araçlar ($T, vars. /home/claude/apk/tools): apktool 2.9.3 (`apktool` komutu), build-tools 34 (android-14/), platform 34 (android-34/android.jar).
 # Taban kabuk 6'nın classes3'ü (FalconShare + ShareActivity) atılır; kabuk 7 sınıfları (FalconShare, ShareActivity, FalconWork) yeni classes3.dex.
 # Manifest: FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC izinleri, FalconWork servisi (dataSync). İmza: aynı anahtar. Anahtar / şifre depoya GİRMEZ.
@@ -28,8 +28,8 @@ apktool_run d -f -o "$W/dec" "$BASE" >/dev/null
 OLDV=$(grep -o "versionName: .*" "$W/dec/apktool.yml" | awk '{print $2}' | tr -d "'")
 OLD_CODE=$(awk '/^[[:space:]]+versionCode:/ {gsub(/\047/, "", $2); print $2}' "$W/dec/apktool.yml")
 [[ "$OLD_CODE" =~ ^[0-9]+$ ]] && (( VC > OLD_CODE && VC <= 2100000000 )) || { echo "APK versionCode artmalı: $OLD_CODE → $VC"; exit 1; }
-SHELL_LEVEL=$(sed -n 's/^\.field static final SHELL:I = 0x\([78]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
-[[ "$SHELL_LEVEL" = 7 || "$SHELL_LEVEL" = 8 ]] || { echo "HATA: taban kabuk 7 ya da 8 olmalı"; exit 1; }
+SHELL_LEVEL=$(sed -n 's/^\.field static final SHELL:I = 0x\([789]\)$/\1/p' "$W/dec/smali/com/falcon/ofis/BuildInfo.smali")
+[[ "$SHELL_LEVEL" = 7 || "$SHELL_LEVEL" = 8 || "$SHELL_LEVEL" = 9 ]] || { echo "HATA: taban kabuk 7, 8 veya 9 olmalı"; exit 1; }
 echo "taban sürüm $OLDV (kabuk $SHELL_LEVEL)"
 python3 - "$W/dec" "$VC" "$V" <<'PY'
 import sys, re
@@ -41,6 +41,18 @@ for perm in ('android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGR
 svc = '        <service android:exported="false" android:foregroundServiceType="dataSync" android:name="com.falcon.ofis.FalconWork"/>\n'
 if 'FalconWork' not in s:
     s = s.replace('    </application>', svc + '    </application>', 1)
+invoice = """        <activity android:exported="true" android:name="com.falcon.ofis.InvoiceLinkActivity" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="falcon-ofis" android:host="invoice"/>
+            </intent-filter>
+        </activity>
+"""
+if 'com.falcon.ofis.InvoiceLinkActivity' not in s:
+    assert s.count('    </application>') == 1
+    s = s.replace('    </application>', invoice + '    </application>', 1)
 assert 'ShareActivity' in s and 'android.intent.action.SEND_MULTIPLE' in s and 'FalconWork' in s and 'FOREGROUND_SERVICE_DATA_SYNC' in s and 'MANAGE_EXTERNAL_STORAGE' in s
 open(p, 'w', encoding='utf8').write(s)
 y = d + '/apktool.yml'; t = open(y, encoding='utf8').read()
@@ -81,7 +93,28 @@ assert 'FalconDepo;->attach' in open(fn, encoding='utf8').read()
 print('smali tamam')
 PY
 fi
-grep -q "SHELL:I = 0x8" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
+if [ "$SHELL_LEVEL" != 9 ]; then
+python3 - "$W/dec" <<'PY9'
+from pathlib import Path
+import re
+import sys
+
+root = Path(sys.argv[1])
+info = root / 'smali/com/falcon/ofis/BuildInfo.smali'
+info.write_text(info.read_text().replace('SHELL:I = 0x8', 'SHELL:I = 0x9'))
+bridges = [
+    (root / 'smali/com/falcon/ofis/MainActivity$Bridge.smali', 'shellLevel'),
+    (next(root.glob('smali*/com/falcon/ofis/FalconNative.smali')), 'level'),
+]
+for path, name in bridges:
+    content = path.read_text()
+    pattern = r'(\.method public ' + name + r'\(\)I.*?const/16 v0, )0x8(?=\s)'
+    content, replacements = re.subn(pattern, r'\g<1>0x9', content, count=1, flags=re.S)
+    assert replacements == 1, (path, name)
+    path.write_text(content)
+PY9
+fi
+grep -q "SHELL:I = 0x9" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 grep -q "\"$V\"" "$W/dec/smali/com/falcon/ofis/BuildInfo.smali"
 rm -rf "$W/dec/smali_classes3"   # kabuk 7 sınıfları → yeni classes3.dex (kabuk 7 + FalconDepo + FcPaketDeposu)
 rm -rf "$W/dec/assets/www" && mkdir -p "$W/dec/assets/www" && cp -r "$WWW"/. "$W/dec/assets/www/" && rm -f "$W/dec/assets/www/.fopk-head.json"
@@ -90,7 +123,7 @@ printf 'package com.falcon.ofis;\npublic class MainActivity extends android.app.
 printf 'package com.falcon.ofis;\npublic class FalconNative { static android.content.SharedPreferences prefs(android.content.Context c) { return null; } }\n' > "$W/stub/com/falcon/ofis/FalconNative.java"
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" -cp "$AJ" -d "$W/cls" -sourcepath "$D/java:$W/stub" "$D"/java/com/falcon/ofis/*.java "$D"/java/com/departuresmil/ortak/*.java "$W"/stub/com/falcon/ofis/*.java
 rm -f "$W/cls/com/falcon/ofis/MainActivity.class" "$W/cls/com/falcon/ofis/FalconNative.class"
-ls "$W/cls/com/falcon/ofis/FalconWork.class" "$W/cls/com/falcon/ofis/FalconShare.class" "$W/cls/com/falcon/ofis/ShareActivity.class" "$W/cls/com/falcon/ofis/FalconDepo.class" "$W/cls/com/departuresmil/ortak/FcPaketDeposu.class" >/dev/null
+ls "$W/cls/com/falcon/ofis/FalconWork.class" "$W/cls/com/falcon/ofis/FalconShare.class" "$W/cls/com/falcon/ofis/ShareActivity.class" "$W/cls/com/falcon/ofis/InvoiceLinkActivity.class" "$W/cls/com/falcon/ofis/FalconDepo.class" "$W/cls/com/departuresmil/ortak/FcPaketDeposu.class" >/dev/null
 "$BT/d8" --min-api 23 --lib "$AJ" --output "$W/dex" "$W/cls"/com/falcon/ofis/*.class "$W/cls"/com/departuresmil/ortak/*.class
 apktool_run b --use-aapt2 -a "$BT/aapt2" "$W/dec" -o "$W/unsigned-base.apk" >/dev/null
 python3 - "$W" <<'PY'
@@ -116,6 +149,9 @@ new_cert=$(fingerprint "$apk")
 [[ -n "$base_cert" && "$base_cert" = "$new_cert" ]] || { echo "APK imzası yayımlanmış taban ile uyuşmuyor"; exit 1; }
 badging=$("$BT/aapt2" dump badging "$apk")
 grep -Fq "package: name='com.falcon.ofis2' versionCode='$VC' versionName='$V'" <<< "$badging"
+manifest=$("$BT/aapt2" dump xmltree "$apk" --file AndroidManifest.xml)
+grep -Fq 'com.falcon.ofis.InvoiceLinkActivity' <<< "$manifest"
+grep -Fq 'falcon-ofis' <<< "$manifest"
 python3 - "$WWW" "$apk" <<'PY'
 from pathlib import Path
 from zipfile import ZipFile

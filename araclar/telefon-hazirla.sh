@@ -81,5 +81,7 @@ python3 araclar/patch-internet-files.py service "$W"/assets/index-*.js
 python3 araclar/patch-internet-files.py ui "$W"/assets/main-*.js
 python3 araclar/patch-note-state.py service "$W"/assets/index-*.js
 python3 araclar/patch-note-state.py ui "$W"/assets/main-*.js
+python3 araclar/patch-invoice-qr.py service "$W"/assets/index-*.js
+python3 araclar/patch-invoice-qr.py ui "$W"/assets/main-*.js
 node araclar/telefon-yayinla.js --kopya "$W"
 echo "hazır: $W ($V)"

@@ -29,6 +29,16 @@ public class FalconShare {
     @JavascriptInterface
     public int level() { return 7; }
 
+    @JavascriptInterface
+    public String takeInvoiceLink() {
+        synchronized (FalconShare.class) {
+            android.content.SharedPreferences prefs = FalconNative.prefs(activity);
+            String link = prefs.getString(InvoiceLinkActivity.PENDING_INVOICE_LINK, "");
+            if (!link.isEmpty()) prefs.edit().remove(InvoiceLinkActivity.PENDING_INVOICE_LINK).apply();
+            return link;
+        }
+    }
+
     /** Bekleyen paylaşımlar (JSON dizi) — alınınca liste boşalır; dosyalar `remove` çağrılana kadar durur. */
     @JavascriptInterface
     public synchronized String take() {

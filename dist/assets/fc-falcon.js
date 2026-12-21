@@ -15,6 +15,11 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.58': {
+      tr: "Telefon kamerasıyla Falcon Ofis bağlantı karekodunu okutun veya uygulama kamerasıyla mevcut fatura karekodunu tarayın. Kayıt açıldığında görüntüleyebilir ve uygulama kilidi açıldıktan sonra düzenleyebilirsiniz.",
+      en: "Scan the Falcon Ofis link QR with your phone camera or scan an existing invoice QR in the app. Open the saved invoice and edit it after unlocking the app.",
+      ar: "امسح رمز رابط فالكون أوفيس بكاميرا الهاتف، أو امسح رمز الفاتورة الحالي داخل التطبيق. افتح الفاتورة المحفوظة وعدّلها بعد فتح قفل التطبيق."
+    },
     '1.90.57': {"tr":"Fatura ayarlarında günün Suriye piyasası kurları gösterilir. USD, TL ve SYP karşılıkları fatura çıktısında taşınabilir bir bölümde iki satıra alınabilir.","en":"Invoice settings show today’s Syrian market rates. Exchange rates can be moved and shown on two lines in invoice output.","ar":"تعرض إعدادات الفاتورة أسعار اليوم في السوق السورية، ويمكن نقل قسم أسعار الصرف وعرضه في سطرين في الفاتورة."},
     '1.90.56': {"tr":"Falcon System fatura bölümlerini sürükleyerek sırala, başlıkları değiştir, metin kutusu ekle ve düzenini örnek faturada dene.","en":"Reorder Falcon System invoice sections, edit headings, add text boxes and try the layout on a sample invoice.","ar":"رتّب أقسام فاتورة Falcon System، وعدّل العناوين، وأضف مربعات نص، وجرّب التصميم على فاتورة نموذجية."},
     '1.90.55': {"tr":"Falcon fatura şablonunda satıcı solda, alıcı sağda yer alıyor. Ödeme tarihi alıcı bilgilerine, karekod ise sağ üst köşeye eklendi.","en":"The Falcon invoice places the seller on the left and the buyer on the right, with a payment due date and a QR code at the top right.","ar":"يعرض قالب فالكون البائع يسارًا والمشتري يمينًا، مع تاريخ استحقاق الدفع ورمز QR أعلى اليمين."},

@@ -2794,6 +2794,13 @@ function createServices(db, { removeFile = () => {} } = {}) {
     }
     return payId;
   }
+  function ensureInvoiceQr({ id }) {
+    db.run('UPDATE invoices SET qr_id = lower(hex(randomblob(16))) WHERE id = ? AND qr_id IS NULL', [id]);
+    const row = db.get('SELECT qr_id FROM invoices WHERE id = ?', [id]);
+    if (!row) throw new AppError('ERR_NOT_FOUND');
+    return { qr_id: row.qr_id };
+  }
+
   function saveInvoice({ id, number, date, due_date, customer, customer_phone, customer_email, customer_address, customer_tax, currency, items,
     discount, tax_rate, note, template, lang, record_cash = false, account_id, pay_amount, customer_id, customer_extra, meta, save_customer, save_products }) {
     const cur = required(currency);
@@ -2858,6 +2865,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     if (mj !== undefined) db.run('UPDATE invoices SET meta = ? WHERE id = ?', [mj, invId]);
     if (save_products !== false) recordInvoicePrices(invId, its, d, cur, custId);
     refreshInvoice(invId);
+    ensureInvoiceQr({ id: invId });
     return { id: invId, number: db.get('SELECT number FROM invoices WHERE id = ?', [invId]).number };
   }
   function addInvoicePayment({ invoice_id, amount, date, account_id, note, sc, no_cash, payment_currency, fx, receipt }) {
@@ -3413,7 +3421,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     saveShamPayee, deleteShamPayee,
     restoreTrash, purgeTrash, emptyTrash, purgeOldTrash,
     saveTask, setTaskStatus, deleteTask,
-    saveInvoice, addInvoicePayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
+    saveInvoice, ensureInvoiceQr, addInvoicePayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
     saveCustomer, deleteCustomer, importInvoiceCustomers, saveProductCard,
   };
   const reads = { nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };

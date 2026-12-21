@@ -369,6 +369,61 @@ test('İngilizce fatura miktarında AD ve Adet, ürün çevirisi açık olmasa d
   assert.match(window.FalconFatura.html({ ...inv, lang: 'tr' }, { company: {} }, true), /\b1 AD\b/);
 });
 
+test('Fatura QR bağlantısı mevcut kaydı açar, kilitliyken bekler ve düzenlemede kimliği korunur', async () => {
+  const db = await openDb();
+  const svc = require('../electron/services').createServices(db);
+  const fields = { number: 'TEST-QR-0001', date: '2026-12-15', customer: 'Test alıcısı', currency: 'USD',
+    items: [{ name: 'Test kalemi', qty: 1, price: 250 }], save_customer: false, save_products: false };
+  const existing = svc.call('saveInvoice', fields);
+  const get = () => db.get('SELECT * FROM invoices WHERE id = ?', [existing.id]);
+  const key = get().qr_id;
+  assert.match(key, /^[a-f0-9]{32}$/);
+  assert.throws(() => svc.call('ensureInvoiceQr', { id: -1 }));
+  const events = [], route = { hash: '#/' }, win = { qrcode: require('../dist/assets/qrcode-gen.js'),
+    dispatchEvent: event => events.push(event.type), addEventListener() {} };
+  let unlocked = false, listener, dequeues = 0, queued;
+  win.falcon = { security: { status: () => ({ unlocked }) } };
+  win.FalconShare = { takeInvoiceLink() { dequeues++; const current = queued; queued = null; return current; } };
+  const fake = { window: win, document: { documentElement: { lang: 'tr' }, addEventListener() {} },
+    location: route, Event: class { constructor(type) { this.type = type; } }, setInterval: fn => { listener = fn; } };
+  require('node:vm').runInNewContext(read('dist/assets/invoice-qr-falcon.js'), fake);
+  const qr = win.FalconInvoiceQr;
+  const url = qr.link(key);
+  const lookup = (query) => qr.lookup(query, (sql, params) => db.all(sql, Array.from(params)));
+  assert.equal(qr.parse(url + '?edit=1'), null);
+  assert.equal(qr.parse('https://example.test/invoice/' + key), null);
+  const legacy = qr.parse(JSON.stringify({ no: fields.number, tarih: fields.date, parabirimi: 'USD', ettn: '', vergidahil: '250' }));
+  assert.equal((await lookup(legacy)).id, existing.id);
+  assert.equal(await lookup({ ...legacy, ettn: 'wrong-reference' }), null);
+  assert.equal(await lookup({ key: 'f'.repeat(32) }), null);
+  queued = url;
+  listener(); await Promise.resolve(); await Promise.resolve();
+  assert.equal(dequeues, 0);
+  assert.equal(qr.next(), null);
+  unlocked = true;
+  listener(); await Promise.resolve(); await Promise.resolve();
+  assert.equal(route.hash, '#/invoices');
+  assert.deepEqual(events, ['falcon-invoice-qr']);
+  assert.equal((await lookup(qr.next())).id, existing.id);
+  svc.call('saveInvoice', { ...fields, id: existing.id, number: 'TEST-QR-RENAMED' });
+  assert.equal((await lookup(qr.parse(url))).number, 'TEST-QR-RENAMED');
+  assert.equal(svc.call('ensureInvoiceQr', { id: existing.id }).qr_id, key);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM invoices').n, 1);
+  const peer = await openDb();
+  const { createLanStore } = require('../electron/lan-db');
+  createLanStore(peer).applyState(createLanStore(db).exportState());
+  const synced = await qr.lookup(qr.parse(url), (sql, params) => peer.all(sql, Array.from(params)));
+  assert.equal(synced.number, 'TEST-QR-RENAMED');
+  assert.equal(peer.get('SELECT COUNT(*) AS n FROM invoices').n, 1);
+  require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), fake);
+  for (const template of ['falcon', 'efatura', 'classic']) {
+    const pdf = win.FalconFatura.html({ ...get(), template, lang: 'tr' }, { company: {} }, true);
+    assert.ok(pdf.includes('class="qr appqr"'), template);
+    assert.equal((pdf.match(/shape-rendering="crispEdges"/g) || []).length >= 2, true, template);
+  }
+  assert.ok(!win.FalconFatura.html({ ...get(), template: 'falcon|nq' }, { company: {} }, true).includes('class="qr appqr"'));
+});
+
 test('Fatura özet satırları bağımsız olarak önizleme ve PDF çıktısından gizlenir', () => {
   const window = {};
   require('node:vm').runInNewContext(read('dist/assets/fatura-falcon.js'), { window, document: { addEventListener() {} } });
@@ -1288,10 +1343,13 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
     assert.ok(bundle.includes("mode === 'confirm_parties'"));
     assert.ok(bundle.includes("old.amount_confirmed !== '1'"));
+    assert.ok(bundle.includes("name: 'invoice-qr-reference'") && bundle.includes('saveInvoice, ensureInvoiceQr,'));
+    assert.ok(h.includes('./assets/invoice-qr-falcon.js'));
     assert.ok(bundle.includes("name: 'note-attachments'") && bundle.includes("note_files: 'file_path'"));
     assert.ok(h.includes('./assets/note-files-falcon.js'));
     assert.strictEqual(fs.readFileSync(path.join(assets, 'note-files-falcon.js'), 'utf8'), read('dist/assets/note-files-falcon.js'));
     const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
+    assert.ok(phoneUi.includes('FalconInvoiceQr?.accept(e.text)'));
     assert.ok(phoneUi.includes('D.editParties(t.id'));
     assert.ok(phoneUi.includes('window.FalconNoteFiles.editor') && phoneUi.includes('window.FalconNoteFiles.list'));
     assert.ok(bundle.includes('function parseArchiveRates(html, date)'), 'APK contains the historical parser');

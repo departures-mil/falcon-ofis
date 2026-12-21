@@ -12,6 +12,8 @@ ESKI=$(node -p "require('./guncelleme/telefon.json').version")
 [ -s "${OZEL_ANAHTAR:-}" ] || { echo "HATA: imza anahtarı yok (OZEL_ANAHTAR)"; exit 1; }
 APKV=$(node -p "require('./guncelleme/telefon.json').apkVersion || ''")
 MINS=$(node -p "require('./guncelleme/telefon.json').minShell || 0")
+# Invoice camera links require the Android intent handler introduced in shell 9.
+[ "$MINS" -ge 9 ] || MINS=9
 T=$(mktemp -d "${TMPDIR:-/tmp}/telefon-ci.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/taban"

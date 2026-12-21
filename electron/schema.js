@@ -1070,3 +1070,12 @@ migrations.push({
     ALTER TABLE notes ADD COLUMN collapsed INTEGER NOT NULL DEFAULT 0 CHECK (collapsed IN (0, 1));
   `,
 });
+
+migrations.push({
+  version: 38,
+  name: 'invoice-qr-reference',
+  sql: `
+    ALTER TABLE invoices ADD COLUMN qr_id TEXT;
+    CREATE UNIQUE INDEX idx_invoice_qr_id ON invoices(qr_id) WHERE qr_id IS NOT NULL;
+  `,
+});
