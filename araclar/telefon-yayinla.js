@@ -104,7 +104,9 @@ for (const f of ['kullanim.js', 'kullanim-falcon.js', 'sozluk-falcon.js', 'fatur
     fs.writeFileSync(ih, h);
   }
   if (!h.includes('internet-files-falcon.js')) {
+    if (!h.includes('<script type="module"')) throw Error('Telefon uygulaması giriş noktası eksik.');
     h = h.replace(/(<script type="module")/, '<script src="./assets/internet-files-falcon.js"></script>\n    $1');
+    fs.writeFileSync(ih, h);
   }
   if (!h.includes('note-files-falcon.js')) {
     h = h.replace(/(<script type="module")/, '<script src="./assets/note-files-falcon.js"></script>\n    $1');
