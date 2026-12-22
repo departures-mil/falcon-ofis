@@ -924,6 +924,23 @@ function createServices(db, { removeFile = () => {} } = {}) {
     return { id: payId };
   }
 
+  function editDebtPayment({ id, debt_id, amount, date, note }) {
+    const payment = db.get('SELECT * FROM debt_payments WHERE id = ? AND debt_id = ?', [id, debt_id]);
+    if (!payment) throw new AppError('ERR_NOT_FOUND');
+    const debt = db.get('SELECT * FROM debts WHERE id = ?', [debt_id]);
+    const amt = positive(round2(positive(amount)));
+    const remaining = round2(debt.amount - debtPaid(debt_id) + payment.amount);
+    if (amt > remaining + 0.005) throw new AppError('ERR_PAYMENT_EXCEEDS', { remaining });
+    const paymentDate = required(date);
+    db.run('UPDATE debt_payments SET amount=?, date=?, note=? WHERE id=?', [amt, paymentDate, optText(note), id]);
+    if (payment.cash_transaction_id) {
+      db.run(`UPDATE cash_transactions SET amount=?, date=?, description=?, updated_at=${now} WHERE id=?`,
+        [amt, paymentDate, optText(note), payment.cash_transaction_id]);
+    }
+    refreshDebtStatus(debt_id);
+    return { id };
+  }
+
   function deleteDebtPayment({ id }) {
     const p = db.get('SELECT * FROM debt_payments WHERE id = ?', [id]);
     if (!p) return { ok: true };
@@ -3441,7 +3458,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     savePerson, deletePerson, mergePeople, togglePersonContact,
     saveCashTx, importShamCashReceipt, scDocFill, setShamCashNote, deleteCashTx, transfer, saveAccount, setAccountHidden, addReceipts, deleteReceipt,
     saveRates,
-    saveDebt, addDebtPayment, deleteDebtPayment, deleteDebt,
+    saveDebt, addDebtPayment, editDebtPayment, deleteDebtPayment, deleteDebt,
     saveGift, deleteGift,
     saveLocation, deleteLocation, moveLocation,
     saveProduct, saveProductPricing, deleteProduct,

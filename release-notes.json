@@ -1,5 +1,5 @@
 {
-  "tr": "Kasa giriş ve çıkışlarını Düzenle düğmesiyle veya sağ tıklayarak açabilirsiniz.",
-  "en": "Edit cash entries using the Edit button or by right-clicking a transaction.",
-  "ar": "يمكن تعديل حركات الصندوق بزر التعديل أو بالنقر بزر الفأرة الأيمن."
+  "tr": "Borç ve alacak hareketlerini sağ tıklayarak, taksitleri kalem simgesinden düzenleyebilirsiniz.",
+  "en": "Right-click financial entries to edit them and use the pencil to correct debt payments.",
+  "ar": "يمكن تعديل الحركات المالية بالنقر الأيمن وتعديل دفعات الدين باستخدام القلم."
 }

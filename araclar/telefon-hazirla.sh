@@ -92,3 +92,5 @@ echo "hazır: $W ($V)"
 
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-cloud-count.py "$f"; done
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-cash-edit.py "$f"; done
+python3 araclar/patch-finance-edit.py service "$W"/assets/index-*.js
+python3 araclar/patch-finance-edit.py ui "$W"/assets/main-*.js

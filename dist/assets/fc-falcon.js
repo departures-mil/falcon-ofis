@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.71': {"tr": "Borç ve alacak hareketlerini sağ tıklayarak, taksitleri kalem simgesinden düzenleyebilirsiniz.", "en": "Right-click financial entries to edit them and use the pencil to correct debt payments.", "ar": "يمكن تعديل الحركات المالية بالنقر الأيمن وتعديل دفعات الدين باستخدام القلم."},
     '1.90.70': {"tr": "Kasa giriş ve çıkışlarını Düzenle düğmesiyle veya sağ tıklayarak açabilirsiniz.", "en": "Edit cash entries using the Edit button or by right-clicking a transaction.", "ar": "يمكن تعديل حركات الصندوق بزر التعديل أو بالنقر بزر الفأرة الأيمن."},
     '1.90.69': {"tr": "Bulut yükleme sayısı eşitleme ayrıntılarında gösterilir.", "en": "Cloud upload counts appear in sync details.", "ar": "يظهر عدد عمليات الرفع إلى السحابة في تفاصيل المزامنة."},
     '1.90.68': {"tr": "Wi-Fi ulaşmadığında USB kablosuyla eşitleme.", "en": "Sync over USB when Wi-Fi is unavailable.", "ar": "المزامنة عبر USB عند تعذر الاتصال عبر واي فاي."},

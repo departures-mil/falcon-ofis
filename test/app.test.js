@@ -2335,3 +2335,21 @@ test('Internet attachments: scoped rows, due date, payment flag, trash and synch
   assert.equal(require('../electron/sync').FILE_COLUMNS.internet_files,'file_path');
   assert.ok(read('dist/assets/lan-falcon.js').includes("internet_files: 'file_path'"));
 });
+
+test('Borç taksiti yerinde düzeltilir ve aynı kasa hareketini korur', async () => {
+  const db = await openDb();
+  const service = require('../electron/services').createServices(db);
+  const debt = service.call('saveDebt', { person: { name: 'Test' }, direction: 'lent', amount: 100, currency: 'USD', date: '2026-01-01', record_cash: false });
+  for (const record_cash of [true, false]) {
+    const payload = { debt_id: debt.id, date: '2026-01-02', amount: 20, record_cash };
+    const { id } = service.call('addDebtPayment', payload);
+    const get = () => db.get('SELECT * FROM debt_payments WHERE id=?', [id]);
+    const tx = get().cash_transaction_id;
+    service.call('editDebtPayment', { ...payload, id, amount: 30, note: 'updated' });
+    assert.equal(get().amount, 30);
+    assert.equal(get().cash_transaction_id, tx);
+    if (tx) assert.equal(db.get('SELECT amount FROM cash_transactions WHERE id=?', [tx]).amount, 30);
+    assert.throws(() => service.call('editDebtPayment', { ...payload, id, amount: 150 }), /ERR_PAYMENT_EXCEEDS/);
+    assert.equal(get().amount, 30);
+  }
+});

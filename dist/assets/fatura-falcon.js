@@ -2588,7 +2588,10 @@
         } });
         selectInvoice.checked = mergeSelected.has(r.id);
         if (selectInvoice.checked) mergeSelected.set(r.id, r);
-        return el('tr', null, [
+        return el('tr', { oncontextmenu: function (event) {
+          if (event.target.closest('input, textarea, select')) return;
+          event.preventDefault(); openEditor(r);
+        } }, [
           el('td', { class: 'fat-fit' }, [selectInvoice]),
           el('td', { class: 'fat-no fat-fit', dir: 'ltr', text: r.number }),
           el('td', { class: 'nowrap fat-fit', text: dmy(r.date) }, [over ? el('span', { class: 'fat-overdue', text: '⚠ ' + t('overdue') + ' · ' + dmy(r.due_date) }) : null, (function () {
