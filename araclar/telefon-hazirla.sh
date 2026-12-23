@@ -94,3 +94,12 @@ for f in "$W"/assets/main-*.js; do python3 araclar/patch-cloud-count.py "$f"; do
 for f in "$W"/assets/main-*.js; do python3 araclar/patch-cash-edit.py "$f"; done
 python3 araclar/patch-finance-edit.py service "$W"/assets/index-*.js
 python3 araclar/patch-finance-edit.py ui "$W"/assets/main-*.js
+python3 - "$W"/assets/index-*.js <<'PY'
+from pathlib import Path
+import sys
+phone = Path(sys.argv[1])
+s = phone.read_text(encoding="utf8")
+desktop = Path("electron/services.js").read_text(encoding="utf8")
+start, end = "  function linkInvoicePayment(", "  function deleteInvoicePayment("
+phone.write_text(s[:s.index(start)] + desktop[desktop.index(start):desktop.index(end)] + s[s.index(end,s.index(start)):], encoding="utf8")
+PY

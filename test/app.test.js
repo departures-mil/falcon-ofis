@@ -2353,3 +2353,19 @@ test('Borç taksiti yerinde düzeltilir ve aynı kasa hareketini korur', async (
     assert.equal(get().amount, 30);
   }
 });
+
+test('Kasa hareketinden onaylı pay faturaya işlenir ve dekont kopyası saklanır', async () => {
+  const db = await openDb();
+  const svc = require('../electron/services').createServices(db);
+  const account = db.get("SELECT id FROM cash_accounts WHERE currency_code='USD' LIMIT 1").id;
+  const invoice = svc.call('saveInvoice', { customer: 'Test', date: '2026-11-20', currency: 'USD', items: [{name:'Ürün',qty:1,price:100}] }).id;
+  for (const [direction,allocation,status] of [['in',30,'partial'],['out',70,'paid']]) {
+    const tx = svc.call('saveCashTx', {account_id:account,direction,date:'2026-11-21',category:'other',amount:90}).id;
+    const payload={invoice_id:invoice,tx_id:tx,confirmed_direction:direction,allocation,copies:[{relPath:'invoices/'+tx+'.pdf',originalName:'Dekont.pdf'}]};
+    assert.equal(svc.call('linkInvoicePayment',payload).status,status);
+    assert.throws(()=>svc.call('linkInvoicePayment',payload),/ERR_INVOICE_LINKED/);
+    assert.equal(db.get('SELECT amount FROM cash_transactions WHERE id=?',[tx]).amount,90);
+  }
+  assert.equal(db.get('SELECT total FROM invoices WHERE id=?',[invoice]).total,100);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM invoice_files WHERE invoice_id=?',[invoice]).n,2);
+});

@@ -2967,10 +2967,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
     out.sort((a, b) => b.score - a.score);
     return { tx: tx.id, amount: amt, currency: cur, date: tx.date, name: tx.sc_name || '', ref: tx.sc_ref || '', list: out.slice(0, 6) };
   }
-  function linkInvoicePayment({ invoice_id, tx_id, fx, receipt, expected }) {
+  function linkInvoicePayment({ invoice_id, tx_id, fx, receipt, expected, allocation, confirmed_direction, copies }) {
     const tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [optId(tx_id)]);
     if (!tx) throw new AppError('ERR_NOT_FOUND');
-    if (tx.direction !== 'in' || tx.related_type || tx.info_only) throw new AppError('ERR_LINKED_TX');
+    if ((tx.direction !== 'in' && !(allocation != null && confirmed_direction === 'out' && tx.direction === 'out')) || tx.related_type || (tx.info_only && allocation == null)) throw new AppError('ERR_LINKED_TX');
     if (invTxLinked(tx.id).length) throw new AppError('ERR_INVOICE_LINKED');
     const inv = db.get('SELECT * FROM invoices WHERE id = ?', [optId(invoice_id)]);
     if (!inv) throw new AppError('ERR_NOT_FOUND');
@@ -2980,7 +2980,9 @@ function createServices(db, { removeFile = () => {} } = {}) {
         tx.amount !== roundCur(Number(expected.amount), currency) || currency !== expected.currency)) throw new AppError('ERR_LINKED_TX');
     if (tx.sc_ref && db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [tx.sc_ref])) throw new AppError('ERR_SC_DUPLICATE');
     if (!fx && currency !== inv.currency_code) throw new AppError('ERR_INVALID_CURRENCY');
-    const quote = invoicePaymentQuote(tx.amount, currency, inv.currency_code, tx.date, fx);
+    const sourceAmount = allocation == null ? tx.amount : positive(allocation);
+    if (sourceAmount > tx.amount || (allocation != null && confirmed_direction !== tx.direction)) throw new AppError('ERR_INVALID_AMOUNT');
+    const quote = invoicePaymentQuote(sourceAmount, currency, inv.currency_code, tx.date, fx);
     const amt = quote.total;
     const paid = db.get('SELECT COALESCE(SUM(amount), 0) AS s FROM invoice_payments WHERE invoice_id = ?', [inv.id]).s;
     if (amt > inv.total - paid + INV_PAY_EPS) throw new AppError('ERR_INVOICE_OVERPAY');
@@ -2990,9 +2992,10 @@ function createServices(db, { removeFile = () => {} } = {}) {
     // kategori «Diğer» ise «Satış» olur; kişi yoksa faturanın kişisi; açıklamaya fatura no eklenir (dekont bilgileri olduğu gibi kalır)
     const desc = optText(tx.description);
     const tag = `🧾 ${inv.number}`;
-    db.run(`UPDATE cash_transactions SET category = CASE WHEN category IS NULL OR category = 'other' THEN 'sale' ELSE category END,
+    if (allocation == null) db.run(`UPDATE cash_transactions SET category = CASE WHEN category IS NULL OR category = 'other' THEN 'sale' ELSE category END,
       person_id = COALESCE(person_id, ?), description = ?, updated_at = ${now} WHERE id = ?`,
       [inv.person_id || null, desc && desc.includes(tag) ? desc : [desc, tag].filter(Boolean).join(' · '), tx.id]);
+    if (copies?.length) addInvoiceFiles({ invoice_id, files: copies });
     if (receipt) addInvoiceFiles({ invoice_id, files: [receipt] });
     refreshInvoice(inv.id);
     return { id: payId, status: db.get('SELECT status FROM invoices WHERE id = ?', [inv.id]).status };

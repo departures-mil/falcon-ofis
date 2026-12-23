@@ -2575,7 +2575,7 @@
           action(t('preview'), '👁', function () { openPreview(r); }),
           action(t('pdf'), 'PDF', function () { openPreview(r); }),
           r.status !== 'cancelled' ? action(t(rem > 0 ? 'pay' : 'payments'), rem > 0 ? '+' : '≡', function () { openPay(r); }, rem > 0 ? 'success' : '') : null,
-          action(t('pfBtn'), null, function () { openFiles(r); }, '', [el('span', { text: '🔒' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
+          action(t('pfBtn'), null, function () { openFiles(r); }, '', [el('span', { text: '📎' }), pfc[r.id] ? el('span', { class: 'fat-pf-badge', text: String(pfc[r.id]) }) : null]),
           action(t('edit'), '✎', function () { openEditor(r); }),
           action(t('copyInvoice'), '⧉', function () { openEditor(r, null, true); }),
           action(STANDARD_UI[lang()].one, '⚙', function () { applyInvoiceStandard(r); }),
@@ -3130,6 +3130,41 @@
       if (Fl.saveReceipt && orig) return Promise.resolve(Fl.saveReceipt(orig, rc.name || '')).then(un).catch(jpg);
       return jpg();
     }
+    async function chooseMovement(inv, finish) {
+      const remaining = rnd(inv.total-inv.paid, inv.currency_code);
+      const rows = await q(`SELECT t.*,a.currency_code AS cur,a.name AS account FROM cash_transactions t
+        JOIN cash_accounts a ON a.id=t.account_id WHERE COALESCE(t.related_type,'')=''
+        AND NOT EXISTS(SELECT 1 FROM invoice_payments p WHERE p.cash_transaction_id=t.id)
+        ORDER BY t.date DESC,t.id DESC`);
+      const tr=(a,b,c)=>({tr:a,en:b,ar:c}[lang()]||a);
+      const search=el('input',{placeholder:t('search'),oninput:filter}), select=el('select',{onchange:choose});
+      const amount=el('input',{type:'number',step:'any',min:'0',oninput:draw}), rates=rateInputs(draw);
+      const status=el('p',{}), apply=el('button',{class:'btn primary',text:tr('Ödemeyi onayla','Confirm payment','تأكيد الدفعة'),onclick:save});
+      let selected=null, busy=false, session=0, quote=null;
+      function label(x){return [x.date,x.direction==='out'?tr('Çıkış','Outgoing','صادر'):tr('Giriş','Incoming','وارد'),money(x.amount,x.cur),x.account,x.sc_name,x.description,x.sc_ref,'#'+x.id].filter(Boolean).join(' · ')}
+      function filter(){select.replaceChildren(opt('','—'));rows.filter(x=>label(x).toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())).forEach(x=>select.appendChild(opt(x.id,label(x))));choose()}
+      async function choose(){const seq=++session;selected=rows.find(x=>x.id===Number(select.value));quote=null;rates.set(null);amount.value=selected?selected.amount:'';draw();if(selected){const day=await findDayRates(selected.date,false).catch(()=>null);if(seq===session&&day&&!rates.values()){quote=day;rates.set(day.rates);draw()}}}
+      function draw(){const value=selected?fxConvert(num(amount.value),selected.cur,inv.currency_code,rates.values()):null;
+        const applied=value==null?null:rnd(value,inv.currency_code);
+        status.textContent=[money(inv.total,inv.currency_code),t('payApplied')+' '+(applied==null?'—':money(applied,inv.currency_code)),t('remaining')+' '+money(remaining-(applied||0),inv.currency_code)].join(' · ');
+        apply.disabled=busy||!selected||!(num(amount.value)>0)||num(amount.value)>selected.amount||!(applied>0)||applied>remaining||!rates.valid()}
+      const dialog=modal(tr('Mevcut hareketi bağla','Link existing transaction','ربط حركة مسجلة'),[search,select,field(t('payAmount'),amount),rates.node,status], [apply], 'wide');
+      filter();
+      async function save(){if(apply.disabled)return;const x=selected, allocation=num(amount.value), rate=rates.values();
+        if(!await confirmBox(label(x)+'\n'+status.textContent+'\n'+tr('Bu tutar faturaya ödeme olarak işlensin mi?','Apply this amount as payment?','هل تريد تسجيل المبلغ كدفعة؟')))return;
+        if(busy)return;busy=true;draw();
+        try{const files=await q('SELECT file_path,original_name FROM receipts WHERE transaction_id=?',[x.id]);
+          const sc=jparse(x.sc_doc,null);
+          if(sc?.file_path&&!files.some(f=>f.file_path===sc.file_path))files.push({file_path:sc.file_path,original_name:sc.file_name});
+          const copies=[];
+          for(const f of files){const url=await readAsDataUrl(f.file_path);const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+            const copy=await saveAnyFile(bytes,f.original_name||f.file_path.split('/').pop());copies.push({...copy,note:x.date+' · #'+x.id+' · '+money(allocation,x.cur)})}
+          await run('linkInvoicePayment',{invoice_id:inv.id,tx_id:x.id,allocation,confirmed_direction:x.direction,expected:{amount:x.amount,date:x.date,currency:x.cur,ref:x.sc_ref},copies,
+            fx:rate?{date:x.date,rates:rate,kind:quote&&JSON.stringify(rate)===JSON.stringify(quote.rates)?quote.kind:'manual'}:null},t('linked'));
+          dialog.close();finish()
+        }catch(e){toast(String(e.message||e),'error')}finally{busy=false;draw()}}
+    }
+
     function openPay(inv) {
       Promise.all([q("SELECT id, name, currency_code FROM cash_accounts WHERE COALESCE(hidden,0)=0 ORDER BY id"),
         q('SELECT p.*, a.name AS account_name, (SELECT r.file_path FROM receipts r WHERE r.transaction_id = p.cash_transaction_id ORDER BY r.id LIMIT 1) AS receipt, (SELECT c.related_type FROM cash_transactions c WHERE c.id = p.cash_transaction_id) AS tx_rt FROM invoice_payments p LEFT JOIN cash_accounts a ON a.id = p.account_id WHERE p.invoice_id = ? ORDER BY p.date, p.id', [inv.id])
@@ -3159,6 +3194,7 @@
           ]);
         }) : [el('div', { class: 'muted', text: t('payNone') })]);
         var kids = [list];
+        if(rem>0) kids.unshift(el('button',{class:'btn',text:({tr:'Mevcut para hareketini bağla',en:'Link existing transaction',ar:'ربط حركة مالية مسجلة'})[lang()],onclick:()=>chooseMovement(cur,()=>{m.close();load();openPay(inv)}).catch(e=>toast(String(e),'error'))}));
         var foot = [el('button', { type: 'button', class: 'btn', text: t('close'), onclick: function () { m.close(); } })];
         var m, initRate;
         if (rem <= 0) kids.push(el('div', { class: 'notice', text: '✓ ' + t('payDone') }));
@@ -4816,6 +4852,33 @@
 
     var pfIcon = function (n) { return /\.pdf$/i.test(n) ? '📕' : /\.(jpe?g|png|webp|gif|heic|bmp)$/i.test(n) ? '🖼' : /\.(xlsx?|csv|ods)$/i.test(n) ? '📊' : /\.(docx?|odt|rtf|txt)$/i.test(n) ? '📄' : /\.(zip|rar|7z)$/i.test(n) ? '🗜' : '📎'; };
     // invId: kayıtlı fatura (dosya hemen eklenir) · pending: henüz eklenmemiş dosyalar (fatura kaydedilince eklenir)
+    function purchaseComparison(invId,file,redraw) {
+      const L=(a,b,c)=>({tr:a,en:b,ar:c}[lang()]||a);
+      q('SELECT items FROM invoices WHERE id=?',[invId]).then(function(rs){
+        const items=jparse(rs[0].items,[]), saved=purchaseData(file.note);
+        const supplier=el('input',{value:saved.supplier||''}), content=el('div',{class:'form'}), editors=[];
+        const keys=new Map();
+        items.forEach(item=>{const key=JSON.stringify([item.name,item.unit||'']);keys.set(key,(keys.get(key)||0)+num(item.qty))});
+        (saved.lines||[]).forEach(l=>{if(!keys.has(l.key))keys.set(l.key,0)});
+        function row(key,sold){
+          const old=(saved.lines||[]).find(l=>l.key===key)||{}, item=JSON.parse(key);
+          const title=el('input',{value:old.name||item[0]}), qty=el('input',{type:'number',step:'any',min:0,value:old.qty??'',oninput:draw});
+          const diff=el('span',{});function draw(){diff.textContent=L('Alınan − satılan','Purchased − sold','المشتراة − المباعة')+' '+(qty.value===''?'—':num(qty.value)-sold)}
+          draw();content.appendChild(el('div',{class:'card'},[el('b',{text:item[0]+' · '+L('Satılan','Sold','المباعة')+' '+sold+' '+item[1]}),field(L('Alış belgesindeki ürün','Item on purchase document','الصنف في مستند الشراء'),title),field(L('Alınan miktar','Purchased quantity','الكمية المشتراة'),qty),diff]));
+          editors.push({key,title,qty})
+        }
+        keys.forEach((v,k)=>row(k,v));
+        const add=el('button',{class:'btn',text:L('Başka alış kalemi ekle','Add another purchase item','إضافة صنف شراء آخر'),onclick:()=>row(JSON.stringify(['','',editors.length]),0)});
+        const ok=el('button',{class:'btn primary',text:t('save'),onclick:async()=>{
+          if(editors.some(e=>!e.qty.validity.valid)){toast(t('payAmount'),'error');return}
+          const lines=editors.filter(e=>e.qty.value!=='').map(e=>({key:e.key,name:e.title.value,qty:num(e.qty.value)}));
+          ok.disabled=true;try{await run('setInvoiceFileNote',{id:file.id,note:JSON.stringify({kind:'purchaseComparison',note:saved.note||'',supplier:supplier.value,lines})});m.close();redraw()}finally{ok.disabled=false}
+        }});
+        const m=modal(file.original_name,[field(L('Tedarikçi','Supplier','المورد'),supplier),content,add],[ok],'wide')
+      }).catch(e=>toast(String(e),'error'))
+    }
+    function purchaseData(note){const data=jparse(note,null);return data?.kind==='purchaseComparison'?data:{note:note||'',lines:[]}}
+
     function pfBox(invId, pending, onChange) {
       var box = el('div', { class: 'fat-pf' }), listEl = el('div', { class: 'fat-pf' });
       var inp = el('input', { type: 'file', multiple: 'multiple', style: 'display:none' });
@@ -4852,8 +4915,8 @@
           if (!all.length) { listEl.appendChild(el('div', { class: 'muted small', text: t('pfEmpty') })); return; }
           all.forEach(function (o) {
             var rel = o.row ? o.row.file_path : o.pend.relPath, nm = (o.row ? o.row.original_name : o.pend.originalName) || String(rel).split('/').pop();
-            var note = el('input', { value: (o.row ? o.row.note : o.pend.note) || '', placeholder: t('pfNote'), dir: 'auto', onchange: function (e) {
-              if (o.row) run('setInvoiceFileNote', { id: o.row.id, note: e.target.value }).catch(function () {}); else o.pend.note = e.target.value;
+            var note = el('input', { value: (o.row ? purchaseData(o.row.note).note : o.pend.note) || '', placeholder: t('pfNote'), dir: 'auto', onchange: function (e) {
+              if (o.row) run('setInvoiceFileNote', { id: o.row.id, note: (o.row.note = purchaseData(o.row.note).kind ? JSON.stringify({...purchaseData(o.row.note),note:e.target.value}) : e.target.value) }).catch(function () {}); else o.pend.note = e.target.value;
             } });
             listEl.appendChild(el('div', { class: 'fat-pf-row' }, [
               el('span', { text: pfIcon(nm) }), el('span', { class: 'nm', dir: 'auto', text: nm }),
@@ -4867,7 +4930,7 @@
                   else { pending.splice(pending.indexOf(o.pend), 1); draw(); }
                 });
               } }),
-              el('div', { class: 'nt' }, [note])
+              o.row ? el('button',{class:'btn small',text:({tr:'Alış / satış karşılaştır',en:'Compare purchases and sales',ar:'مقارنة المشتريات والمبيعات'})[lang()],onclick:()=>purchaseComparison(invId,o.row,draw)}) : null, el('div', { class: 'nt' }, [note])
             ]));
           });
         });
