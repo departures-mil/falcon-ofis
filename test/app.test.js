@@ -24,6 +24,20 @@ test('sürüm: X.Y.Z, yayınlanmış en yüksek sürümden (1.57.0) büyük, not
   assert.strictEqual(String(pkg.falconElectron), String(pkg.devDependencies.electron).replace(/^\D*/, '').split('.')[0], 'falconElectron = Electron ana sürümü (eski kabuk köprüsü)');
 });
 
+test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında (1.90.74)', () => {
+  const src = read('dist/assets/karsilama-falcon.js');
+  assert.ok(src.includes('"Hoş geldin Deep Seek 1"'), 'karşılama yazısı');
+  assert.ok(src.includes(`const version = "1.90.74"`), 'karşılama sürüm damgası package.json ile aynı');
+  assert.ok(!src.includes('123DENEME321'), 'deneme yazısı kalmadı');
+  assert.ok(src.includes("localStorage.getItem(key)"), 'bir kez gösterme anahtarı');
+  assert.ok(/position:fixed;left:50%;top:50%;transform:translate\(-50%,-50%\)/.test(src), 'ekranın ortası');
+  assert.ok(read('dist/index.html').includes('./assets/karsilama-falcon.js'), 'index.html etiketi');
+  assert.ok(read('dist/index.html').indexOf('karsilama-falcon.js') < read('dist/index.html').indexOf('type="module"'), 'modülden önce');
+  assert.ok(read('araclar/telefon-yayinla.js').includes("'karsilama-falcon.js'"), 'telefon paketine kopyalanır');
+  assert.ok(!src.includes('fetch('), 'ilk açılış internet gerektirmez');
+  assert.ok(src.includes('info.version !== version'), 'yalnızca hedef sürümde');
+});
+
 test('ortak çekirdek kopyası: VERSION, dosyalar, kapsamlı CSS', () => {
   const v1 = read('cekirdek/VERSION'), v2 = read('dist/cekirdek/VERSION');
   assert.match(v1, /^ortak-cekirdek [0-9a-f]{40}\n/);

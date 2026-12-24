@@ -1,7 +1,7 @@
 // Güncellemeden sonraki ilk görünür açılış. Masaüstü ve telefon aynı kodu kullanır.
 (function () {
   'use strict';
-  const version = "1.90.52";
+  const version = "1.90.74";
   const id = 'falcon-update-greeting', key = id + ':' + version;
   let attempts = 0;
   async function show() {
@@ -23,7 +23,7 @@
     el.setAttribute('role', 'status');
     el.setAttribute('dir', 'auto');
     el.setAttribute('lang', 'tr');
-    el.textContent = "123DENEME321";
+    el.textContent = "Hoş geldin Deep Seek 1";
     el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;max-width:85vw;box-sizing:border-box;overflow-wrap:anywhere;padding:16px 32px;border-radius:20px;background:#000000;color:#fff;font:600 26px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 6px 26px #0005';
     const close = document.createElement('button');
     close.type = 'button';

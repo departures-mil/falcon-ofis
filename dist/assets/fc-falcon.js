@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.74': {"tr": "Güncellemeden sonra ilk açılışta ekranın ortasında bir kez «Hoş geldin Deep Seek 1» yazısı gösterilir.", "en": "After updating, the first launch shows «Hoş geldin Deep Seek 1» once in the centre of the screen.", "ar": "بعد التحديث، يظهر عند أول تشغيل في وسط الشاشة مرة واحدة: «Hoş geldin Deep Seek 1»."},
     '1.90.73': {"tr": "Faturaya mevcut para hareketini bağlayın, dekontunu saklayın ve alış belgelerini satış kalemleriyle karşılaştırın.", "en": "Link existing transactions to invoices, retain receipts and compare supplier documents with sold items.", "ar": "ربط الحركات المالية بالفواتير وحفظ الإيصالات ومقارنة المشتريات بالمبيعات."},
     '1.90.72': {"tr": "Android’de İnternet sekmesinin ve ekli faturaların açılması düzeltildi.", "en": "Fixed opening the Internet tab and its attached bills on Android.", "ar": "تم إصلاح فتح تبويب الإنترنت وفواتيره المرفقة على أندرويد."},
     '1.90.71': {"tr": "Borç ve alacak hareketlerini sağ tıklayarak, taksitleri kalem simgesinden düzenleyebilirsiniz.", "en": "Right-click financial entries to edit them and use the pencil to correct debt payments.", "ar": "يمكن تعديل الحركات المالية بالنقر الأيمن وتعديل دفعات الدين باستخدام القلم."},
