@@ -24,10 +24,10 @@ test('sürüm: X.Y.Z, yayınlanmış en yüksek sürümden (1.57.0) büyük, not
   assert.strictEqual(String(pkg.falconElectron), String(pkg.devDependencies.electron).replace(/^\D*/, '').split('.')[0], 'falconElectron = Electron ana sürümü (eski kabuk köprüsü)');
 });
 
-test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında (1.90.74)', () => {
+test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında (1.90.75)', () => {
   const src = read('dist/assets/karsilama-falcon.js');
-  assert.ok(src.includes('"Hoş geldin Deep Seek 1"'), 'karşılama yazısı');
-  assert.ok(src.includes(`const version = "1.90.74"`), 'karşılama sürüm damgası package.json ile aynı');
+  assert.ok(src.includes('"Merhaba 2"'), 'karşılama yazısı');
+  assert.ok(src.includes(`const version = "1.90.75"`), 'karşılama sürüm damgası package.json ile aynı');
   assert.ok(!src.includes('123DENEME321'), 'deneme yazısı kalmadı');
   assert.ok(src.includes("localStorage.getItem(key)"), 'bir kez gösterme anahtarı');
   assert.ok(/position:fixed;left:50%;top:50%;transform:translate\(-50%,-50%\)/.test(src), 'ekranın ortası');
