@@ -1474,6 +1474,8 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     const mobileMain=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(f=>/^main-.*[.]js$/.test(f))),'utf8');
     assert.ok(mobileMain.includes('window.FalconAskLocal')&&mobileMain.includes('FalconDesk?.duplicate')&&mobileMain.includes('data-falcon-cash'));
     assert.ok(h.includes('sor-yerel-falcon.js'));
+    assert.ok(mobileMain.includes('data-office-route') && mobileMain.includes('window.officeNavigate=navigate'));
+    assert.ok(read('dist/assets/merkez-falcon.js').includes('.money-hidden #officeBar'));
     assert.equal(fs.readFileSync(path.join(assets,'merkez-falcon.js'),'utf8'),read('dist/assets/merkez-falcon.js'));
     assert.ok(bundle.includes('function financeSplit(')&&bundle.includes('startAudit();')&&bundle.includes('linkedPayments.reduce'));
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
@@ -1492,7 +1494,7 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(bundle.includes('function syncCashInvoice('));
     const desktopUi=read('dist/assets/'+fs.readdirSync(path.join(ROOT,'dist/assets')).find(x=>/^index-.*\.js$/.test(x)));
     for (const ui of [desktopUi,phoneUi]) {
-      assert.ok(ui.includes('FalconE(FalconMovementHost,{})'));
+      assert.ok(ui.includes('FalconE(FalconMovementHost,{navigate:'));
       assert.ok(ui.includes('kind===`material`?FalconLinkedPress'));
       const start=ui.indexOf('function FalconTxPress(');
       const end=ui.indexOf('function FalconTxRow(',start);

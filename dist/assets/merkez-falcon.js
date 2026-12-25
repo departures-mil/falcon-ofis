@@ -1,6 +1,8 @@
 // Falcon Office · shared desktop / Android finance workspace
 (() => {
 'use strict';
+const page=()=>document.querySelector('main.content')?.dataset.officeRoute||location.hash.slice(1)||'/';
+const privateMode=()=>document.documentElement.classList.contains('money-hidden');
 const F=()=>window.falcon, q=(sql,p=[])=>F().db.all(sql,p),
   optional=async(sql,p)=>{try{return await q(sql,p)}catch{return []}},
   json=(v,d={})=>{try{return JSON.parse(v)??d}catch{return d}},
@@ -22,6 +24,7 @@ const F=()=>window.falcon, q=(sql,p=[])=>F().db.all(sql,p),
   block=(title,...kids)=>Object.assign(el('section',el('strong',title),...kids),{className:'of-block'}),
   clean=()=>document.querySelectorAll('dialog.of').forEach(e=>e.remove());
 function modal(title,small=false){
+  if(privateMode())throw Error('İşlem ayrıntıları için önce göz simgesinden tutarları gösterin.');
   clean();
   const d=el('dialog'), close=btn('×',()=>d.close());
   d.className='of'+(small?' mini':'');d.append(row(el('h3',title),close));
@@ -309,7 +312,7 @@ async function orders(){
       if(confirm('Siparişi oluştur? Kasa ve stok değişmez.')){await put(o.key,{...o,stage:'Sipariş'});await orders()}
     }));
     else if(!o.invoice)b.append(btn('Fatura taslağı aç',async()=>{
-      clean();location.hash='#/invoices';
+      clean();if(window.officeNavigate)window.officeNavigate('/invoices');else location.hash='#/invoices';
       for(let i=0;i<35;i++){
         await new Promise(r=>setTimeout(r,100));
         if(window.FalconInvoiceDraft?.({customer:o.customer,items:o.items,currency:o.currency,_orderKey:o.key,...templates[norm(o.customer)]}))return;
@@ -352,6 +355,7 @@ async function compare(i){
   }).join('\n');
 }
 async function answer(text){
+  if(privateMode())return null;
   const t=norm(text);
   if(/tutarsiz|mutabakat|sistem sagli/.test(t))return (await checks()).join('\n')||'Kayıt kontrollerinde fark bulunmadı. Fiziksel sayım için Kasa mutabakatı’nı açın.';
   if(/kur/.test(t)&&/fark/.test(t)){
@@ -433,7 +437,7 @@ function columns(){
     div.append(area,btn('Uygula',()=>{if(items.every(c=>c.hide))throw Error('Bir sütun görünür kalmalı');localStorage[key]=JSON.stringify(items);styleTable(t);clean()}),btn('Sıfırla',()=>{localStorage.removeItem(key);styleTable(t);clean()}));d.append(div);draw();
   }
 }
-function columnKey(t){return 'ofColumns:'+location.hash.split('?')[0]+':'+[...t.tHead.rows[0].cells].map(c=>c.textContent).join('|')}
+function columnKey(t){return 'ofColumns:'+page()+':'+[...t.tHead.rows[0].cells].map(c=>c.textContent).join('|')}
 function styleTable(t){
   if(!t.tHead?.rows.length)return;
   const cols=json(localStorage[columnKey(t)],[]);
@@ -474,6 +478,7 @@ async function transactions(){
   d.append(row(term,direction,from,to),out);for(const e of [term,from,to,direction])e.oninput=render;render();term.focus();
 }
 const css=el('style',`
+.money-hidden #officeBar,.money-hidden dialog.of{display:none!important}
 .of,.of-bar{color:var(--text,#e5ecfa);font:inherit;line-height:1.45}
 .of{box-sizing:border-box;max-width:min(96vw,900px);width:900px;max-height:86vh;padding:18px;background:var(--panel,#0d1728);border:1px solid #426383;border-radius:18px;margin:auto;overflow:auto;overflow-wrap:anywhere}
 .of::backdrop{background:#020814aa}.of h3{margin:0;flex:1}.of.mini{width:340px}.of.mini>button{width:100%;margin-top:5px;text-align:start}
@@ -499,9 +504,9 @@ function refresh(){
   const bar=Object.assign(el('div'),{id:'officeBar',className:'of-bar'}),status=el('small');
   const local=el('small',sessionStorage.ofLan||'');
   local.id='officeLan';
-  const top=row(btn('◫ İşlem merkezi',center),status,local);
-  if(location.hash.includes('/settings'))top.append(btn('Sistem Sağlığı',health));
-  if(location.hash.includes('/invoices'))top.append(btn('Teklif ve siparişler',orders));
+  const top=row(btn('İşlem merkezi',center),status,local);
+  if(page().includes('/settings'))top.append(btn('Sistem Sağlığı',health));
+  if(page().includes('/invoices'))top.append(btn('Teklif ve siparişler',orders));
   bar.append(top);main.prepend(bar);
   async function sync(){
     if(!bar.isConnected)return;
@@ -514,7 +519,7 @@ function refresh(){
   optional('SELECT count(*) n FROM local_lan_conflicts').then(data=>{
     if(data[0]?.n)top.append(btn('Çakışma arşivi · '+data[0].n,conflicts));
   });
-  if(['#/','#',''].includes(location.hash)){
+  if(page()==='/'&&!privateMode()){
     const grid=el('div');grid.className='of-grid';bar.append(grid);
     top.append(btn('Kartlar',arrange));
     for(const item of layout().filter(i=>!i.hidden)){
@@ -535,16 +540,20 @@ function init(){
   };
   window.addEventListener('office-lan-result',e=>lanResult(e.detail.usb,e.detail.pending));
   F().lan?.onDone?.(r=>lanResult(false,r?.rep?.filesPending));
-  window.addEventListener('hashchange',()=>setTimeout(refresh,120));
+  let hidden=privateMode();
+  new MutationObserver(()=>{
+    if(hidden===privateMode())return;
+    hidden=privateMode();if(hidden)clean();refresh();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
   document.addEventListener('keydown',e=>{if(e.altKey&&['KeyM','KeyH'].includes(e.code)){e.preventDefault();safe(e.code==='KeyM'?center:transactions)()}});
   const target=e=>e.target.closest?.('[data-falcon-tx],[data-falcon-cash]');
   let timer,x,y;
   const stop=()=>clearTimeout(timer);
   function show(t){stop();safe(()=>menu(Number(t.dataset.falconTx||t.dataset.falconCash)))()}
-  document.addEventListener('contextmenu',e=>{const t=target(e);if(t&&!e.target.closest('input,textarea,button,a')){e.preventDefault();e.stopPropagation();show(t)}},true);
+  document.addEventListener('contextmenu',e=>{const t=target(e);if(!privateMode()&&t&&!e.target.closest('input,textarea,button,a')){e.preventDefault();e.stopPropagation();show(t)}},true);
   document.addEventListener('pointerdown',e=>{
     stop();const t=target(e);
-    if(!t||e.pointerType!=='touch'||e.target.closest('button,input,textarea,a'))return;
+    if(privateMode()||!t||e.pointerType!=='touch'||e.target.closest('button,input,textarea,a'))return;
     e.stopPropagation();x=e.clientX;y=e.clientY;timer=setTimeout(()=>show(t),520);
   },true);
   document.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()},true);
@@ -556,12 +565,13 @@ function init(){
   window.addEventListener('focus',later);
   let wait;
   new MutationObserver(ms=>{
+    if(ms.some(m=>m.attributeName==='data-office-route')){refresh();return}
     if(!ms.some(m=>m.target.closest?.('main.content')&&!m.target.closest?.('#officeBar')))return;
     clearTimeout(wait);wait=setTimeout(()=>{
       if(!document.querySelector('#officeBar'))refresh();
       else document.querySelectorAll('main.content table').forEach(styleTable);
     },180);
-  }).observe(document.body,{childList:true,subtree:true});
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-office-route']});
 }
 window.FalconDesk={answer,duplicate:async tx=>{
   const found=await q('SELECT id FROM cash_transactions WHERE account_id=? AND date=? AND direction=? AND amount=? AND info_only=? LIMIT 1',[Number(tx.account_id),tx.date,tx.direction,Number(tx.amount),tx.add_to_cash===false?1:0]);

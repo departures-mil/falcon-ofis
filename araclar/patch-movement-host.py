@@ -11,6 +11,13 @@ def once(s, before, after):
 
 
 def patch_ui(s):
+    if 'data-office-route' not in s:
+        shell=s.index('className:`shell${')
+        route=re.search(r'pathname:(\w+)\}=\w+\(\),(\w+)=',s[s.rfind('function ',0,shell):shell])
+        s=once(s,'(`main`,{className:`content`,children:[',"(`main`,{className:`content`,'data-office-route':"+route[1]+",children:[")
+        s=once(s,'FalconE(FalconMovementHost,{})','FalconE(FalconMovementHost,{navigate:'+route[2]+'})') if 'function FalconMovementHost(' in s else s
+        if 'function FalconMovementHost(' in s:
+            s=once(s,'function FalconMovementHost(){','function FalconMovementHost({navigate}){window.officeNavigate=navigate;')
     if 'window.FalconAskLocal' not in s:
         ask='FA.local=async function(text,ctx,range,tr){'
         assert ask in s
@@ -112,6 +119,9 @@ function FalconFinanceLabel()''')
     s=s[:a]+section+s[b:]
     s=once(s,'o.onClose();if(location.hash===`#/cash`)', '''o.onClose();if(!window.dispatchEvent(new CustomEvent('falcon-open-movement',{cancelable:true,detail:{id:it.cashId,kind:'cash'}})))return;
 if(location.hash===`#/cash`)''')
+    if 'FalconE(FalconMovementHost,{})' in s:
+        s=once(s,'FalconE(FalconMovementHost,{})','FalconE(FalconMovementHost,{navigate:'+route[2]+'})')
+        s=once(s,'function FalconMovementHost(){','function FalconMovementHost({navigate}){window.officeNavigate=navigate;')
     return s
 
 

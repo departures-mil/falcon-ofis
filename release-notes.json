@@ -1,5 +1,5 @@
 {
-  "tr": "İşlem merkezinden para hareketlerini yönetin, bir ödemeyi birden fazla faturaya dağıtın ve değişiklik geçmişini inceleyin. Kasa mutabakatı, vade takvimi, ekstreler ve özelleştirilebilir kartlar eklendi.",
-  "en": "Manage transactions, split a payment across invoices and review changes in the new finance workspace. Includes reconciliation, due dates, statements and dashboard cards.",
-  "ar": "إدارة الحركات المالية وتوزيع دفعة على عدة فواتير ومراجعة التعديلات مع مطابقة الصندوق وجدول الاستحقاقات وكشوف الحساب."
+  "tr": "Tutar gizlendiğinde işlem merkezi ve özetler de gizlenir. Telefon sayfaları arasında kartlar, sistem sağlığı ve sipariş bağlantıları doğru ekranı izler.",
+  "en": "Privacy mode now hides the finance workspace and summary cards. Mobile dashboard and invoice controls follow navigation.",
+  "ar": "إخفاء ملخصات الحسابات ومركز العمليات في وضع الخصوصية وتحسين التنقل بين الشاشات."
 }
