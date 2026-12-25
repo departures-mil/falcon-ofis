@@ -88,6 +88,7 @@
   /** Paketin FA.local'i çağırır. Cevap: {text, local:true} ya da null (paketin motoru devam eder). */
   async function ask(text, ctx, range) {
     if (!window.falcon || !window.falcon.db || range) return null;
+    if(window.FalconDesk){const result=await window.FalconDesk.answer(text);if(result)return {text:result,local:true};}
     var s = norm(text), l = lang(), L = null, foot = 'foot';
     if (RX.balance.test(s) && !RX.period.test(s)) L = await balances(ctx, l);
     else if (RX.stockWord.test(s) && RX.stockLow.test(s) && !RX.period.test(s)) { L = await lowStock(l); foot = 'footS'; }

@@ -3180,12 +3180,36 @@
             (fx.currency !== C ? ' · ' + money(fx.amount, fx.currency) + ' → ' + money(p.amount, C) : '') +
             (fx.rates?.SYP && (fx.currency === 'SYP' || C === 'SYP') ? ' · 1 USD = ' + fmt(fx.rates.SYP, 'SYP') + ' SYP' : '') +
             (usd != null && fx.currency !== 'USD' && C !== 'USD' ? ' · ≈ ' + money(usd, 'USD') : '') : '';
-          return el('div', { class: 'row' }, [
+          function editPayment(event) {
+            event.preventDefault();
+            function refresh() { load(); openPay(inv); }
+            if (p.cash_transaction_id) {
+              const detail = {kind:'cash', id:p.cash_transaction_id, after:refresh};
+              if (!window.dispatchEvent(new CustomEvent('falcon-open-movement', {cancelable:true,detail}))) m.close();
+              return;
+            }
+            const input=el('input',{type:'number',step:'any',min:0,value:fx?.amount??p.amount,required:true});
+            const day=el('input',{type:'date',value:p.date,required:true});
+            const save=el('button',{type:'button',class:'btn primary',text:t('save'),onclick:async function(){
+              if (!invoiceDay(day.value) || !input.validity.valid || !(input.valueAsNumber>0)) {toast(t('payAmount'),'error');return;}
+              save.disabled=true;
+              try {
+                await run('editInvoiceOnlyPayment',{id:p.id,invoice_id:inv.id,amount:input.valueAsNumber,date:day.value});
+                editor.close();m.close();refresh();
+              } finally {save.disabled=false;}
+            }});
+            const editor=modal(t('edit')+' · '+cur.number,[
+              field(t('payAmount')+' ('+(fx?.currency||C)+')',input,{hint:caption}),
+              field(t('payDate'),day),el('div',{class:'muted',text:t('payNoCashTag')})
+            ],[el('button',{type:'button',class:'btn',text:t('close'),onclick:function(){editor.close();}}),save],'');
+          }
+          return el('div', { class: 'row', oncontextmenu:editPayment }, [
             el('div', null, [el('b', { dir: 'ltr', text: money(p.amount, C) }), el('div', { class: 'muted small', text: dmy(p.date) + (p.account_name ? ' · ' + p.account_name : '') + (p.note ? ' · ' + p.note : '') }),
               caption ? el('div', { class: 'muted small', dir: 'auto', text: caption }) : null,
               !p.cash_transaction_id ? el('span', { class: 'fat-st paid fat-nocash', text: '✓ ' + t('payNoCashTag') }) : null,
               p.cash_transaction_id && p.tx_rt !== undefined && p.tx_rt !== 'invoice' ? el('span', { class: 'fat-st paid fat-nocash', text: '🔗 ' + t('payLinkTag') }) : null]),
             el('div', { class: 'fat-pay-act' }, [
+              el('button',{type:'button',class:'btn',title:t('edit'),text:'✎ '+t('edit'),onclick:editPayment}),
               p.receipt ? el('button', { type: 'button', class: 'btn', title: t('rcView'), text: '📎 ' + t('rcView'), onclick: function () { openFile(p.receipt); } }) : null,
               el('button', { type: 'button', class: 'btn danger-soft', text: '🗑 ' + t('payDel'), onclick: function () {
                 confirmBox(t(p.cash_transaction_id && p.tx_rt !== undefined && p.tx_rt !== 'invoice' ? 'confirmUnlink' : 'confirmPayDel')).then(function (ok) { if (ok) run('deleteInvoicePayment', { id: p.id }, t('deleted')).then(function () { m.close(); load(); openPay(inv); }, function () {}); });
@@ -3534,6 +3558,7 @@
 
     // ----- fatura düzeneyici -----
     // pre: PDF'den / müşteri kartından gelen taslak (st alanlarının üzerine yazılır)
+    window.FalconInvoiceDraft = draft => { if(alive){openEditor(null,draft);return true;} return false; };
     function openEditor(inv, pre, copy) {
       var source = inv;
       if (copy) inv = null;
@@ -3647,6 +3672,8 @@
         };
         var fillCustomer = function (choice) {
           var c = choice.customer, p = choice.person, old = choice.past;
+          const preferred = !source && window.FalconDesk?.template(choice.name);
+          if(preferred){st.template=preferred.template;st.lang=preferred.lang;}
           st.customer = choice.name; st.customer_id = c ? c.id : null; st.person_id = p ? p.id : null;
           custIn.value = choice.name;
           var ex = c ? jparse(c.extra, {}) || {} : {};
@@ -4776,6 +4803,7 @@
             record_cash: isNew && st.cash, account_id: st.account_id ? Number(st.account_id) : null, pay_amount: payTouched ? num(st.pay_amount) : ''
           };
           run('saveInvoice', payload, t('saved')).then(function (res) {
+            if(res && pre?._orderKey) window.FalconDesk?.converted(pre._orderKey,res.id);
             // v1.73: son seçimler sonraki yeni faturanın varsayılanı olur
             try {
               var lm = {}; ['scenario', 'inv_type', 'customization', 'campaign', 'cargo'].forEach(function (k) { lm[k] = String(st.meta[k] || '').trim(); });

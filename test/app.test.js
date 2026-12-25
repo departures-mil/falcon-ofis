@@ -1470,6 +1470,12 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
 
     const assets = path.join(w, 'assets');
     const bundle = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^index-.*\.js$/.test(f))), 'utf8');
+    assert.equal(h.split('./assets/merkez-falcon.js').length,2);
+    const mobileMain=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(f=>/^main-.*[.]js$/.test(f))),'utf8');
+    assert.ok(mobileMain.includes('window.FalconAskLocal')&&mobileMain.includes('FalconDesk?.duplicate')&&mobileMain.includes('data-falcon-cash'));
+    assert.ok(h.includes('sor-yerel-falcon.js'));
+    assert.equal(fs.readFileSync(path.join(assets,'merkez-falcon.js'),'utf8'),read('dist/assets/merkez-falcon.js'));
+    assert.ok(bundle.includes('function financeSplit(')&&bundle.includes('startAudit();')&&bundle.includes('linkedPayments.reduce'));
     assert.ok(bundle.includes('if(date!=null)return{rates:a,source:s,date};'), 'APK has historical rate bridge');
     assert.ok(bundle.includes("mode === 'confirm_parties'"));
     assert.ok(bundle.includes("old.amount_confirmed !== '1'"));
@@ -1482,6 +1488,24 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(h.includes('./assets/note-files-falcon.js'));
     assert.strictEqual(fs.readFileSync(path.join(assets, 'note-files-falcon.js'), 'utf8'), read('dist/assets/note-files-falcon.js'));
     const phoneUi = fs.readFileSync(path.join(assets, fs.readdirSync(assets).find((f) => /^main-.*\.js$/.test(f))), 'utf8');
+    assert.ok(bundle.includes('function editLinkedCash(') && bundle.includes('editInvoiceOnlyPayment, invoiceMatchesForTx'));
+    assert.ok(bundle.includes('function syncCashInvoice('));
+    const desktopUi=read('dist/assets/'+fs.readdirSync(path.join(ROOT,'dist/assets')).find(x=>/^index-.*\.js$/.test(x)));
+    for (const ui of [desktopUi,phoneUi]) {
+      assert.ok(ui.includes('FalconE(FalconMovementHost,{})'));
+      assert.ok(ui.includes('kind===`material`?FalconLinkedPress'));
+      const start=ui.indexOf('function FalconTxPress(');
+      const end=ui.indexOf('function FalconTxRow(',start);
+      const w=new EventTarget();
+      const loc={hash:'#/'};
+      const press=new Function('window','location','navigator','document',ui.slice(start,end)+';return FalconTxPress;')
+        (w,loc,{}, {documentElement:{lang:'tr'}});
+      const opened=[];
+      w.addEventListener('falcon-open-movement',event=>{event.preventDefault();opened.push(event.detail.id);});
+      for(const id of [77,78])press(id).onContextMenu({preventDefault(){}});
+      assert.deepEqual(opened,[77,78]);
+      assert.equal(loc.hash,'#/');
+    }
     assert.ok(phoneUi.includes('FalconInvoiceQr?.accept(e.text)'));
     assert.ok(phoneUi.includes('FalconDebtReceipt.editor('));
     assert.ok(phoneUi.includes('D.editParties(t.id'));
@@ -2382,4 +2406,136 @@ test('Kasa hareketinden onaylı pay faturaya işlenir ve dekont kopyası saklan�
   }
   assert.equal(db.get('SELECT total FROM invoices WHERE id=?',[invoice]).total,100);
   assert.equal(db.get('SELECT COUNT(*) AS n FROM invoice_files WHERE invoice_id=?',[invoice]).n,2);
+});
+
+test('Ana ekrandan borç, taksit, infak ve transfer düzeltme kayıt kimliklerini korur', async () => {
+  const db=await openDb(), api=require('../electron/services').createServices(db);
+  const date='2026-01-01', next='2026-01-04';
+  const find=(kind,id)=>db.get('SELECT * FROM cash_transactions WHERE related_type=? AND related_id=?',[kind,id]);
+  const edit=(row,amount)=>api.call('saveCashTx',{id:row.id,amount,date:next,account_id:row.account_id,description:'Düzeltme'});
+  const person={name:'Deneme'}, currency='USD';
+  const debt=api.call('saveDebt',{person,direction:'lent',amount:100,currency,date}).id;
+  api.call('addDebtPayment',{debt_id:debt,amount:30,date});
+  const pay=db.get('SELECT * FROM debt_payments WHERE debt_id=?',[debt]);
+  edit(find('debt_payment',pay.id),50);
+  assert.equal(db.get('SELECT amount FROM debt_payments WHERE id=?',[pay.id]).amount,50);
+  const row=find('debt',debt);
+  assert.throws(()=>edit(row,40),/ERR_AMOUNT_BELOW_PAID/);
+  assert.equal(find('debt',debt).amount,100);
+  edit(row,50);
+  assert.equal(db.get('SELECT status FROM debts WHERE id=?',[debt]).status,'closed');
+  const gift=api.call('saveGift',{person,amount:20,currency,date}).id;
+  edit(find('gift',gift),35);
+  assert.equal(db.get('SELECT amount FROM gifts WHERE id=?',[gift]).amount,35);
+  const to=db.get("SELECT id FROM cash_accounts WHERE currency_code='TRY' LIMIT 1").id;
+  api.call('transfer',{from_account:row.account_id,to_account:to,amount_from:5,amount_to:200,date});
+  const pair=()=>db.all("SELECT * FROM cash_transactions WHERE related_type='transfer' ORDER BY id");
+  edit(pair()[0],6);
+  assert.deepEqual(pair().map(t=>[t.amount,t.date]),[[6,next],[200,next]]);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM cash_transactions').n,5);
+});
+
+test('Ana ekran tahsilat düzeltmesi kısmi bağlantıyı korur ve fazla ödemeyi geri alır',async()=>{
+  const db=await openDb(),api=require('../electron/services').createServices(db);
+  const date='2026-01-01',account_id=db.get("SELECT id FROM cash_accounts WHERE currency_code='USD' LIMIT 1").id;
+  const invoice_id=api.call('saveInvoice',{customer:'Test',date,currency:'USD',items:[{name:'Test',qty:1,price:100}]}).id;
+  const inv=()=>db.get('SELECT paid,status FROM invoices WHERE id=?',[invoice_id]);
+  const tx={date,account_id,amount:80,direction:'out'};
+  const id=api.call('saveCashTx',tx).id;
+  api.call('linkInvoicePayment',{invoice_id,tx_id:id,confirmed_direction:'out',allocation:30});
+  api.call('saveCashTx',{...tx,id,amount:45,description:'Not'});
+  assert.equal(inv().paid,30);
+  assert.throws(()=>api.call('saveCashTx',{...tx,id,amount:25}),/ERR_AMOUNT_BELOW_PAID/);
+  api.call('addInvoicePayment',{invoice_id,amount:25,date,account_id});
+  const payment=db.get("SELECT * FROM cash_transactions WHERE related_type='invoice'");
+  const edit=amount=>api.call('saveCashTx',{id:payment.id,amount,date,account_id});
+  edit(70);
+  assert.equal(inv().status,'paid');
+  assert.throws(()=>edit(71),/ERR_INVOICE_OVERPAY/);
+  assert.equal(inv().paid,100);
+  edit(40);
+  assert.deepEqual(inv(),{paid:70,status:'partial'});
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM invoice_payments').n,2);
+});
+
+test('Ana ekrandan alış, satış, malzeme, demirbaş, internet, düzenli ödeme ve kâr payı değişiklikleri',async()=>{
+  const db=await openDb(),api=require('../electron/services').createServices(db);
+  const date='2026-01-04',currency='USD',name='Test';
+  const edit=(kind,amount)=>{
+    const tx=db.get('SELECT * FROM cash_transactions WHERE related_type=?',[kind]);
+    assert.ok(tx,kind);
+    api.call('saveCashTx',{id:tx.id,amount,date:'2026-01-07',account_id:tx.account_id});
+    assert.equal(db.get('SELECT amount FROM cash_transactions WHERE id=?',[tx.id]).amount,amount);
+  };
+  const location_id=api.call('saveLocation',{name}).id;
+  const product_id=api.call('saveProduct',{name,unit:'pcs'}).id;
+  const trade={product_id,location_id,date,quantity:2,unit_price:20,currency};
+  api.call('savePurchase',trade);
+  edit('purchase',50);
+  assert.equal(db.get('SELECT unit_price FROM purchases').unit_price,25);
+  api.call('saveSale',{...trade,unit_cost:10,shares:[{person:{name},percentage:25}]});
+  edit('sale',60);
+  assert.equal(db.get('SELECT profit FROM sales').profit,40);
+  const share=db.get('SELECT * FROM sale_profit_shares');
+  assert.equal(share.amount,10);
+  api.call('payShare',{id:share.id,date});
+  edit('profit_share',8);
+  assert.equal(db.get('SELECT percentage FROM sale_profit_shares').percentage,20);
+  assert.throws(()=>edit('sale',70),/ERR_SHARES_PAID/);
+  const material_id=api.call('saveMaterial',{name,unit:'pcs',min_quantity:0,initial_quantity:0}).id;
+  api.call('addMaterialMovement',{material_id,direction:'in',quantity:2,unit_price:10,date,currency,record_cash:true});
+  edit('material',60);
+  assert.equal(db.get('SELECT unit_price FROM material_movements').unit_price,30);
+  api.call('saveAsset',{name,purchase_date:date,purchase_price:25,currency,record_cash:true});
+  edit('asset',55);
+  assert.equal(db.get('SELECT purchase_price FROM fixed_assets').purchase_price,55);
+  const service_id=api.call('saveInternet',{provider:name}).id;
+  api.call('payInternet',{service_id,date,amount:25,currency});
+  edit('internet',45);
+  assert.equal(db.get('SELECT amount FROM internet_payments').amount,45);
+  const plan_id=api.call('saveRecurringPlan',{kind:'other',title:name,amount:10,currency,next_date:date}).id;
+  api.call('saveRecurringPayment',{plan_id,date,amount:10,currency,paid:true,record_cash:true});
+  edit('recurring',35);
+  assert.equal(db.get('SELECT amount FROM recurring_payments').amount,35);
+});
+
+test('Kasasız döviz tahsilatını değiştirmek kuru korur ve para hareketi oluşturmaz',async()=>{
+  const db=await openDb(),api=require('../electron/services').createServices(db);
+  const date='2026-01-01';
+  const invoice_id=api.call('saveInvoice',{customer:'Test',date,currency:'USD',items:[{name:'Test',qty:1,price:100}]}).id;
+  const {id}=api.call('addInvoicePayment',{invoice_id,amount:1500,date,no_cash:true,payment_currency:'SYP',fx:{date,rates:{SYP:150}}});
+  api.call('editInvoiceOnlyPayment',{invoice_id,id,date:'2026-01-02',amount:3000});
+  assert.equal(db.get('SELECT paid FROM invoices').paid,20);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM cash_transactions').n,0);
+  assert.equal(JSON.parse(db.get('SELECT fx FROM invoice_payments').fx).date,date);
+});
+
+test('Finans merkezi / paylaştırma, kilit, geri alma ve eski görünüm koruması',async()=>{
+  const db=await openDb(),api=require('../electron/services').createServices(db);
+  const date='2026-01-01',account_id=db.get("SELECT id FROM cash_accounts WHERE currency_code='USD' LIMIT 1").id;
+  const draft={customer:'Test',date,currency:'USD',items:[{name:'Test',qty:1,price:100}]};
+  const a=api.call('saveInvoice',draft).id,b=api.call('saveInvoice',draft).id;
+  const tx={date,account_id,amount:140,direction:'in'};
+  const id=api.call('saveCashTx',tx).id;
+  const snapshot=()=>JSON.stringify(db.get('SELECT * FROM cash_transactions WHERE id=?',[id]));
+  const expected=snapshot();
+  const split=n=>api.call('financeSplit',{id,expected,parts:[{invoice_id:a,amount:100},{invoice_id:b,amount:n}]});
+  assert.throws(()=>split(41),/OVERPAY/);
+  assert.equal(db.all('SELECT * FROM invoice_payments').length,0);
+  split(40);assert.throws(()=>split(40));
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?',[b]).paid,40);
+  assert.throws(()=>api.call('saveCashTx',{...tx,id,amount:115}));
+  api.call('financeLock',{id,locked:true});
+  assert.throws(()=>api.call('deleteCashTx',{id}),/LOCKED/);
+  assert.equal(db.get('SELECT paid FROM invoices WHERE id=?',[b]).paid,40);
+  api.call('financeLock',{id,locked:false});
+  api.call('saveCashTx',{...tx,id,description:'Yeni'});
+  const seq=db.get("SELECT max(seq) s FROM local_finance_log WHERE kind='cash_transactions'").s;
+  assert.throws(()=>api.call('financeRestore',{seq,expected}),/STALE/);
+  api.call('financeRestore',{seq,expected:snapshot()});
+  assert.equal(JSON.parse(snapshot()).description,null);
+  api.call('saveInvoice',{...draft,id:b,items:[{name:'Test',qty:1,price:110}]});
+  const inv=()=>db.get('SELECT * FROM invoices WHERE id=?',[b]);
+  api.call('financeRestore',{seq:db.get("SELECT max(seq) s FROM local_finance_log WHERE kind='invoices' AND rid=? AND json_extract(before_json,'$.total')=100",[b]).s,expected:JSON.stringify(inv())});
+  assert.equal(inv().total,100);assert.equal(inv().paid,40);
 });

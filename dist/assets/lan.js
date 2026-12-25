@@ -303,6 +303,7 @@
       m.pairs = (m.pairs || []).filter(x => x.key !== t.key);
       m.pairs.unshift({ app: A.app, key: t.key, port: t.port, hosts: [host].concat(t.hosts.filter(h => h !== host)).slice(0, 4), name, last: Date.now() });
       saveMeta(m);
+      window.dispatchEvent(new CustomEvent('office-lan-result',{detail:{usb:host==='127.0.0.1',pending:rep.filesPending||0}}));
       return rep;
     } finally { running = false; }
   }

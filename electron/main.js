@@ -1124,6 +1124,16 @@ function autoBackup() {
         fs.writeFileSync(path.join(dir, `${name}.tmp`), buf);
         fs.renameSync(path.join(dir, `${name}.tmp`), path.join(dir, name));
         backup.prune(dir, 'otomatik-', 10);
+        const monday=new Date(localDate()+'T00:00:00Z');
+        monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+        for(const [prefix,key,count] of [['haftalik-',monday.toISOString().slice(0,10),5],['aylik-',localDate().slice(0,7),12]]){
+          const dest=path.join(dir,prefix+key+'.falcon');
+          if(fs.existsSync(dest)) continue;
+          const check=backup.readBackupBuffer(fs.readFileSync(path.join(dir,name)));
+          if(!check.dbBuffer.equals(fs.readFileSync(dbPath()))) throw Error('Yedek doğrulanamadı');
+          fs.copyFileSync(path.join(dir,name),dest,fs.constants.COPYFILE_EXCL);
+          backup.prune(dir,prefix,count);
+        }
       } catch (err) {
         console.error('otomatik yedek yazılamadı', dir, err.message);
       }

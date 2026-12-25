@@ -611,6 +611,96 @@ function createServices(db, { removeFile = () => {} } = {}) {
     return r;
   }
 
+  // A cash edit must never detach an invoice or turn an allocation into a full payment.
+  function editInvoiceOnlyPayment({id, invoice_id, amount, date}) {
+    const p=db.get('SELECT * FROM invoice_payments WHERE id=? AND invoice_id=?',[id,invoice_id]);
+    if (!p || p.cash_transaction_id!=null) throw new AppError('ERR_LINKED_TX');
+    const inv=db.get('SELECT * FROM invoices WHERE id=?',[invoice_id]);
+    if (!inv || inv.status==='cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
+    const fx=p.fx?JSON.parse(p.fx):null;
+    const d=required(date);
+    const quote=invoicePaymentQuote(amount,fx?.currency||inv.currency_code,inv.currency_code,d,fx||{rates:{}});
+    const other=db.get('SELECT COALESCE(SUM(amount),0) AS n FROM invoice_payments WHERE invoice_id=? AND id<>?',[invoice_id,id]).n;
+    if (other+quote.total>inv.total+INV_PAY_EPS) throw new AppError('ERR_INVOICE_OVERPAY');
+    db.run(`UPDATE invoice_payments SET amount=?,date=?,fx=?,updated_at=${now} WHERE id=?`,[quote.total,d,quote.snapshot,id]);
+    refreshInvoice(invoice_id);
+    return {id};
+  }
+
+  function syncCashInvoice(old, account, amount, date, direction, infoOnly) {
+    const linkedPayments=db.all('SELECT * FROM invoice_payments WHERE cash_transaction_id=?',[old.id]);
+    if(linkedPayments.length>1 && linkedPayments.reduce((n,p)=>n+(p.fx?JSON.parse(p.fx).amount:p.amount),0)>amount+1e-8) throw new AppError('ERR_AMOUNT_BELOW_PAID');
+    for (const p of linkedPayments) {
+      const cur = accountCurrency(old.account_id);
+      if (direction !== old.direction || infoOnly || accountCurrency(account) !== cur) throw new AppError('ERR_LINKED_TX');
+      const inv = db.get('SELECT * FROM invoices WHERE id=?', [p.invoice_id]);
+      if (!inv || inv.status === 'cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
+      const fx = p.fx ? JSON.parse(p.fx) : null;
+      const allocated = fx ? fx.amount : p.amount;
+      const partial = allocated < old.amount - 1e-8;
+      if (partial && amount < allocated) throw new AppError('ERR_AMOUNT_BELOW_PAID');
+      const input = partial ? allocated : amount;
+      const quote = input === allocated ? {total:p.amount, snapshot:p.fx}
+        : invoicePaymentQuote(input, cur, inv.currency_code, date, fx || {rates:{}});
+      const paid = db.get('SELECT COALESCE(SUM(amount),0) AS n FROM invoice_payments WHERE invoice_id=? AND id<>?', [inv.id,p.id]).n;
+      if (paid + quote.total > inv.total + INV_PAY_EPS) throw new AppError('ERR_INVOICE_OVERPAY');
+      db.run(`UPDATE invoice_payments SET account_id=?, amount=?, date=?, fx=?, updated_at=${now} WHERE id=?`,
+        [account,quote.total,date,quote.snapshot,p.id]);
+      refreshInvoice(inv.id);
+    }
+  }
+
+  function editLinkedCash(old, account, amount, date, description) {
+    const kind=old.related_type, id=old.related_id, cur=accountCurrency(old.account_id);
+    const a=Number(account || old.account_id), n=positive(roundCur(positive(amount ?? old.amount),cur));
+    const d=required(date ?? old.date), desc=optText(description === undefined ? old.description : description);
+    if (accountCurrency(a)!==cur) throw new AppError('ERR_INVALID_CURRENCY');
+    if (n!==old.amount || d!==old.date || a!==old.account_id) {
+      const tables={debt:'debts',debt_payment:'debt_payments',gift:'gifts',recurring:'recurring_payments',
+        invoice:'invoice_payments',internet:'internet_payments',purchase:'purchases',sale:'sales',
+        material:'material_movements',asset:'fixed_assets',profit_share:'sale_profit_shares'};
+      if (kind==='transfer') {
+        const pair=db.all("SELECT * FROM cash_transactions WHERE related_type='transfer' AND related_id=?", [id]);
+        const other=pair.find(t=>t.id!==old.id && t.direction!==old.direction);
+        if (pair.length!==2 || !other || a===other.account_id) throw new AppError('ERR_LINKED_TX');
+        const same=accountCurrency(other.account_id)===cur;
+        const paired=same && other.amount===old.amount ? n : other.amount;
+        db.run(`UPDATE cash_transactions SET date=?,amount=?,updated_at=${now} WHERE id=?`,[d,paired,other.id]);
+      } else {
+        if (!Object.hasOwn(tables,kind)) throw new AppError('ERR_LINKED_TX');
+        const table=tables[kind];
+        const row=db.get(`SELECT * FROM ${table} WHERE id=? AND cash_transaction_id=?`,[id,old.id]);
+        if (!row) throw new AppError('ERR_LINKED_TX');
+        if (kind==='invoice') syncCashInvoice(old,a,n,d,old.direction,false);
+        else if (kind==='debt_payment') editDebtPayment({id,debt_id:row.debt_id,amount:n,date:d,note:row.note});
+        else if (kind==='asset') db.run('UPDATE fixed_assets SET purchase_price=?,purchase_date=? WHERE id=?',[n,d,id]);
+        else if (kind==='profit_share') {
+          const profit=db.get('SELECT profit FROM sales WHERE id=?',[row.sale_id]).profit;
+          const pct=n===row.amount?row.percentage:100*n/profit;
+          const rest=db.get('SELECT COALESCE(SUM(percentage),0) AS n FROM sale_profit_shares WHERE sale_id=? AND id<>?',[row.sale_id,id]).n;
+          if (!(pct>0) || pct+rest>100+EPS) throw new AppError('ERR_SHARES_OVER_100');
+          db.run('UPDATE sale_profit_shares SET amount=?,percentage=?,paid_date=? WHERE id=?',[n,pct,d,id]);
+        } else if (['sale','purchase','material'].includes(kind)) {
+          const price=n===old.amount ? row.unit_price : n/positive(row.quantity);
+          if (kind==='sale' && n!==old.amount) {
+            if (db.get('SELECT 1 FROM sale_profit_shares WHERE sale_id=? AND paid=1',[id])) throw new AppError('ERR_SHARES_PAID');
+            const profit=round2((price-row.unit_cost)*row.quantity);
+            db.run('UPDATE sales SET profit=? WHERE id=?',[profit,id]);
+            for (const share of db.all('SELECT id,percentage FROM sale_profit_shares WHERE sale_id=?',[id]))
+              db.run('UPDATE sale_profit_shares SET amount=? WHERE id=?',[round2(Math.max(0,profit)*share.percentage/100),share.id]);
+          }
+          db.run(`UPDATE ${table} SET unit_price=?,date=? WHERE id=?`,[price,d,id]);
+        } else {
+          if (kind==='debt' && debtPaid(id)>n+0.005) throw new AppError('ERR_AMOUNT_BELOW_PAID');
+          db.run(`UPDATE ${table} SET amount=?,date=? WHERE id=?`,[n,d,id]);
+          if (kind==='debt') refreshDebtStatus(id);
+          if (kind==='gift') db.run(`UPDATE recurring_payments SET amount=?,date=?,updated_at=${now} WHERE gift_id=?`,[n,d,id]);
+        }
+      }
+    }
+    db.run(`UPDATE cash_transactions SET account_id=?,amount=?,date=?,description=?,updated_at=${now} WHERE id=?`,[a,n,d,desc,old.id]);
+  }
+
   function saveCashTxCore({ id, account_id, direction, amount, date, category, person, people, description, add_to_cash = true, newReceipts = [], removeReceiptIds = [] }) {
     const infoOnly = add_to_cash === false ? 1 : 0;
     const pc = peopleCols(person, people);
@@ -618,8 +708,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
       const old = db.get('SELECT * FROM cash_transactions WHERE id = ?', [id]);
       if (!old) throw new AppError('ERR_NOT_FOUND');
       if (old.related_type) {
-        // Başka modülden gelen kayıtta yalnızca açıklama ve dekont değişir
-        db.run(`UPDATE cash_transactions SET description=?, updated_at=${now} WHERE id=?`, [optText(description), id]);
+        editLinkedCash(old,account_id,amount,date,description);
         // v1.42: bağlı kayıtta da ek kişiler yazılabilir; ilk kişi (borç / hediye sahibi) değişmez
         if (people !== undefined) {
           const ids = [old.person_id, ...resolvePeople(people).filter((x) => x !== old.person_id)].filter(Boolean);
@@ -631,20 +720,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
           `UPDATE cash_transactions SET account_id=?, direction=?, amount=?, date=?, category=?, person_id=?, people_ids=?, description=?, info_only=?, updated_at=${now} WHERE id=?`,
           [required(account_id), direction, roundCur(positive(amount), accountCurrency(account_id)), required(date), category || 'other', pc.personId, pc.peopleIds, optText(description), infoOnly, id],
         );
-        for (const lp of invTxLinked(id)) {
-          const inv = db.get('SELECT currency_code FROM invoices WHERE id = ?', [lp.invoice_id]);
-          const nt = db.get('SELECT * FROM cash_transactions WHERE id = ?', [id]);
-          if (lp.fx) {
-            const lockedFx = JSON.parse(lp.fx);
-            if (nt.direction !== 'in' || nt.info_only || accountCurrency(nt.account_id) !== lockedFx.currency ||
-                nt.amount !== lockedFx.amount || nt.date !== old.date) throw new AppError('ERR_LINKED_TX');
-            db.run(`UPDATE invoice_payments SET account_id = ?, updated_at = ${now} WHERE id = ?`, [nt.account_id, lp.id]);
-            continue;
-          }
-          if (!inv || nt.direction !== 'in' || nt.info_only || accountCurrency(nt.account_id) !== inv.currency_code) db.run('DELETE FROM invoice_payments WHERE id = ?', [lp.id]);
-          else db.run(`UPDATE invoice_payments SET amount = ?, date = ?, account_id = ?, updated_at = ${now} WHERE id = ?`, [roundCur(nt.amount, inv.currency_code), nt.date, nt.account_id, lp.id]);
-          refreshInvoice(lp.invoice_id);
-        }
+        syncCashInvoice(old,Number(account_id),roundCur(positive(amount),accountCurrency(account_id)),date,direction,infoOnly);
       }
       removeReceiptRows(removeReceiptIds);
       addReceiptRows(id, newReceipts);
@@ -2967,18 +3043,18 @@ function createServices(db, { removeFile = () => {} } = {}) {
     out.sort((a, b) => b.score - a.score);
     return { tx: tx.id, amount: amt, currency: cur, date: tx.date, name: tx.sc_name || '', ref: tx.sc_ref || '', list: out.slice(0, 6) };
   }
-  function linkInvoicePayment({ invoice_id, tx_id, fx, receipt, expected, allocation, confirmed_direction, copies }) {
+  function linkInvoicePayment({ invoice_id, tx_id, fx, receipt, expected, allocation, confirmed_direction, copies }, split=false) {
     const tx = db.get('SELECT * FROM cash_transactions WHERE id = ?', [optId(tx_id)]);
     if (!tx) throw new AppError('ERR_NOT_FOUND');
     if ((tx.direction !== 'in' && !(allocation != null && confirmed_direction === 'out' && tx.direction === 'out')) || tx.related_type || (tx.info_only && allocation == null)) throw new AppError('ERR_LINKED_TX');
-    if (invTxLinked(tx.id).length) throw new AppError('ERR_INVOICE_LINKED');
+    if (!split && invTxLinked(tx.id).length) throw new AppError('ERR_INVOICE_LINKED');
     const inv = db.get('SELECT * FROM invoices WHERE id = ?', [optId(invoice_id)]);
     if (!inv) throw new AppError('ERR_NOT_FOUND');
     if (inv.status === 'cancelled') throw new AppError('ERR_INVOICE_CANCELLED');
     const currency = accountCurrency(tx.account_id);
     if (expected && (tx.date !== expected.date || tx.sc_ref !== expected.ref ||
         tx.amount !== roundCur(Number(expected.amount), currency) || currency !== expected.currency)) throw new AppError('ERR_LINKED_TX');
-    if (tx.sc_ref && db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? LIMIT 1', [tx.sc_ref])) throw new AppError('ERR_SC_DUPLICATE');
+    if (tx.sc_ref && db.get('SELECT id FROM invoice_payments WHERE sc_ref = ? AND (cash_transaction_id IS NULL OR cash_transaction_id<>?) LIMIT 1', [tx.sc_ref,tx.id])) throw new AppError('ERR_SC_DUPLICATE');
     if (!fx && currency !== inv.currency_code) throw new AppError('ERR_INVALID_CURRENCY');
     const sourceAmount = allocation == null ? tx.amount : positive(allocation);
     if (sourceAmount > tx.amount || (allocation != null && confirmed_direction !== tx.direction)) throw new AppError('ERR_INVALID_AMOUNT');
@@ -3457,7 +3533,74 @@ function createServices(db, { removeFile = () => {} } = {}) {
     return { ok: true };
   }
 
+  // Device-local audit. Triggers cover indirect writes from debts, trades and collections.
+  function startAudit() {
+    if (!db.get("SELECT name FROM sqlite_master WHERE name='local_finance_log'")) {
+      db.db.run(`CREATE TABLE local_finance_log(seq INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,rid INTEGER,stamp TEXT DEFAULT(datetime('now','localtime')),before_json TEXT,after_json TEXT);
+        CREATE INDEX local_finance_record ON local_finance_log(kind,rid,seq);
+        CREATE TABLE local_finance_lock(id INTEGER PRIMARY KEY);
+        CREATE TABLE local_finance_session(active INTEGER);`);
+      for (const table of ['cash_transactions','invoices']) {
+        const cols=db.all('PRAGMA table_info('+table+')').map(c=>c.name);
+        const obj=p=>'json_object('+cols.map(c=>"'"+c+"',"+p+'."'+c+'"').join(',')+')';
+        for (const op of ['INSERT','UPDATE','DELETE']) {
+          const lock=table==='cash_transactions' && op!=='INSERT' ?
+            "SELECT RAISE(ABORT,'ERR_MOVEMENT_LOCKED') WHERE EXISTS(SELECT 1 FROM local_finance_lock WHERE id=OLD.id);" : '';
+          db.db.run(`CREATE TRIGGER audit_${table}_${op} AFTER ${op} ON ${table}
+            WHEN EXISTS(SELECT 1 FROM local_finance_session) BEGIN
+            ${lock}
+            INSERT INTO local_finance_log(kind,rid,before_json,after_json)
+            VALUES('${table}',${op==='DELETE'?'OLD':'NEW'}.id,${op==='INSERT'?'NULL':obj('OLD')},${op==='DELETE'?'NULL':obj('NEW')}); END;`);
+        }
+      }
+    }
+    db.run('INSERT INTO local_finance_session VALUES(1)');
+  }
+  function financePeople({id,ids,expected}){
+    const tx=db.get('SELECT * FROM cash_transactions WHERE id=?',[id]);
+    if(!tx||JSON.stringify(tx)!==expected)throw new AppError('ERR_STALE_RECORD');
+    const people=[...new Set([tx.person_id,...ids].filter(Boolean))];
+    if(!people.length||!people.every(n=>db.get('SELECT id FROM people WHERE id=?',[n])))throw new AppError('ERR_NOT_FOUND');
+    db.run('UPDATE cash_transactions SET person_id=?,people_ids=?,updated_at='+now+' WHERE id=?',[people[0],people.length>1?JSON.stringify(people):null,id]);
+    return {id};
+  }
+  function financeLock({id,locked}) {
+    if(!db.get('SELECT id FROM cash_transactions WHERE id=?',[id])) throw new AppError('ERR_NOT_FOUND');
+    db.run(locked?'INSERT OR IGNORE INTO local_finance_lock VALUES(?)':'DELETE FROM local_finance_lock WHERE id=?',[id]);
+    return {locked:!!locked};
+  }
+  function financeRestore({seq,expected}) {
+    const r=db.get('SELECT * FROM local_finance_log WHERE seq=?',[seq]);
+    if(!r?.before_json || !['invoices','cash_transactions'].includes(r.kind)) throw new AppError('ERR_NOT_FOUND');
+    const current=db.get('SELECT * FROM '+r.kind+' WHERE id=?',[r.rid]);
+    if(!current || JSON.stringify(current)!==expected) throw new AppError('ERR_STALE_RECORD');
+    const o=JSON.parse(r.before_json);
+    if(r.kind==='invoices'){
+      if(current.status==='cancelled'||o.status==='cancelled'||current.paid>o.total+INV_PAY_EPS || (current.paid && current.currency_code!==o.currency_code)) throw new AppError('ERR_INVOICE_OVERPAY');
+      return saveInvoice({...o,save_products:false,save_customer:false,customer:{name:o.customer_name,id:o.person_id},currency:o.currency_code,items:JSON.parse(o.items),meta:JSON.parse(o.meta||'{}'),customer_extra:JSON.parse(o.customer_extra||'{}')});
+    }
+    if(current.related_type!==o.related_type||current.related_id!==o.related_id) throw new AppError('ERR_LINKED_TX');
+    return saveCashTxCore({...o,people:JSON.parse(o.people_ids||'null')?.map(id=>({id})) || (o.person_id?[{id:o.person_id}]:[]),add_to_cash:!o.info_only});
+  }
+  function financeSplit({id,parts,expected}) {
+    const tx=db.get('SELECT * FROM cash_transactions WHERE id=?',[id]);
+    if(!tx || JSON.stringify(tx)!==expected || tx.related_type || tx.info_only || invTxLinked(id).length) throw new AppError('ERR_LINKED_TX');
+    if(!Array.isArray(parts)||!parts.length||new Set(parts.map(p=>Number(p.invoice_id))).size!==parts.length) throw new AppError('ERR_INVALID_AMOUNT');
+    const currency=accountCurrency(tx.account_id);
+    let sum=0;
+    const copies=db.all('SELECT file_path AS relPath, original_name AS originalName,mime_type AS mime FROM receipts WHERE transaction_id=?',[id]);
+    for(const p of parts){
+      const allocation=roundCur(positive(p.amount),currency);
+      sum=roundCur(sum+allocation,currency);
+      if(sum>tx.amount) throw new AppError('ERR_INVOICE_OVERPAY');
+      linkInvoicePayment({invoice_id:p.invoice_id,tx_id:id,allocation,confirmed_direction:tx.direction,fx:p.fx,copies},true);
+    }
+    return {allocated:sum};
+  }
+
+
   const writes = {
+    financeLock, financeRestore, financeSplit, financePeople,
     savePerson, deletePerson, mergePeople, togglePersonContact,
     saveCashTx, importShamCashReceipt, scDocFill, setShamCashNote, deleteCashTx, transfer, saveAccount, setAccountHidden, addReceipts, deleteReceipt,
     saveRates,
@@ -3480,7 +3623,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     saveShamPayee, deleteShamPayee,
     restoreTrash, purgeTrash, emptyTrash, purgeOldTrash,
     saveTask, setTaskStatus, deleteTask,
-    saveInvoice, ensureInvoiceQr, addInvoicePayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
+    saveInvoice, ensureInvoiceQr, addInvoicePayment, editInvoiceOnlyPayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
     saveCustomer, deleteCustomer, importInvoiceCustomers, saveProductCard,
   };
   const reads = { checkDebtReceipt, nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };
@@ -3497,7 +3640,13 @@ function createServices(db, { removeFile = () => {} } = {}) {
   // Tek giriş noktası: yazma işlemleri transaction içinde çalışır, silinen dosyalar işlem başarılı olunca kaldırılır.
   function call(name, payload = {}) {
     if (reads[name]) return reads[name](payload);
-    const fn = writes[name];
+    const action = writes[name];
+    const fn = action && (args=>{
+      startAudit();
+      const result=action(args);
+      db.run('DELETE FROM local_finance_session');
+      return result;
+    });
     if (!fn) throw new AppError('ERR_UNKNOWN_ACTION');
     pendingRemovals.length = 0;
     let result;

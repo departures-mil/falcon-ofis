@@ -103,3 +103,4 @@ desktop = Path("electron/services.js").read_text(encoding="utf8")
 start, end = "  function linkInvoicePayment(", "  function deleteInvoicePayment("
 phone.write_text(s[:s.index(start)] + desktop[desktop.index(start):desktop.index(end)] + s[s.index(end,s.index(start)):], encoding="utf8")
 PY
+python3 araclar/patch-movement-host.py "$W"/assets/main-*.js "$W"/assets/index-*.js
