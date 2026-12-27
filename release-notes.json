@@ -1,5 +1,5 @@
 {
-  "tr": "Kasalar Arası Aktarım düğmesi kasa kartlarının hemen altında, filtrelerin üstünde kompakt olarak gösterilir.",
-  "en": "The compact transfer button appears below the account cards and above the filters.",
-  "ar": "يظهر زر التحويل بين الصناديق بحجم أصغر أسفل بطاقات الصناديق وفوق خيارات التصفية."
+  "tr": "Kasa kartlarının altındaki kompakt aktarım düğmesine hafif mavi bir ışık ve ince bir çerçeve eklendi.",
+  "en": "The compact transfer button below the account cards now has a subtle blue glow and border.",
+  "ar": "أضيف توهج أزرق خفيف وإطار رفيع إلى زر التحويل أسفل بطاقات الصناديق."
 }

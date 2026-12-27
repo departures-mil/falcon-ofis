@@ -480,6 +480,13 @@ async function transactions(){
 const css=el('style',`
 .money-hidden #officeBar,.money-hidden dialog.of{display:none!important}
 .stack>.btn.cash-transfer-compact{align-self:flex-start;justify-self:start;display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;min-height:32px;padding:4px 10px;font-size:13px;font-weight:500}
+.stack>.btn.cash-transfer-compact{
+  border:1px solid rgba(64,156,246,.56);
+  background-color:rgba(51,143,239,.10);
+  box-shadow:0 0 7px rgba(39,142,245,.22);
+}
+.stack>.btn.cash-transfer-compact>svg{color:#3897e7}
+.stack>.btn.cash-transfer-compact:focus-visible{outline:2px solid #3897e7;outline-offset:2px}
 @media(pointer:coarse){.stack>.btn.cash-transfer-compact{min-height:40px}}
 .of,.of-bar{color:var(--text,#e5ecfa);font:inherit;line-height:1.45}
 .of{box-sizing:border-box;max-width:min(96vw,900px);width:900px;max-height:86vh;padding:18px;background:var(--panel,#0d1728);border:1px solid #426383;border-radius:18px;margin:auto;overflow:auto;overflow-wrap:anywhere}

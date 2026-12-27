@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.81': {"tr": "Kasa kartlarının altındaki kompakt aktarım düğmesine hafif mavi bir ışık ve ince bir çerçeve eklendi.", "en": "The compact transfer button below the account cards now has a subtle blue glow and border.", "ar": "أضيف توهج أزرق خفيف وإطار رفيع إلى زر التحويل أسفل بطاقات الصناديق."},
     '1.90.80': {"tr": "Kasalar Arası Aktarım düğmesi kasa kartlarının hemen altında, filtrelerin üstünde kompakt olarak gösterilir.", "en": "The compact transfer button appears below the account cards and above the filters.", "ar": "يظهر زر التحويل بين الصناديق بحجم أصغر أسفل بطاقات الصناديق وفوق خيارات التصفية."},
     '1.90.79': {"tr": "Kasa ve Para Trafiği ekranında Kasalar Arası Aktarım düğmesi kasa kartlarının üstüne taşındı. Telefonda tam genişlikte gösterilir.", "en": "The transfer between accounts button now appears above the account cards and spans the screen on mobile.", "ar": "يظهر زر التحويل بين الصناديق فوق بطاقات الصناديق وبعرض الشاشة على الهاتف."},
     '1.90.78': {"tr": "Tutar gizlendiğinde işlem merkezi ve özetler de gizlenir. Telefon sayfaları arasında kartlar, sistem sağlığı ve sipariş bağlantıları doğru ekranı izler.", "en": "Privacy mode now hides the finance workspace and summary cards. Mobile dashboard and invoice controls follow navigation.", "ar": "إخفاء ملخصات الحسابات ومركز العمليات في وضع الخصوصية وتحسين التنقل بين الشاشات."},
