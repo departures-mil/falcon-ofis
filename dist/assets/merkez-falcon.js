@@ -479,6 +479,9 @@ async function transactions(){
 }
 const css=el('style',`
 .money-hidden #officeBar,.money-hidden dialog.of{display:none!important}
+.stack>.btn.cash-transfer-primary{align-self:flex-start;justify-self:start;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 20px;font-weight:700}
+.is-mobile .stack>.btn.cash-transfer-primary{width:100%;min-height:48px}
+@media(max-width:700px){.stack>.btn.cash-transfer-primary{width:100%;min-height:48px}}
 .of,.of-bar{color:var(--text,#e5ecfa);font:inherit;line-height:1.45}
 .of{box-sizing:border-box;max-width:min(96vw,900px);width:900px;max-height:86vh;padding:18px;background:var(--panel,#0d1728);border:1px solid #426383;border-radius:18px;margin:auto;overflow:auto;overflow-wrap:anywhere}
 .of::backdrop{background:#020814aa}.of h3{margin:0;flex:1}.of.mini{width:340px}.of.mini>button{width:100%;margin-top:5px;text-align:start}

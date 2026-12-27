@@ -10,7 +10,20 @@ def once(s, before, after):
     return s.replace(before, after, 1)
 
 
+def place_cash_transfer(s):
+    """Move the existing translated action ahead of the account cards on both renderers."""
+    if 'cash-transfer-primary' in s:
+        return s
+    button = re.search(r'\(0,\w+\.jsxs\)\(`button`,\{className:`btn`,onClick:\(\)=>\w+\(!0\),children:\[\(0,\w+\.jsx\)\(\w+,\{size:16\}\),` `,\w+\(`cash\.transfer`\)\]\}\)', s)
+    toolbar = re.search(r'\(0,\w+\.jsx\)\(\w+,\{editable:!0\}\),(?=\(0,\w+\.jsxs\)\(`div`,\{className:`toolbar falcon-cash-toolbar`)', s)
+    if not button or not toolbar:
+        raise ValueError('Cash transfer action or account cards missing')
+    action = button[0].replace('className:`btn`', 'type:`button`,className:`btn primary cash-transfer-primary`').replace('size:16', 'size:21')
+    return once(once(s, button[0] + ',', ''), toolbar[0], action + ',' + toolbar[0])
+
+
 def patch_ui(s):
+    s=place_cash_transfer(s)
     if 'data-office-route' not in s:
         shell=s.index('className:`shell${')
         route=re.search(r'pathname:(\w+)\}=\w+\(\),(\w+)=',s[s.rfind('function ',0,shell):shell])

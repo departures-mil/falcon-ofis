@@ -1,5 +1,5 @@
 {
-  "tr": "Tutar gizlendiğinde işlem merkezi ve özetler de gizlenir. Telefon sayfaları arasında kartlar, sistem sağlığı ve sipariş bağlantıları doğru ekranı izler.",
-  "en": "Privacy mode now hides the finance workspace and summary cards. Mobile dashboard and invoice controls follow navigation.",
-  "ar": "إخفاء ملخصات الحسابات ومركز العمليات في وضع الخصوصية وتحسين التنقل بين الشاشات."
+  "tr": "Kasa ve Para Trafiği ekranında Kasalar Arası Aktarım düğmesi kasa kartlarının üstüne taşındı. Telefonda tam genişlikte gösterilir.",
+  "en": "The transfer between accounts button now appears above the account cards and spans the screen on mobile.",
+  "ar": "يظهر زر التحويل بين الصناديق فوق بطاقات الصناديق وبعرض الشاشة على الهاتف."
 }
