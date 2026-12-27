@@ -1475,8 +1475,8 @@ test('Paylaş (1.83.1): telefon-hazirla www\'si (APK\'ya gömülen) paylaşım e
     assert.ok(mobileMain.includes('window.FalconAskLocal')&&mobileMain.includes('FalconDesk?.duplicate')&&mobileMain.includes('data-falcon-cash'));
     assert.ok(h.includes('sor-yerel-falcon.js'));
     for (const renderer of [mobileMain,read('dist/assets/index-DkKBqqT7.js')]) {
-      assert.equal(renderer.split('cash-transfer-primary').length,2);
-      assert.match(renderer,/cash-transfer-primary.{0,220}cash\.transfer.{0,70}editable:!0.{0,80}falcon-cash-toolbar/);
+      assert.equal(renderer.split('cash-transfer-compact').length,2);
+      assert.match(renderer,/editable:!0.{0,100}cash-transfer-compact.{0,220}cash\.transfer.{0,85}falcon-cash-toolbar/);
     }
     assert.ok(mobileMain.includes('data-office-route') && mobileMain.includes('window.officeNavigate=navigate'));
     assert.ok(read('dist/assets/merkez-falcon.js').includes('.money-hidden #officeBar'));

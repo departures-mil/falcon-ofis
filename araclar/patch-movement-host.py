@@ -11,15 +11,15 @@ def once(s, before, after):
 
 
 def place_cash_transfer(s):
-    """Move the existing translated action ahead of the account cards on both renderers."""
-    if 'cash-transfer-primary' in s:
+    """Place one compact transfer action between the account cards and the filters."""
+    if 'cash-transfer-compact' in s:
         return s
-    button = re.search(r'\(0,\w+\.jsxs\)\(`button`,\{className:`btn`,onClick:\(\)=>\w+\(!0\),children:\[\(0,\w+\.jsx\)\(\w+,\{size:16\}\),` `,\w+\(`cash\.transfer`\)\]\}\)', s)
+    button = re.search(r'\(0,\w+\.jsxs\)\(`button`,\{(?:type:`button`,)?className:`btn(?: primary cash-transfer-primary)?`,onClick:\(\)=>\w+\(!0\),children:\[\(0,\w+\.jsx\)\(\w+,\{size:(?:16|21)\}\),` `,\w+\(`cash\.transfer`\)\]\}\)', s)
     toolbar = re.search(r'\(0,\w+\.jsx\)\(\w+,\{editable:!0\}\),(?=\(0,\w+\.jsxs\)\(`div`,\{className:`toolbar falcon-cash-toolbar`)', s)
     if not button or not toolbar:
         raise ValueError('Cash transfer action or account cards missing')
-    action = button[0].replace('className:`btn`', 'type:`button`,className:`btn primary cash-transfer-primary`').replace('size:16', 'size:21')
-    return once(once(s, button[0] + ',', ''), toolbar[0], action + ',' + toolbar[0])
+    action = re.sub(r'(?:type:`button`,)?className:`btn(?: primary cash-transfer-primary)?`', 'type:`button`,className:`btn small cash-transfer-compact`', button[0]).replace('size:21', 'size:16')
+    return once(once(s, button[0] + ',', ''), toolbar[0], toolbar[0] + action + ',')
 
 
 def patch_ui(s):
