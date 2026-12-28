@@ -24,13 +24,13 @@ def place_cash_transfer(s):
 
 def patch_cash_review(s):
     if 'FalconDesk?.reviewTransfer' in s:
-        return s
+        return s.replace("FalconDesk.reviewTransfer(transfer)))return false;","FalconDesk.reviewTransfer(transfer)))throw new Error('TRANSFER_CANCELLED');")
     submit = re.search(r'onSubmit:\(\)=>(FalconTrSave\((\w+)\)\|\|)(\w+)\(`transfer`,(\{\.\.\.[^{}]+\})\)', s)
     if not submit:
         raise ValueError('Transfer submit handler missing')
     prefix, form, run, payload = submit.groups()
     review = ('onSubmit:async()=>{const transfer='+payload+';'
-              'if(window.FalconDesk?.reviewTransfer&&!(await window.FalconDesk.reviewTransfer(transfer)))return false;'
+              'if(window.FalconDesk?.reviewTransfer&&!(await window.FalconDesk.reviewTransfer(transfer)))throw new Error('TRANSFER_CANCELLED');'
               +prefix+run+'(`transfer`,transfer)}')
     s=once(s,submit[0],review)
     card=re.search(r'\.\.\.falconGo\((\w+)\.id\),className:`card cash-card',s)
