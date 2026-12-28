@@ -1028,6 +1028,49 @@ function registerIpc() {
     fs.writeFileSync(target, fullBackupBuffer());
     return target;
   }));
+  let reviewedBackup;
+  handle('backup:inspect', wrap(async (_e, name) => {
+    reviewedBackup = undefined;
+    let file = name ? path.join(backupsDir(), path.basename(name)) : null;
+    if (!file) {
+      [file] = dialog.showOpenDialogSync(mainWindow, {properties:['openFile'],filters:[{name:'Falcon Ofis Yedek',extensions:['falcon','db']}]}) || [];
+      if(!file) return null;
+    }
+    const buf=fs.readFileSync(file);
+    const data=backup.isSqlite(buf)?{dbBuffer:buf,files:null}:backup.readBackupBuffer(buf);
+    const SQL=await require('sql.js')({wasmBinary:fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm'))});
+    const snapshot=new SQL.Database(data.dbBuffer);
+    try {
+      if(snapshot.exec('PRAGMA integrity_check')[0]?.values?.[0]?.[0]!=='ok')throw Error('ERR_BACKUP_CORRUPT');
+      const labels={cash_transactions:'Kasa hareketleri', invoices:'Faturalar', invoice_payments:'Tahsilatlar', people:'Kişiler', debts:'Borçlar', receipts:'Dekontlar', notes:'Notlar'};
+      const tables=Object.entries(labels).map(([table,label])=>{
+        const live=database.all('SELECT * FROM '+table);
+        const old=snapshot.exec("SELECT name FROM sqlite_master WHERE name='"+table+"'").length
+          ? snapshot.exec('SELECT * FROM '+table)[0] : null;
+        const saved=new Map((old?.values||[]).map(row=>[row[old.columns.indexOf('id')],row]));
+        const current=new Map(live.map(row=>[row.id,row]));
+        let added=0,changed=0,removed=0;
+        for(const [id,row] of saved){
+          if(!current.has(id))added++;
+          else if(row.some((value,j)=>value!==current.get(id)[old.columns[j]]))changed++;
+        }
+        for(const id of current.keys())if(!saved.has(id))removed++;
+        return {label,live:live.length,saved:saved.size,added,changed,removed};
+      });
+      const crypto=require('node:crypto'),token=crypto.randomUUID();
+      reviewedBackup={token,file,digest:crypto.createHash('sha256').update(buf).digest('hex')};
+      return {token,name:path.basename(file),date:data.meta?.created||fs.statSync(file).mtime.toISOString(),documents:data.files?.length??null,tables};
+    } finally { snapshot.close(); }
+  }));
+  handle('backup:restoreReviewed', wrap(async (_e,token)=>{
+    const selected=reviewedBackup;
+    reviewedBackup=undefined;
+    if(!selected||token!==selected.token) throw Error('ERR_BACKUP_INVALID');
+    const buf=fs.readFileSync(selected.file);
+    if(require('node:crypto').createHash('sha256').update(buf).digest('hex')!==selected.digest) throw Error('ERR_BACKUP_CHANGED');
+    await replaceData(backup.isSqlite(buf)?{dbBuffer:buf,files:null}:backup.readBackupBuffer(buf));
+    return true;
+  }));
   // Yedek dosyasından (.falcon veya eski .db) geri yükleme
   handle('backup:restore', wrap(async (_e, name) => {
     let file = name ? path.join(backupsDir(), path.basename(name)) : null;

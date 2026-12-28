@@ -751,7 +751,17 @@ function createServices(db, { removeFile = () => {} } = {}) {
   }
 
   // Kasalar arası döviz bozdurma / aktarma
-  function transfer({ from_account, to_account, amount_from, amount_to, date, description }) {
+  function financeTransferPreview({from_account,to_account,amount_from,amount_to}){
+    if(Number(from_account)===Number(to_account)) throw new AppError('ERR_SAME_ACCOUNT');
+    const debit=roundCur(positive(amount_from),accountCurrency(from_account));
+    const credit=roundCur(positive(amount_to),accountCurrency(to_account));
+    const before=[accountBalance(from_account),accountBalance(to_account)];
+    return {before,accounts:[{amount:debit,balance:before[0]-debit},{amount:credit,balance:before[1]+credit}]};
+  }
+
+  function transfer({ from_account, to_account, amount_from, amount_to, date, description, expectedBalances }) {
+    if(expectedBalances && (expectedBalances[0]!==accountBalance(from_account)||expectedBalances[1]!==accountBalance(to_account)))
+      throw new AppError('ERR_STALE_RECORD');
     if (Number(from_account) === Number(to_account)) throw new AppError('ERR_SAME_ACCOUNT');
     const a = roundCur(positive(amount_from), accountCurrency(from_account));
     const b = roundCur(positive(amount_to), accountCurrency(to_account));
@@ -3575,7 +3585,19 @@ function createServices(db, { removeFile = () => {} } = {}) {
     const current=db.get('SELECT * FROM '+r.kind+' WHERE id=?',[r.rid]);
     if(!current || JSON.stringify(current)!==expected) throw new AppError('ERR_STALE_RECORD');
     const o=JSON.parse(r.before_json);
-    if(r.kind==='invoices'){
+    return restoreFinanceSnapshot(r.kind,current,o);
+  }
+  function financeResolveConflict({seq,expected}){
+    const conflict=db.get('SELECT tbl,pk,data FROM local_lan_conflicts WHERE n=?',[seq]);
+    if(!conflict||!['cash_transactions','invoices'].includes(conflict.tbl)) throw new AppError('ERR_NOT_FOUND');
+    const prior=JSON.parse(conflict.data);
+    const current=db.get('SELECT * FROM '+conflict.tbl+' WHERE id=?',[conflict.pk]);
+    if(!current||String(prior.id)!==String(current.id)||JSON.stringify(current)!==expected) throw new AppError('ERR_STALE_RECORD');
+    if(conflict.tbl==='cash_transactions'&&(current.related_type||invTxLinked(current.id).length||current.sc_ref))throw new AppError('ERR_LINKED_TX');
+    return restoreFinanceSnapshot(conflict.tbl,current,prior);
+  }
+  function restoreFinanceSnapshot(kind,current,o){
+    if(kind==='invoices'){
       if(current.status==='cancelled'||o.status==='cancelled'||current.paid>o.total+INV_PAY_EPS || (current.paid && current.currency_code!==o.currency_code)) throw new AppError('ERR_INVOICE_OVERPAY');
       return saveInvoice({...o,save_products:false,save_customer:false,customer:{name:o.customer_name,id:o.person_id},currency:o.currency_code,items:JSON.parse(o.items),meta:JSON.parse(o.meta||'{}'),customer_extra:JSON.parse(o.customer_extra||'{}')});
     }
@@ -3600,7 +3622,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
 
 
   const writes = {
-    financeLock, financeRestore, financeSplit, financePeople,
+    financeLock, financeRestore, financeSplit, financePeople, financeResolveConflict,
     savePerson, deletePerson, mergePeople, togglePersonContact,
     saveCashTx, importShamCashReceipt, scDocFill, setShamCashNote, deleteCashTx, transfer, saveAccount, setAccountHidden, addReceipts, deleteReceipt,
     saveRates,
@@ -3626,7 +3648,7 @@ function createServices(db, { removeFile = () => {} } = {}) {
     saveInvoice, ensureInvoiceQr, addInvoicePayment, editInvoiceOnlyPayment, invoiceMatchesForTx, linkInvoicePayment, deleteInvoicePayment, setInvoiceCancelled, deleteInvoice, setTxPayment, addInvoiceFiles, deleteInvoiceFile, setInvoiceFileNote,
     saveCustomer, deleteCustomer, importInvoiceCustomers, saveProductCard,
   };
-  const reads = { checkDebtReceipt, nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };
+  const reads = { financeTransferPreview, checkDebtReceipt, nextSerial: ({ type }) => ({ serial: SERIAL[type] ? nextSerial(type) : null }), productUnitCost, accountBalance: ({ id }) => ({ balance: accountBalance(id) }), latestRates: () => latestRates(), shareDefaults, listWallets, recentWalletTx, listWalletSwaps, swapCandidates };
 
   const FILE_REFS = [['receipts', 'file_path'], ['product_images', 'file_path'], ['materials', 'image_path'], ['fixed_assets', 'image_path'], ['asset_images', 'file_path'],
     ['trade_files', 'file_path'], ['item_codes', 'image_path'], ['internet_services', 'qr_path'], ['electricity_meters', 'photo_path'], ['electricity_readings', 'photo_path'], ['recurring_plans', 'qr_path'], ['recurring_files', 'file_path'],

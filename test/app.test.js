@@ -1706,7 +1706,7 @@ test('kalibrasyonlar kalabalık yapmaz (1.85.0): günde kasa başına tek hareke
 test('aktarımda son seçilen kasalar varsayılan (1.86.0)', () => {
   const bundle = fs.readdirSync(path.join(__dirname, '..', 'dist', 'assets')).find((f) => /^index-.*\.js$/.test(f));
   const js = read('dist/assets/' + bundle);
-  assert.ok(js.includes('falcon-186-aktarim') && js.includes('FalconTrInit(o,{from_account:') && js.includes('onSubmit:()=>FalconTrSave('));
+  assert.ok(js.includes('falcon-186-aktarim') && js.includes('FalconTrInit(o,{from_account:') && js.includes('FalconDesk.reviewTransfer(transfer)') && js.includes('FalconTrSave(s)||a(`transfer`,transfer)'));
   assert.ok(/onChange:ev=>\{FalconTrSave\(\{from_account:ev\.target\.value\}\)/.test(js) && /onChange:ev=>\{FalconTrSave\(\{to_account:ev\.target\.value\}\)/.test(js));
   // yardımcıların davranışı: kayıtlı kasa listede yoksa (gizli / silinmiş) eski varsayılan kalır
   const i = js.indexOf('function FalconTrInit'), j = js.indexOf('\n', i);
@@ -2544,4 +2544,17 @@ test('Finans merkezi / paylaştırma, kilit, geri alma ve eski görünüm koruma
   const inv=()=>db.get('SELECT * FROM invoices WHERE id=?',[b]);
   api.call('financeRestore',{seq:db.get("SELECT max(seq) s FROM local_finance_log WHERE kind='invoices' AND rid=? AND json_extract(before_json,'$.total')=100",[b]).s,expected:JSON.stringify(inv())});
   assert.equal(inv().total,100);assert.equal(inv().paid,40);
+});
+
+test('Transfer preview is read-only and refuses stale balances before updating both accounts', async () => {
+  const db=await openDb(), api=require('../electron/services').createServices(db);
+  const a=db.run("INSERT INTO cash_accounts(name,currency_code,opening_balance) VALUES ('Test A','USD',100)").lastInsertRowid;
+  const b=db.run("INSERT INTO cash_accounts(name,currency_code,opening_balance) VALUES ('Test B','TRY',50)").lastInsertRowid;
+  const transfer={from_account:a,to_account:b,amount_from:10,amount_to:400,date:'2026-01-01'};
+  const quote=api.call('financeTransferPreview',transfer);
+  assert.deepEqual(quote,{before:[100,50],accounts:[{amount:10,balance:90},{amount:400,balance:450}]});
+  assert.equal(db.get('SELECT count(*) n FROM cash_transactions').n,0);
+  assert.throws(()=>api.call('transfer',{...transfer,expectedBalances:[99,50]}),/STALE_RECORD/);
+  const saved=api.call('transfer',{...transfer,expectedBalances:quote.before});
+  assert.equal(db.get('SELECT count(*) n FROM cash_transactions WHERE related_id=?',[saved.id]).n,2);
 });

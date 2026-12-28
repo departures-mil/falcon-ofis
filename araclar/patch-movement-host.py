@@ -22,8 +22,25 @@ def place_cash_transfer(s):
     return once(once(s, button[0] + ',', ''), toolbar[0], toolbar[0] + action + ',')
 
 
+def patch_cash_review(s):
+    if 'FalconDesk?.reviewTransfer' in s:
+        return s
+    submit = re.search(r'onSubmit:\(\)=>(FalconTrSave\((\w+)\)\|\|)(\w+)\(`transfer`,(\{\.\.\.[^{}]+\})\)', s)
+    if not submit:
+        raise ValueError('Transfer submit handler missing')
+    prefix, form, run, payload = submit.groups()
+    review = ('onSubmit:async()=>{const transfer='+payload+';'
+              'if(window.FalconDesk?.reviewTransfer&&!(await window.FalconDesk.reviewTransfer(transfer)))return false;'
+              +prefix+run+'(`transfer`,transfer)}')
+    s=once(s,submit[0],review)
+    card=re.search(r'\.\.\.falconGo\((\w+)\.id\),className:`card cash-card',s)
+    if not card:
+        raise ValueError('Cash account card missing')
+    return once(s,card[0],"'data-office-account':"+card[1]+".id,"+card[0])
+
+
 def patch_ui(s):
-    s=place_cash_transfer(s)
+    s=patch_cash_review(place_cash_transfer(s))
     if 'data-office-route' not in s:
         shell=s.index('className:`shell${')
         route=re.search(r'pathname:(\w+)\}=\w+\(\),(\w+)=',s[s.rfind('function ',0,shell):shell])
@@ -149,6 +166,19 @@ if __name__ == '__main__':
             if 'addInvoicePayment, editInvoiceOnlyPayment,' not in text:
                 text=once(text,'addInvoicePayment, invoiceMatchesForTx,','addInvoicePayment, editInvoiceOnlyPayment, invoiceMatchesForTx,')
             text=text[:text.index(a if a in text else '  function saveCashTxCore(')]+desktop[desktop.index(a):desktop.index(b)]+text[text.index(b):]
+            start = '  function financeTransferPreview('
+            target = start if start in text else '  function transfer('
+            # Copy the transfer and preview without replacing the neighbouring account helpers.
+            transfer_end = '    return { id: outId };\n  }'
+            first = text.index(target)
+            last = text.index(transfer_end, first) + len(transfer_end)
+            newer = desktop.index(start)
+            newer_end = desktop.index(transfer_end, newer) + len(transfer_end)
+            text = text[:first] + desktop[newer:newer_end] + text[last:]
+            if 'const reads = { financeTransferPreview,' not in text:
+                text = once(text, 'const reads = {', 'const reads = { financeTransferPreview,')
+            if 'function startAudit()' in text and 'financeResolveConflict,' not in text:
+                text=once(text,'financeSplit, financePeople,','financeSplit, financePeople, financeResolveConflict,')
             if 'function startAudit()' in text:
                 begin='  // Device-local audit'
                 text=text[:text.index(begin)]+desktop[desktop.index(begin):desktop.index('  const writes = {',desktop.index(begin))]+text[text.index('  const writes = {',text.index(begin)):]

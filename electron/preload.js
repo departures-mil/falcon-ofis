@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('falcon', {
   readAsset: (url) => ipcRenderer.invoke('app:readAsset', url),
   backup: {
     create: () => ipcRenderer.invoke('backup:create'),
+    inspect: (name) => ipcRenderer.invoke('backup:inspect', name),
+    restoreReviewed: (token) => ipcRenderer.invoke('backup:restoreReviewed', token),
     restore: (name) => ipcRenderer.invoke('backup:restore', name),
     importFolder: () => ipcRenderer.invoke('backup:importFolder'),
     list: () => ipcRenderer.invoke('backup:list'),

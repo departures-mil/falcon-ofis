@@ -2169,7 +2169,7 @@
     input.addEventListener('change', function () { if (input.files?.[0]) assistantReceipt(input.files[0]); }, { once: true });
     input.click();
   }
-  async function assistantReceipt(file) {
+  async function assistantReceipt(file, onSaved, preRead) {
     style();
     var copy = {
       tr: ['Sham Cash · Fatura tahsilatı','Dekont okunuyor…','Faturayı seçin','Önerilen','Ödemeden sonra kalan','Ödemeyi aldığımı ve bilgilerin doğru olduğunu onaylıyorum.','Yalnız faturaya kaydet','Mevcut kasa hareketini bağla','Bu dekont işlendi.','İşlem numarası mevcut bir kasa hareketine ait. Tarih, tutar ve dövizi kontrol edin.','Açık fatura bulunamadı.','Faturaya kaydedildi','Fatura no veya müşteri','Dekont bilgilerini kontrol edin.','Dekont türü'],
@@ -2186,7 +2186,7 @@
     try {
       if (!S || file.size > 25 * 1024 * 1024 || !/pdf|image\//i.test(file.type) && !/\.(pdf|png|jpe?g|webp)$/i.test(file.name)) throw new Error(t('rcType'));
       var bytes = new Uint8Array(await file.arrayBuffer());
-      var parsed = await S.read(bytes, file.type, file.name, null, function (_, info) {
+      var parsed = preRead?.doc?.ref ? preRead : await S.read(bytes, file.type, file.name, null, function (_, info) {
         if (active()) status.textContent = info || reading; else control.stopped = true;
       }, control);
       if (!active()) return;
@@ -2201,13 +2201,16 @@
         status.textContent = { tr: 'Bu dekont hesabınızdan yapılan bir çıkışı gösteriyor.', en: 'This receipt shows a transfer out of your account.', ar: 'يُظهر هذا الإيصال تحويلًا صادرًا من حسابك.' }[lang()];
         return;
       }
-      if (!rows.length) { status.textContent = empty; return; }
+      if (!rows.length) status.textContent = empty;
       var amount = el('input', { type: 'number', min: '0', step: 'any', value: S.amountNum(doc.amount) || '' });
       var currency = el('select', null, [opt('', '—', true)].concat(CUR.map(function (c) { return opt(c, c, false); })));
       currency.value = CUR.includes(doc.currency) ? doc.currency : '';
       var date = el('input', { type: 'date', max: today(), value: S.toIso(doc.date) || '' });
       var ref = el('input', { value: doc.ref || '', maxlength: '200', dir: 'ltr' });
-      var party = el('input', { value: doc.from_name || '' });
+      var party = el('input', { value: doc.from_name || '', dir: 'auto' });
+      var receiver = el('input', { value: doc.to_name || '', dir: 'auto' });
+      var originalParties = el('p', { class: 'field-hint', dir: 'auto',
+        text: [doc.from_name, doc.to_name].filter(Boolean).join(' → ') });
       var search = el('input', { type: 'search', placeholder: searchLabel, 'aria-label': searchLabel });
       var invoices = el('select'), cash = el('select'), consent = el('input', { type: 'checkbox' });
       var totals = el('div', { class: 'fat-tot', role: 'status' }), quoteText = el('div', { class: 'field-hint', role: 'status' });
@@ -2301,12 +2304,13 @@
           var args = linked ? { tx_id: linked.id, expected: checked } : {
             amount: checked.amount, payment_currency: checked.currency, date: checked.date, account_id: noCash ? null : cashId,
             no_cash: noCash, note: note, sc: { ref: checked.ref, name: sender, account: doc.from_account,
-              doc: Object.assign({}, doc, checked, { from_name: sender, file_name: file.name }) }
+              doc: Object.assign({}, doc, checked, { from_name: sender, to_name: receiver.value.trim(), file_name: file.name }) }
           };
           var done = await F().call(linked ? 'linkInvoicePayment' : 'addInvoicePayment', Object.assign(args, { invoice_id: row.id, fx: fx, receipt: receipt }));
           if (done?.ok === false) throw new Error(done.error?.code || done.error || t('pfFail'));
           window.dispatchEvent(new CustomEvent('falcon-invoices-changed'));
           var fresh = await q('SELECT total,paid FROM invoices WHERE id=?', [row.id]).catch(function () { return []; });
+          if(onSaved)onSaved();
           status.textContent = savedText + ' · ' + row.number;
           form.replaceChildren(el('div', { text: fresh[0] ? after + ' · ' + money(num(fresh[0].total) - num(fresh[0].paid), row.currency_code) : '' }));
         } catch (e) {
@@ -2314,14 +2318,14 @@
           quoteText.textContent = (ERR[lang()] || ERR.tr)[e.message] || e.message || t('pfFail');
         }
       }
-      [amount, currency, party, search, invoices, cash].forEach(function (input) {
+      [amount, currency, party, receiver, search, invoices, cash].forEach(function (input) {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () { render(true); });
       });
       consent.addEventListener('change', function () { render(false); });
       ref.addEventListener('input', lookupReference);
       date.addEventListener('change', lookup);
-      form.append(el('div', { class: 'form' }, [
-        field(kindLabel, el('span', { text: doc.kind || '—' }), { group: true }), field(t('rcSender'), party),
+      form.append(originalParties, el('div', { class: 'form' }, [
+        field(kindLabel, el('span', { text: doc.kind || '—' }), { group: true }), field(t('rcSender'), party), field(({tr:'Alıcı',en:'Recipient',ar:'المستلم'})[lang()], receiver),
         field(t('payAmount'), amount), field(t('payCurrency'), currency), field(t('payDate'), date), field(t('rcRef'), ref),
         field(searchLabel, search), field(choose, invoices), field(t('account'), cash),
         el('div', { class: 'span-2' }, [rates.node, quoteText])

@@ -103,6 +103,10 @@ async function menu(id){
   const add=(title,fn)=>d.append(btn(title,fn));
   d.append(el('small',account.name+' · '+tx.date+' · #'+id));
   if(!locked)add('✎ Düzenle',()=>{clean();window.dispatchEvent(new CustomEvent('falcon-open-movement',{cancelable:true,detail:{id,kind:'cash',after:refresh}}))});
+  if(tx.related_type==='transfer')add('Aktarımın iki hareketi',async()=>{
+    const entries=await q(cashSql+"WHERE c.related_type='transfer' AND c.related_id=? ORDER BY c.direction DESC",[tx.related_id]);
+    modal('Kasalar Arası Aktarım').append(table(['Kasa','Yön','Tutar','Tarih'],entries.map(r=>[r.box,r.direction==='in'?'Giriş':'Çıkış',money(r),r.date])));
+  });
   add('Geçmiş ve geri al',()=>history('cash_transactions',id));
   add(locked?'Kilidi aç':'Bu cihazda kilitle',()=>apply('financeLock',{id,locked:!locked},locked?'Yerel kilit kalkacak.':'Bu cihazdaki düzenlemeler engellenecek.'));
   if(locked)return;
@@ -158,6 +162,62 @@ function group(list,key='amount'){
   const totals=new Map();
   for(const r of list)totals.set(r.currency_code,(totals.get(r.currency_code)||0)+Number(r[key]));
   return Array.from(totals,([c,v])=>fmt(v,c)).join(' · ')||'—';
+}
+const pinKey = 'officePinnedAccounts';
+function pinnedAccounts(){return json(localStorage.getItem(pinKey),[]).map(Number)}
+function positionPinnedAccounts(){
+  const pins=pinnedAccounts();
+  document.querySelectorAll('[data-office-account]').forEach(card=>{
+    const rank=pins.indexOf(Number(card.dataset.officeAccount));
+    card.style.order=rank<0?'':String(rank-pins.length);
+  });
+}
+async function pinAccounts(){
+  const dialog=modal('Sık kullanılan kasalar');
+  const current=pinnedAccounts();
+  const boxes=(await accounts()).filter(box=>!box.hidden);
+  for(const box of boxes){
+    const checkbox=input('','checkbox');
+    checkbox.checked=current.includes(box.id);
+    checkbox.onchange=()=>{
+      const next=pinnedAccounts().filter(id=>id!==box.id);
+      if(checkbox.checked)next.push(box.id);
+      localStorage.setItem(pinKey,JSON.stringify(next));positionPinnedAccounts();
+    };
+    dialog.append(row(checkbox,box.name+' · '+box.currency_code));
+    checkbox.setAttribute('aria-label',box.name);
+  }
+  dialog.append(el('small','Sabitlenen kasalar kendi kasa gruplarında önce görünür.'));
+}
+let transferReviewPending=false;
+async function reviewTransfer(transfer){
+  if(transferReviewPending)return false;
+  transferReviewPending=true;
+  try{
+    const boxes=await accounts();
+    const from=boxes.find(box=>box.id===transfer.from_account),to=boxes.find(box=>box.id===transfer.to_account);
+    const outgoing=Number(transfer.amount_from),incoming=Number(transfer.amount_to);
+    if(!from||!to||from.id===to.id||!Number.isFinite(outgoing)||!Number.isFinite(incoming)||outgoing<=0||incoming<=0){
+      alert('Farklı kasalar ve pozitif aktarım tutarları seçin.');return false;
+    }
+    const display=await call('financeTransferPreview',transfer);
+    const dialog=modal('Aktarımı onayla');
+    const [debited,credited]=display.accounts;
+    dialog.append(table(['Kasa','Hareket','Yeni bakiye'],[
+      [from.name,'−'+fmt(debited.amount,from.currency_code),fmt(debited.balance,from.currency_code)],
+      [to.name,'+'+fmt(credited.amount,to.currency_code),fmt(credited.balance,to.currency_code)]
+    ]));
+    if(from.currency_code!==to.currency_code) dialog.append(el('p','Uygulanan kur · 1 '+from.currency_code+' = '+(credited.amount/debited.amount).toLocaleString('tr-TR',{maximumSignificantDigits:9})+' '+to.currency_code));
+    else if(debited.amount!==credited.amount)dialog.append(el('p','Tutar farkı · '+fmt(debited.amount-credited.amount,from.currency_code)));
+    return await new Promise(resolve=>{
+      dialog.onclose=()=>{dialog.remove();resolve(false)};
+      dialog.append(row(btn('Vazgeç',()=>dialog.close()),btn('Aktarımı kaydet',()=>{
+        transfer.expectedBalances=display.before;
+        dialog.close();resolve(true);
+      })));
+    });
+  }catch(error){alert(error.message);return false}
+  finally{transferReviewPending=false}
 }
 async function reconcile(){
   const d=modal('Kasa mutabakatı · sayım'),boxes=await accounts();
@@ -217,7 +277,7 @@ async function health(){
   const info=await F().appInfo?.(),key=window.FalconAndroid||window.__falconInternals?'apk':'windows';
   if(info?.version && await get('build_'+key,null)!==info.version)await put('build_'+key,info.version);
   const win=await get('build_windows','?'),apk=await get('build_apk','?');
-  d.append(block('Son bildirilen sürümler','Windows '+win+' · APK '+apk+(win!==apk?' · Eşitlik doğrulanamadı':'')),block('Son yedek',backups?.[0]?.name||'Bilgi alınamadı'));
+  d.append(block('Son bildirilen sürümler','Windows '+win+' · APK '+apk+(win!==apk?' · Eşitlik doğrulanamadı':'')),block('Son yedek',backups?.[0]?.name||'Bilgi alınamadı',F().backup?.inspect?btn('İçeriği doğrula',()=>reviewBackup(backups?.[0]?.name)):''));
   const files=el('pre');
   d.append(row(btn('Belgeleri doğrula',async()=>{
     const all=await q('SELECT file_path FROM receipts UNION SELECT file_path FROM invoice_files UNION SELECT file_path FROM note_files');
@@ -229,6 +289,19 @@ async function health(){
     files.append(all.length+' belge · '+errors+' sorun');
   }),btn('Mutabakat',reconcile),btn('Çakışmaları karşılaştır',conflicts)),files);
 }
+async function reviewBackup(name){
+  const summary=unwrap(await F().backup.inspect(name));
+  if(!summary)return;
+  const dialog=modal('Doğrulanmış yedek');
+  dialog.append(el('p',summary.name+' · '+new Date(summary.date).toLocaleString('tr-TR')),
+    table(['Kayıt','Mevcut','Yedek','Eklenecek','Değişecek','Kaldırılacak'],
+      summary.tables.map(r=>[r.label,r.live,r.saved,r.added,r.changed,r.removed])),
+    el('p',summary.documents==null?'Eski veritabanı yedeği · belgeler pakette yok.':summary.documents+' ek dosya pakette'));
+  dialog.append(btn('Geri yükle',async()=>{
+    if(!confirm('Mevcut veriler yedekteki sürümle değiştirilsin mi?'))return;
+    unwrap(await F().backup.restoreReviewed(summary.token));clean();
+  }));
+}
 async function conflicts(){
   const d=modal('Eşitleme geçmişi · saklanan çakışmalar');
   const data=await optional('SELECT * FROM local_lan_conflicts ORDER BY n DESC LIMIT 200');
@@ -239,6 +312,14 @@ async function conflicts(){
       if(!details.open||details.children.length>1)return;
       const prior=json(r.data),current=/^[a-z_]+$/.test(r.tbl)&&prior.id?(await optional('SELECT * FROM '+r.tbl+' WHERE id=?',[prior.id]))[0]:null;
       details.append(table(['Alan','Saklanan','Mevcut'],Object.keys(prior).filter(k=>prior[k]!==current?.[k]).map(k=>[k,String(prior[k]),current?.[k]])));
+      const key='officeConflict:'+r.tbl+':'+r.pk+':'+r.at;
+      if(localStorage.getItem(key)==='current'){details.append('Mevcut kayıt seçildi.');return;}
+      if(!current)return;
+      details.append(btn('Mevcut kaydı koru',()=>{
+        localStorage.setItem(key,'current');details.append('Mevcut kayıt seçildi.');
+      }));
+      if(['cash_transactions','invoices'].includes(r.tbl)&&!current.related_type&&!current.sc_ref)
+        details.append(btn('Saklananı uygula',()=>apply('financeResolveConflict',{seq:r.n,expected:JSON.stringify(current)},'Kayıt saklanan sürümle güncellenecek.')));
     };
     d.append(details);
   }
@@ -494,6 +575,7 @@ const css=el('style',`
 .of-row:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .of label{display:grid;gap:3px;flex:1;min-width:115px;font-size:13px}
 .of button,.of-bar button,.of input,.of select{font:inherit;cursor:pointer;color:inherit;padding:8px 11px;background:transparent;border:1px solid #7285a459;border-radius:9px;min-height:36px;max-width:100%}
+.of input[type=checkbox]:not([hidden]){width:auto;flex:none;min-height:auto}
 .of input,.of select{cursor:text;min-width:0;flex:1;width:100%}.of option{background:#101a2b;color:white}
 .of button:hover,.of-bar button:hover{background:#0d9eca2b;border-color:#1ab6de}.of button:focus-visible{outline:2px solid #38bdf8}
 .of-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:8px}.of-grid button:first-child{flex:1}
@@ -511,9 +593,10 @@ function refresh(){
   if(!main||!F()?.db)return;
   document.querySelector('#officeBar')?.remove();
   const bar=Object.assign(el('div'),{id:'officeBar',className:'of-bar'}),status=el('small');
-  const local=el('small',sessionStorage.ofLan||'');
+  const local=el('small',localStorage.ofLan||'');
   local.id='officeLan';
   const top=row(btn('İşlem merkezi',center),status,local);
+  if(page()==='/cash')top.append(btn('Kasaları sabitle',pinAccounts));
   if(page().includes('/settings'))top.append(btn('Sistem Sağlığı',health));
   if(page().includes('/invoices'))top.append(btn('Teklif ve siparişler',orders));
   bar.append(top);main.prepend(bar);
@@ -521,7 +604,7 @@ function refresh(){
     if(!bar.isConnected)return;
     try{
       const s=unwrap(await F().sync.status()),n=(s.pending||0)+(s.filesPending||0);
-      status.textContent='Bulut · '+(s.error?'Hata':s.phase==='syncing'?'Eşitleniyor':!s.connected?'Çevrimdışı':n?'Bekliyor':s.lastSync?'Eşitlendi':'Bağlı')+(n?' · '+n+' bekliyor':'');
+      status.textContent='Bulut · '+(s.error?'Hata':s.phase==='syncing'?'Eşitleniyor':!s.connected?'Çevrimdışı':n?'Bekliyor':s.lastSync?'Eşitlendi':'Bağlı')+(n?' · '+n+' bekliyor':'')+(s.lastSync?' · Son başarılı '+new Date(s.lastSync).toLocaleString('tr-TR'):'');
     }catch{status.textContent='Bulut durumu alınamadı'}
   }
   sync();clearInterval(refresh.timer);refresh.timer=setInterval(sync,30000);
@@ -537,14 +620,15 @@ function refresh(){
     }
   }
   main.querySelectorAll('table').forEach(styleTable);
+  positionPinnedAccounts();
 }
 function init(){
   if(!F()?.db||!document.querySelector('main.content'))return setTimeout(init,400);
   document.body.classList.toggle('of-compact',localStorage.ofCompact==='1');
   get('templates',{}).then(x=>templates=x);
   const lanResult=(usb,pending)=>{
-    const text=(usb?'USB':'Yerel ağ')+' · '+(pending?pending+' ek bekliyor':'Son eşitleme '+new Date().toLocaleTimeString('tr-TR'));
-    sessionStorage.ofLan=text;
+    const text=(usb?'USB':'Yerel ağ')+' · '+new Date().toLocaleString('tr-TR')+(pending?' · '+pending+' ek bekliyor':'');
+    localStorage.ofLan=text;
     const indicator=document.querySelector('#officeLan');if(indicator)indicator.textContent=text;
   };
   window.addEventListener('office-lan-result',e=>lanResult(e.detail.usb,e.detail.pending));
@@ -578,11 +662,11 @@ function init(){
     if(!ms.some(m=>m.target.closest?.('main.content')&&!m.target.closest?.('#officeBar')))return;
     clearTimeout(wait);wait=setTimeout(()=>{
       if(!document.querySelector('#officeBar'))refresh();
-      else document.querySelectorAll('main.content table').forEach(styleTable);
+      else {document.querySelectorAll('main.content table').forEach(styleTable);positionPinnedAccounts();}
     },180);
   }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-office-route']});
 }
-window.FalconDesk={answer,duplicate:async tx=>{
+window.FalconDesk={answer,reviewTransfer,duplicate:async tx=>{
   const found=await q('SELECT id FROM cash_transactions WHERE account_id=? AND date=? AND direction=? AND amount=? AND info_only=? LIMIT 1',[Number(tx.account_id),tx.date,tx.direction,Number(tx.amount),tx.add_to_cash===false?1:0]);
   return found.length>0&&!confirm('Aynı kasada bu tarih, yön ve tutarda bir hareket var (#'+found[0].id+'). Ayrı bir hareket olarak kaydedilsin mi?');
 },template:name=>templates[norm(name)],converted:async(key,id)=>{

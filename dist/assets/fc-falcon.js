@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.82': {"tr": "Eşitleme zamanı, dekont ve fatura incelemesi, kasa sabitleme, aktarım onayı ve Windows yedek önizlemesi geliştirildi.", "en": "Improved sync status, receipt review, account pinning, transfer confirmation and Windows backup previews.", "ar": "تحسين حالة المزامنة ومراجعة الإيصالات وتثبيت الصناديق وتأكيد التحويل ومعاينة النسخ الاحتياطية في ويندوز."},
     '1.90.81': {"tr": "Kasa kartlarının altındaki kompakt aktarım düğmesine hafif mavi bir ışık ve ince bir çerçeve eklendi.", "en": "The compact transfer button below the account cards now has a subtle blue glow and border.", "ar": "أضيف توهج أزرق خفيف وإطار رفيع إلى زر التحويل أسفل بطاقات الصناديق."},
     '1.90.80': {"tr": "Kasalar Arası Aktarım düğmesi kasa kartlarının hemen altında, filtrelerin üstünde kompakt olarak gösterilir.", "en": "The compact transfer button appears below the account cards and above the filters.", "ar": "يظهر زر التحويل بين الصناديق بحجم أصغر أسفل بطاقات الصناديق وفوق خيارات التصفية."},
     '1.90.79': {"tr": "Kasa ve Para Trafiği ekranında Kasalar Arası Aktarım düğmesi kasa kartlarının üstüne taşındı. Telefonda tam genişlikte gösterilir.", "en": "The transfer between accounts button now appears above the account cards and spans the screen on mobile.", "ar": "يظهر زر التحويل بين الصناديق فوق بطاقات الصناديق وبعرض الشاشة على الهاتف."},

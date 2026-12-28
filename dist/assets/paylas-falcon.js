@@ -333,12 +333,25 @@
     items.forEach(function (it) {
       var inspect = el('button', { type: 'button', class: 'btn', text: t('review') });
       inspect.onclick = function () { queueDialog.close(); reviewItems([it]); };
+      var invoice = el('button', { type:'button', class:'btn', text:({tr:'Faturayla eşleştir',en:'Match invoice',ar:'طابق مع الفاتورة'})[ui()] || 'Match invoice' });
+      invoice.onclick=async function(){
+        if(!window.FalconFatura?.assistantReceipt || shown.has(it.path))return;
+        invoice.disabled=true;
+        try{
+          const bytes=await bytesOf(it), scanned=results.get(it.path);
+          if(!qGet().some(entry=>entry.path===it.path))return;
+          queueDialog.close(); stopTask(it);
+          await window.FalconFatura.assistantReceipt(new File([bytes],it.name||'dekont.pdf',{type:it.mime||'application/pdf'}),function(){
+            results.delete(it.path);qDrop(it);S().remove(it.path);refreshQueue();
+          },scanned);
+        }catch(error){toast(String(error.message||error))}finally{invoice.disabled=false}
+      };
       var cancel = el('button', { type: 'button', class: 'btn', text: t('permanent'), 'aria-label': t('permanent') + ' · ' + (it.name || '') });
       cancel.onclick = function () { discard([it]); };
       list.appendChild(el('div', { style: 'border:1px solid var(--border,#64748b55);border-radius:10px;padding:10px;display:grid;gap:8px' }, [
         el('div', { dir: 'auto', text: it.name || 'PDF', style: 'font-weight:600;overflow-wrap:anywhere' }),
         el('div', { class: 'muted', text: it.at ? new Date(it.at).toLocaleString(ui()) : '' }),
-        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [inspect, cancel])
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [inspect, cancel, invoice])
       ]));
     });
   }
