@@ -14,7 +14,28 @@ const ROOT = path.join(__dirname, '..');
 const pkg = require('../package.json');
 
 let electron = null;
-try { electron = require('electron'); } catch (e) { /* yok */ }
+const electronDir = path.join(ROOT, 'node_modules', 'electron');
+if (fs.existsSync(path.join(electronDir, 'package.json'))) {
+  const packages = require('../package-lock.json').packages;
+  assert.strictEqual(packages[''].devDependencies.electron, pkg.devDependencies.electron, 'Lockfile root Electron mismatch');
+  const locked = packages['node_modules/electron'].version;
+  assert.strictEqual(locked, pkg.devDependencies.electron, 'Electron lockfile version mismatch');
+  const installed = require(path.join(electronDir, 'package.json')).version;
+  assert.strictEqual(installed, pkg.devDependencies.electron, 'Project Electron dependency version mismatch');
+  electron = require(electronDir);
+  assert.ok(path.isAbsolute(electron) && fs.existsSync(electron), 'Missing project Electron binary');
+  const relativeBinary = path.relative(fs.realpathSync(electronDir), fs.realpathSync(electron));
+  assert.ok(!relativeBinary.startsWith('..' + path.sep) && !path.isAbsolute(relativeBinary), 'Electron binary outside project dependency');
+  const probe = spawnSync(electron, ['-p', 'process.versions.electron'], {
+    windowsHide: true, timeout: 15000, encoding: 'utf8',
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+  });
+  assert.strictEqual(probe.status, 0, 'Could not probe Electron binary');
+  assert.strictEqual(probe.stdout.trim(), installed, 'Electron binary version mismatch');
+  assert.strictEqual(installed.split('.')[0], String(pkg.falconElectron), 'Incompatible overlay ABI');
+} else if (process.env.FALCON_SMOKE === '1' || process.env.CI) {
+  throw new Error('Install locked project dependencies before running Electron smoke tests');
+}
 const needX = process.platform === 'linux' && !process.env.DISPLAY;
 const hasXvfb = !needX || spawnSync('sh', ['-c', 'command -v xvfb-run'], { encoding: 'utf8' }).status === 0;
 const skip = !electron || typeof electron !== 'string' ? 'electron yok' : !hasXvfb ? 'xvfb-run yok' : false;
@@ -24,7 +45,9 @@ function run(appDir, extraEnv) {
   const args = [appDir, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + path.join(tmp, 'ud')];
   const cmd = needX ? 'xvfb-run' : electron;
   const full = needX ? ['-a', '-s', '-screen 0 1600x1000x24', electron].concat(args) : args;
-  const r = spawnSync(cmd, full, { encoding: 'utf8', timeout: 150000, env: Object.assign({}, process.env, {
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const r = spawnSync(cmd, full, { encoding: 'utf8', timeout: 150000, env: Object.assign(env, {
     FALCON_SMOKE: '1', FALCON_TEST_NO_PIN: '1', FALCON_TEST_OLD_DATA_CHOICE: '1', FALCON_TEST_NO_UPDATE: '1',
     FALCON_TEST_DOCS_DIR: path.join(tmp, 'belgeler'), ELECTRON_DISABLE_SECURITY_WARNINGS: '1' }, extraEnv || {}) });
   const line = String(r.stdout || '').split('\n').find((l) => l.startsWith('FALCON_SMOKE '));

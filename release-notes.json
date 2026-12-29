@@ -1,5 +1,5 @@
 {
-  "tr": "Güncellemeden sonraki ilk açılışta ekranın ortasında sürüm numarasıyla «Falcon Ofis v1.90.83 güncellendi» yazısı bir kez gösterilir.",
-  "en": "After updating, the first launch shows «Falcon Ofis v1.90.83 updated» with the version number once in the centre of the screen.",
-  "ar": "بعد التحديث، يظهر عند أول تشغيل في وسط الشاشة مرة واحدة رقم الإصدار مع عبارة «تم تحديث Falcon Ofis v1.90.83»."
+  "tr": "1.90.84 açılış testleri, uygulamayı ve eski kabuk güncellemesini başlatmadan önce projedeki Electron sürümünü doğrular.",
+  "en": "The 1.90.84 startup tests verify the project's Electron version before launching the app or testing an update through the legacy shell.",
+  "ar": "تتحقق اختبارات بدء التشغيل في الإصدار 1.90.84 من إصدار Electron الخاص بالمشروع قبل تشغيل التطبيق أو اختبار التحديث عبر الغلاف القديم."
 }

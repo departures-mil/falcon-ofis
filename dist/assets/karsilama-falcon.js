@@ -1,7 +1,7 @@
 // Güncellemeden sonraki ilk görünür açılış. Masaüstü ve telefon aynı kodu kullanır.
 (function () {
   'use strict';
-  const version = "1.90.83";
+  const version = "1.90.84";
   const id = 'falcon-update-greeting', key = id + ':' + version;
   let attempts = 0;
   async function show() {

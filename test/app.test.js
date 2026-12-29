@@ -24,10 +24,10 @@ test('sürüm: X.Y.Z, yayınlanmış en yüksek sürümden (1.57.0) büyük, not
   assert.strictEqual(String(pkg.falconElectron), String(pkg.devDependencies.electron).replace(/^\D*/, '').split('.')[0], 'falconElectron = Electron ana sürümü (eski kabuk köprüsü)');
 });
 
-test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında (1.90.83)', () => {
+test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında', () => {
   const src = read('dist/assets/karsilama-falcon.js');
   assert.ok(src.includes('"Falcon Ofis v" + version + " güncellendi"'), 'karşılama yazısı');
-  assert.ok(src.includes(`const version = "1.90.83"`), 'karşılama sürüm damgası package.json ile aynı');
+  assert.ok(src.includes(`const version = "${pkg.version}"`), 'karşılama sürüm damgası package.json ile aynı');
   assert.ok(src.includes('el.textContent = "Falcon Ofis v" + version + " güncellendi"'), 'sürüm numarası yazıda');
   assert.ok(!src.includes('123DENEME321'), 'deneme yazısı kalmadı');
   assert.ok(src.includes("localStorage.getItem(key)"), 'bir kez gösterme anahtarı');
