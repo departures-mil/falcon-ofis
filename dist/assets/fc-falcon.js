@@ -15,6 +15,7 @@
   var APP = 'falcon-ofis', LANGS = ['tr', 'en', 'ar'];
 
   var NEWS = {
+    '1.90.83': {"tr": "Güncellemeden sonraki ilk açılışta ekranın ortasında sürüm numarasıyla «Falcon Ofis v1.90.83 güncellendi» yazısı bir kez gösterilir.", "en": "After updating, the first launch shows «Falcon Ofis v1.90.83 updated» with the version number once in the centre of the screen.", "ar": "بعد التحديث، يظهر عند أول تشغيل في وسط الشاشة مرة واحدة رقم الإصدار مع عبارة «تم تحديث Falcon Ofis v1.90.83»."},
     '1.90.82': {"tr": "Eşitleme zamanı, dekont ve fatura incelemesi, kasa sabitleme, aktarım onayı ve Windows yedek önizlemesi geliştirildi.", "en": "Improved sync status, receipt review, account pinning, transfer confirmation and Windows backup previews.", "ar": "تحسين حالة المزامنة ومراجعة الإيصالات وتثبيت الصناديق وتأكيد التحويل ومعاينة النسخ الاحتياطية في ويندوز."},
     '1.90.81': {"tr": "Kasa kartlarının altındaki kompakt aktarım düğmesine hafif mavi bir ışık ve ince bir çerçeve eklendi.", "en": "The compact transfer button below the account cards now has a subtle blue glow and border.", "ar": "أضيف توهج أزرق خفيف وإطار رفيع إلى زر التحويل أسفل بطاقات الصناديق."},
     '1.90.80': {"tr": "Kasalar Arası Aktarım düğmesi kasa kartlarının hemen altında, filtrelerin üstünde kompakt olarak gösterilir.", "en": "The compact transfer button appears below the account cards and above the filters.", "ar": "يظهر زر التحويل بين الصناديق بحجم أصغر أسفل بطاقات الصناديق وفوق خيارات التصفية."},

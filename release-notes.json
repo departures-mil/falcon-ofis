@@ -1,5 +1,5 @@
 {
-  "tr": "Eşitleme zamanı, dekont ve fatura incelemesi, kasa sabitleme, aktarım onayı ve Windows yedek önizlemesi geliştirildi.",
-  "en": "Improved sync status, receipt review, account pinning, transfer confirmation and Windows backup previews.",
-  "ar": "تحسين حالة المزامنة ومراجعة الإيصالات وتثبيت الصناديق وتأكيد التحويل ومعاينة النسخ الاحتياطية في ويندوز."
+  "tr": "Güncellemeden sonraki ilk açılışta ekranın ortasında sürüm numarasıyla «Falcon Ofis v1.90.83 güncellendi» yazısı bir kez gösterilir.",
+  "en": "After updating, the first launch shows «Falcon Ofis v1.90.83 updated» with the version number once in the centre of the screen.",
+  "ar": "بعد التحديث، يظهر عند أول تشغيل في وسط الشاشة مرة واحدة رقم الإصدار مع عبارة «تم تحديث Falcon Ofis v1.90.83»."
 }
