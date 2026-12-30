@@ -1,5 +1,5 @@
 {
-  "tr": "1.90.84 açılış testleri, uygulamayı ve eski kabuk güncellemesini başlatmadan önce projedeki Electron sürümünü doğrular.",
-  "en": "The 1.90.84 startup tests verify the project's Electron version before launching the app or testing an update through the legacy shell.",
-  "ar": "تتحقق اختبارات بدء التشغيل في الإصدار 1.90.84 من إصدار Electron الخاص بالمشروع قبل تشغيل التطبيق أو اختبار التحديث عبر الغلاف القديم."
+  "tr": "Güncellemeden sonraki ilk açılışta ekranın ortasında yeşil ve mavi temalı çerçeve içinde «deneme deepseek 222» yazısı bir kez gösterilir.",
+  "en": "On the first launch after an update, the message «deneme deepseek 222» is shown once in the centre of the screen inside a green-and-blue framed box.",
+  "ar": "عند أول تشغيل بعد التحديث، تظهر عبارة «deneme deepseek 222» مرة واحدة في وسط الشاشة داخل إطار باللونين الأخضر والأزرق."
 }

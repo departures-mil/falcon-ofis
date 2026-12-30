@@ -24,12 +24,14 @@ test('sürüm: X.Y.Z, yayınlanmış en yüksek sürümden (1.57.0) büyük, not
   assert.strictEqual(String(pkg.falconElectron), String(pkg.devDependencies.electron).replace(/^\D*/, '').split('.')[0], 'falconElectron = Electron ana sürümü (eski kabuk köprüsü)');
 });
 
-test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında', () => {
+test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekranın ortasında yeşil-mavi çerçevede «deneme deepseek 222»', () => {
   const src = read('dist/assets/karsilama-falcon.js');
-  assert.ok(src.includes('"Falcon Ofis v" + version + " güncellendi"'), 'karşılama yazısı');
+  assert.ok(src.includes('el.textContent = "deneme deepseek 222"'), 'karşılama yazısı');
   assert.ok(src.includes(`const version = "${pkg.version}"`), 'karşılama sürüm damgası package.json ile aynı');
-  assert.ok(src.includes('el.textContent = "Falcon Ofis v" + version + " güncellendi"'), 'sürüm numarası yazıda');
-  assert.ok(!src.includes('123DENEME321'), 'deneme yazısı kalmadı');
+  assert.ok(src.includes('border:3px solid transparent'), 'çerçeve');
+  assert.ok(src.includes('padding-box') && src.includes('linear-gradient(135deg,#22c55e,#22d3ee,#3b82f6) border-box'), 'yeşil-mavi çerçeve');
+  assert.ok(!src.includes('123DENEME321'), 'eski deneme yazısı kalmadı');
+  assert.ok(!src.includes('güncellendi'), 'eski karşılama yazısı kalmadı');
   assert.ok(src.includes("localStorage.getItem(key)"), 'bir kez gösterme anahtarı');
   assert.ok(/position:fixed;left:50%;top:50%;transform:translate\(-50%,-50%\)/.test(src), 'ekranın ortası');
   assert.ok(read('dist/index.html').includes('./assets/karsilama-falcon.js'), 'index.html etiketi');
@@ -37,6 +39,7 @@ test('karşılama yazısı: güncelleme sonrası ilk açılışta bir kez, ekran
   assert.ok(read('araclar/telefon-yayinla.js').includes("'karsilama-falcon.js'"), 'telefon paketine kopyalanır');
   assert.ok(!src.includes('fetch('), 'ilk açılış internet gerektirmez');
   assert.ok(src.includes('info.version !== version'), 'yalnızca hedef sürümde');
+  assert.ok(src.includes('setTimeout(() => el.remove(), 5000)'), 'bir süre sonra kendiliğinden kapanır');
 });
 
 test('ortak çekirdek kopyası: VERSION, dosyalar, kapsamlı CSS', () => {

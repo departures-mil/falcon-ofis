@@ -1,7 +1,7 @@
 // Güncellemeden sonraki ilk görünür açılış. Masaüstü ve telefon aynı kodu kullanır.
 (function () {
   'use strict';
-  const version = "1.90.84";
+  const version = "1.90.85";
   const id = 'falcon-update-greeting', key = id + ':' + version;
   let attempts = 0;
   async function show() {
@@ -23,8 +23,8 @@
     el.setAttribute('role', 'status');
     el.setAttribute('dir', 'auto');
     el.setAttribute('lang', 'tr');
-    el.textContent = "Falcon Ofis v" + version + " güncellendi";
-    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;max-width:85vw;box-sizing:border-box;overflow-wrap:anywhere;padding:16px 32px;border-radius:20px;background:#000000;color:#fff;font:600 26px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 6px 26px #0005';
+    el.textContent = "deneme deepseek 222";
+    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;max-width:85vw;box-sizing:border-box;overflow-wrap:anywhere;padding:20px 36px;border-radius:20px;border:3px solid transparent;background:linear-gradient(135deg,#052e16,#0c4a6e) padding-box,linear-gradient(135deg,#22c55e,#22d3ee,#3b82f6) border-box;color:#f0fdf4;font:700 28px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 0 22px #22c55e80,0 0 34px #3b82f680';
     const close = document.createElement('button');
     close.type = 'button';
     close.setAttribute('aria-label', 'Kapat');
