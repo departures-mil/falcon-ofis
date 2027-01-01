@@ -1,47 +1,47 @@
 {
- "version": "1.90.85",
- "notes": "Güncellemeden sonraki ilk açılışta ekranın ortasında yeşil ve mavi temalı çerçeve içinde «deneme deepseek 222» yazısı bir kez gösterilir.",
- "size": 16756835,
- "sha256": "fa75daecc6659edc7eec06e42f8c2e7bc0934670e68fcfe33a8a7b82feb0f962",
- "sig": "MEUCIQDKjv1iPYN+zhI6kED2j3Dut8hbyf0zJ1JtsCEeZGPREgIgfWxeRY6FXSDSZO+b5c6tXvjOQCDrE+CcESC57VUkA1Q=",
- "file": "telefon-1.90.85.fopk",
+ "version": "1.90.86",
+ "notes": "Fatura ürün adı çevirisi: Gemini varsayılan ilk sıradan çıkarıldı; seçili izinli çevrimiçi model, varsayılan DeepSeek ve çevrimiçi Qwen sırasıyla denenir. Yerel çeviri yalnız VS Code'un 127.0.0.1:18234 adresindeki qwen3.5-9b çalıştırıcısıyla yapılır; Android bu loopback adresini doğrudan çağırmaz, yalnız doğrulanmış eşleştirmedeki bilgisayar modelini kullanır, yoksa hazır cihaz içi motora düşer. Erişim yoksa durum dürüstçe bildirilir ve yeniden denenebilir; doğrulanmış satırlar, kullanıcı düzeltmeleri, zorunlu terim sözlüğü, kodlar ve sıra korunur.",
+ "size": 16763589,
+ "sha256": "4ebb99e3cb45de2c1e8110ea0a041348eb3dc5ffa5debd3fb5bb163ff4d6a281",
+ "sig": "MEUCIQCc2KUjmzPZNmulKdAEpBbyaE+65GADlOxaj9b47XiW4gIgDTTCK2fYfWV8vAUVXVmrcluHMxWBaZUXcfztPJKitlI=",
+ "file": "telefon-1.90.86.fopk",
  "minShell": 11,
- "publishedAt": "2026-12-30T10:56:19.697Z",
+ "publishedAt": "2027-01-01T16:24:24.528Z",
  "raw": {
-  "size": 27522377,
-  "sha256": "85dac0a702ca425123b2b7821b142826840c90191d2acc804a721c40ea410a01",
-  "sig": "MEQCIGPwPj4P6ghSePWG7mVlLmU+SIrabMr43DYd0QBrc+tOAiAefp9oOsnhVWeyQHAT1y/zCaUmlg4T9Jp2mnKKRqy8ww=="
+  "size": 27550212,
+  "sha256": "5001f4b691fb428c9de5cada22c2e93fbd2708f641967cf6ca1ee5c4b4c809a7",
+  "sig": "MEUCIQCNwZ008/8Iu85NvVTzFR34B2m0w/lZ2mMDkdSDrQ/zbwIgeY8h9Cf5uqgN5uXmAYKy4wTQ/pt4zi+6nCkLtk050bU="
  },
  "patches": {
+  "1.90.85": {
+   "file": "telefon-yama-1.90.85-1.90.86.fopk",
+   "size": 390990,
+   "sha256": "223f75cba465594064a330235467c68cda3bbff0974a977531a45f547317a868",
+   "changed": 7
+  },
   "1.90.84": {
-   "file": "telefon-yama-1.90.84-1.90.85.fopk",
-   "size": 168391,
-   "sha256": "e9a2377b5544061675fc834075d75a1f32b2e040ce40b306de2bd0a8f1d2c225",
-   "changed": 4
+   "file": "telefon-yama-1.90.84-1.90.86.fopk",
+   "size": 390990,
+   "sha256": "a69564553417791a4d1d2db079a6e122b73cdbd70af6dbb164e809b464189f8b",
+   "changed": 7
   },
   "1.90.83": {
-   "file": "telefon-yama-1.90.83-1.90.85.fopk",
-   "size": 168391,
-   "sha256": "d7ff76ebae0e7e8a3175631fb6f5cf7d840c4be1dd2b8e5d002e6270a622bb5a",
-   "changed": 4
+   "file": "telefon-yama-1.90.83-1.90.86.fopk",
+   "size": 390990,
+   "sha256": "173b0adde8d4246e94a8700b74aa7dd9e281cbac67466426f2ee7d2c9a752722",
+   "changed": 7
   },
   "1.90.82": {
-   "file": "telefon-yama-1.90.82-1.90.85.fopk",
-   "size": 168391,
-   "sha256": "691498dd6efba0dec6fb76f66e93fbace7c32cde4eef267c880c2f8d42412455",
-   "changed": 4
+   "file": "telefon-yama-1.90.82-1.90.86.fopk",
+   "size": 390990,
+   "sha256": "5a49a0fec98539628ac8800f85fd20bf3e697428385a7b6ac7d92c16a1f1a71c",
+   "changed": 7
   },
   "1.90.81": {
-   "file": "telefon-yama-1.90.81-1.90.85.fopk",
-   "size": 695483,
-   "sha256": "843f006f5acd81f8990ec70e49f9b556c8a63b58bc6991324eeb8c421735892e",
-   "changed": 8
-  },
-  "1.90.80": {
-   "file": "telefon-yama-1.90.80-1.90.85.fopk",
-   "size": 695483,
-   "sha256": "a75b69669216db893870c644272ff3e5c5a79cfb9b2dff2386efee8d33bd54fa",
-   "changed": 8
+   "file": "telefon-yama-1.90.81-1.90.86.fopk",
+   "size": 746325,
+   "sha256": "c4c6a7bb8d63091cc24e68df19c2a950eeaae2a25d6f6e9e30c1a3a908a47360",
+   "changed": 10
   }
  },
  "files": [
@@ -53,12 +53,12 @@
   [
    "assets/agent-baslat.js",
    607,
-   "669e7fd2d4b97835041626ba832555f0818ac83bc8c192ff32b08abd7193c398"
+   "26b686840f8019e5037d7cb8a2dc75c2f5a95adc9c7744326d9c6bd62645e5ae"
   ],
   [
    "assets/ai-models.js",
-   1266,
-   "d4a33e72b65fbc32b8dc3b6fe365df7602655dd5aedff0e439a96d95e3856b39"
+   2529,
+   "a0caa685639f0f3a655abdd902f7375a259e7b46c9d2f7fc964e2f6cb87f248e"
   ],
   [
    "assets/arama-falcon.js",
@@ -92,13 +92,13 @@
   ],
   [
    "assets/fatura-falcon.js",
-   587384,
-   "d5bd22d71d146a914c7a0f82594c1d6b42107c4bb0b4be8485e3ad1f6d6f69e7"
+   590032,
+   "bcb15de9cb0e5f0dfc475b9aafaafd8ac69be9f84a042ea7389a5e5773317233"
   ],
   [
    "assets/fatura-pdf.js",
-   132130,
-   "d17a178bdf458adc84fd1af5bdd9b96ab8738bc7306ab9bc16d656155b31dc22"
+   156049,
+   "e1c71c7db060cf5f171a90c737fb984d68ee2f44b7aeb2c8c728db7407a1e3c9"
   ],
   [
    "assets/fc-agent.js",
@@ -113,7 +113,7 @@
   [
    "assets/index-j5p7v7a8.js",
    421392,
-   "db302b7d605363804f49d5291a7c7c03ad931c898a9baed7deebb257824c259e"
+   "f4fbc59af8cea9bed9e56022721dc80f442fa6f3665c7ffe4da2fb2e4d3bf124"
   ],
   [
    "assets/inter-cyrillic-400-normal-HOLc17fK.woff",
@@ -408,7 +408,7 @@
   [
    "assets/karsilama-falcon.js",
    2080,
-   "d7c27ca4fe8c1fd292b33deb06242c37db785c113b98b102faa04f0f18f2ff81"
+   "51b8baecd74f8cac7cea4575cad413ee25f6cd6a2a165916f99d6723ecd65050"
   ],
   [
    "assets/kullanim-falcon.js",
@@ -688,7 +688,7 @@
   [
    "assets/shamcash-falcon.js",
    169434,
-   "13f59ae9bc3f10f156b4d506046779ecddf1efa8ba83899dcf851525e4958833"
+   "e90614c3c37ab329aff9c43f11162a4bbc9027aa66ef8469a7f13415cceead6b"
   ],
   [
    "assets/sor-yerel-falcon.js",
@@ -801,10 +801,9 @@
    "b7f42ed4ce299a4226945390cba50439fa16c261a8a8297ec8a3d25ac35ef73f"
   ]
  ],
- "apkFile": "Falcon-Ofis-v1.90.85.apk",
- "apkVersion": "1.90.85",
- "apkSize": 17829404,
- "apkSha256": "2430d09ba5a77b3ccdb87fd58d3c4361f05b8c255eaac5d1e87163f303eacfdc",
- "apkSig": "MEYCIQDtMhaTR6aTdiTmhvYZJPIRml5zcsjqhucpqupwFBJEygIhAIQPSU799fXRKLkCOzeRo2xc2FhTIH6RidCOwbfSBzXX",
- "cdn": "https://cdn.jsdelivr.net/gh/departures-mil/falcon-ofis@ac4f7bff24397a42bd95069881f92e30d725b4eb/guncelleme/"
+ "apkFile": "Falcon-Ofis-v1.90.86.apk",
+ "apkVersion": "1.90.86",
+ "apkSize": 17837596,
+ "apkSha256": "e101986bf063d1822cadd90890b11fbf8d56934cd990595bfd8dfff28e83df2b",
+ "apkSig": "MEQCIC9WbUFcGEAxvLcq+2cakwFLtFT9yoo0Tmpck8dJRHTQAiAw42AaX3RlU4d2fRXGu9rFvydMCNGDMXSI2cxHJ46OVg=="
 }
