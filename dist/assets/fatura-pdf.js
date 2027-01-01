@@ -1336,23 +1336,417 @@
       });
     });
   }
-  // v1.63: fatura çıktısında ürün adlarını seçilen dile çevirir (kullanıcının kendi Gemini anahtarı). Dönüş: aynı sırada dizi.
-  // v1.69: Gemini yoksa / çevrimdışıysa masaüstündeki yerel zekâ (TranslateGemma / NLLB) — olmazsa çağıran TERMS sözlüğüne düşer
-  function translate(list, lg) {
-    return translateAi(list, lg).catch(function (err) {
-      var Y = root.FCYZ;
-      if (!Y || !Y.available() || !list || !list.length) throw err;
-      return Y.ready('mt').then(function (ok) {
-        if (!ok) throw err;
-        var out = [], i = 0;
-        var step = function () {
-          if (i >= list.length) return out;
-          var s = String(list[i++] || '');
-          return (s.trim() ? Y.translate(s, 'auto', lg).then(function (r) { return r && r.text ? String(r.text).trim() : s; }, function () { return s; }) : Promise.resolve(s)).then(function (t) { out.push(t); return step(); });
-        };
-        return step();
+  // v1.86: çeviri sonucu dizi kalır (eski çağıranlar); model/kaynak/deneme bilgisi numaralanamayan alanlarda taşınır.
+  function tagResult(arr, meta) {
+    try {
+      Object.keys(meta || {}).forEach(function (k) {
+        try { Object.defineProperty(arr, k, { value: meta[k], enumerable: false, configurable: true, writable: true }); }
+        catch (e) { try { arr[k] = meta[k]; } catch (e2) {} }
+      });
+    } catch (e) {}
+    return arr;
+  }
+  var DEFAULT_TRANSLATE = {
+    online: [
+      { id: 'deepseek', provider: 'deepseek', api: 'openai-chat', url: 'https://api.blackrock.build/v1/chat/completions', model: 'DeepSeek-V4.1-Flash-1214-UNCENSORED', urlSetting: 'ai_deepseek_url', keySettings: ['ai_deepseek_key', 'ai_deepseek_api_key', 'ai_blackrock_key', 'ai_online_key', 'ai_api_key'], timeout: 60000 },
+      { id: 'qwen', provider: 'qwen', api: 'openai-chat', url: 'https://api.blackrock.build/v1/chat/completions', model: 'Qwen-4-35B-A3B-Abliterated', urlSetting: 'ai_qwen_url', keySettings: ['ai_qwen_key', 'ai_qwen_api_key', 'ai_blackrock_key', 'ai_online_key', 'ai_api_key'], timeout: 60000 }
+    ],
+    local: { id: 'qwen-local', provider: 'vscode-local', api: 'openai-chat', model: 'qwen3.5-9b', urls: ['http://127.0.0.1:18234/v1/chat/completions'], key: '', timeout: 90000 }
+  };
+  var TRANSLATE_SETTING_KEYS = ['ai_mode', 'ai_model', 'ai_translate_model', 'ai_online_model', 'ai_deepseek_model', 'ai_deepseek_url', 'ai_deepseek_key', 'ai_deepseek_api_key', 'ai_qwen_model', 'ai_qwen_url', 'ai_qwen_key', 'ai_qwen_api_key', 'ai_blackrock_key', 'ai_online_key', 'ai_api_key', 'ai_translate_key', 'ai_local_url', 'ai_local_model', 'ai_translate_config'];
+  function cloneObj(o) { return JSON.parse(JSON.stringify(o || {})); }
+  function aiProfile() {
+    try { return root.FC && root.FC.aiModels && root.FC.aiModels.translate || null; } catch (e) { return null; }
+  }
+  function readTranslateSettings() {
+    return Promise.all(TRANSLATE_SETTING_KEYS.map(function (k) { return setting(k); })).then(function (vals) {
+      var o = {};
+      TRANSLATE_SETTING_KEYS.forEach(function (k, i) { o[k] = vals[i] || ''; });
+      return o;
+    }, function () { return {}; });
+  }
+  function chatUrl(u) {
+    var s = String(u || '').trim().replace(/\/+$/, '');
+    if (!s) return '';
+    if (/\/chat\/completions$/i.test(s)) return s;
+    if (/\/v1$/i.test(s)) return s + '/chat/completions';
+    return s;
+  }
+  function normalizeBaseUrl(u) { return chatUrl(u); }
+  function resolveKey(vals, cfg) {
+    var keys = (cfg && Array.isArray(cfg.keySettings) ? cfg.keySettings : []).concat(['ai_translate_key', 'ai_online_key', 'ai_api_key', 'ai_blackrock_key']);
+    for (var i = 0; i < keys.length; i++) {
+      var v = String(vals[keys[i]] || '').trim();
+      if (v && v.slice(0, 7) !== '${input:') return v;
+    }
+    var own = String(cfg && cfg.key || '').trim();
+    return own && own.slice(0, 7) !== '${input:' ? own : '';
+  }
+  function mergeExtraProvider(base, extra, id) {
+    if (!extra || typeof extra !== 'object') return base;
+    var src = extra[id] || (Array.isArray(extra.online) ? extra.online.filter(function (x) { return x && (x.id === id || x.provider === id); })[0] : null);
+    if (!src && id === 'qwen-local') src = extra.local;
+    if (!src || typeof src !== 'object') return base;
+    var c = Object.assign({}, base);
+    ['url', 'model', 'key', 'timeout'].forEach(function (k) { if (src[k] != null && src[k] !== '') c[k] = src[k]; });
+    if (Array.isArray(src.urls) && src.urls.length) c.urls = src.urls.map(String);
+    if (src.url) c.urls = [String(src.url)];
+    return c;
+  }
+  function authorizedOnlineModel(model) { return /deepseek/i.test(model) || (/qwen/i.test(model) && !/^qwen3\.5-9b$/i.test(model)); }
+  function selectedEntry(model, vals, plan) {
+    var deep = /deepseek/i.test(model);
+    var base = plan.online.filter(function (p) { return (p.id || p.provider) === (deep ? 'deepseek' : 'qwen'); })[0] || {};
+    return { id: deep ? 'deepseek' : 'qwen', provider: deep ? 'deepseek' : 'qwen', api: 'openai-chat', url: base.url || 'https://api.blackrock.build/v1/chat/completions',
+      model: model, key: resolveKey(vals, base), urlSetting: base.urlSetting, keySettings: base.keySettings, timeout: base.timeout || 60000, selected: true };
+  }
+  function applyVscodeModels(plan, list) {
+    if (!Array.isArray(list) || !list.length || !plan) return plan;
+    var models = [];
+    list.forEach(function (entry) {
+      (Array.isArray(entry && entry.models) ? entry.models : []).forEach(function (m) {
+        if (m && m.id && typeof m.url === 'string' && /^https?:\/\//i.test(m.url)) models.push({ id: String(m.id), url: String(m.url) });
       });
     });
+    var https = models.filter(function (m) { return /^https:\/\//i.test(m.url); });
+    var local = models.filter(function (m) { return /^http:\/\/127\.0\.0\.1:18234\//i.test(m.url) && /^qwen3\.5-9b$/i.test(m.id); });
+    plan.online.forEach(function (p) {
+      var matches = https.filter(function (m) { return m.id === p.model; });
+      if (matches[0] && !p._urlPinned) p.url = matches[0].url;
+    });
+    (plan.selected || []).forEach(function (p) {
+      var hit = https.filter(function (m) { return m.id === p.model; })[0];
+      if (hit) p.url = hit.url;
+    });
+    if (local.length && plan.local) {
+      var allowed = local.map(function (m) { return chatUrl(m.url); }).filter(function (u) { return /^http:\/\/127\.0\.0\.1:18234\//i.test(u); });
+      plan.local.urls = Array.from(new Set(allowed.concat((plan.local.urls || []).filter(function (u) { return /^http:\/\/127\.0\.0\.1:18234\//i.test(u); }))));
+    }
+    return plan;
+  }
+  function defaultPlan() {
+    var prof = aiProfile();
+    var online = prof && Array.isArray(prof.online) && prof.online.length ? cloneObj(prof.online) : cloneObj(DEFAULT_TRANSLATE.online);
+    var local = prof && prof.local ? cloneObj(prof.local) : cloneObj(DEFAULT_TRANSLATE.local);
+    if (!local.urls && local.url) local.urls = [local.url];
+    return { online: online, local: local, selected: [] };
+  }
+  function buildPlan(vals, extra, vscode) {
+    var plan = defaultPlan();
+    if (extra && typeof extra === 'object') {
+      plan.online = plan.online.map(function (p) { return mergeExtraProvider(p, extra, p.id || p.provider); });
+      plan.local = mergeExtraProvider(plan.local, extra, 'qwen-local');
+    }
+    plan.online.forEach(function (p) {
+      var id = p.id || p.provider || '';
+      var uk = p.urlSetting || (id === 'deepseek' ? 'ai_deepseek_url' : 'ai_qwen_url');
+      var u = String(vals[uk] || '').trim();
+      if (u && /^https?:\/\//i.test(u)) { p.url = normalizeBaseUrl(u); p._urlPinned = true; }
+      p.key = resolveKey(vals, p);
+      p.timeout = Number(p.timeout) > 0 ? Number(p.timeout) : 60000;
+    });
+    plan.selected = [];
+    ['ai_translate_model', 'ai_online_model', 'ai_model', 'ai_deepseek_model', 'ai_qwen_model'].forEach(function (k) {
+      var m = String(vals[k] || '').trim();
+      if (!m || m.slice(0, 7) === '${input:' || !authorizedOnlineModel(m)) return;
+      if (plan.selected.some(function (p) { return p.model === m; })) return;
+      plan.selected.push(selectedEntry(m, vals, plan));
+    });
+    var seen = {}, order = [];
+    plan.selected.concat(plan.online).forEach(function (p) {
+      var k = (p.id || p.provider || '') + '|' + (p.url || '') + '|' + (p.model || '');
+      if (!seen[k]) { seen[k] = 1; order.push(p); }
+    });
+    plan.onlineOrder = order;
+    var local = plan.local || {};
+    local.model = 'qwen3.5-9b';
+    local.provider = 'vscode-local';
+    var urls = [];
+    [vals.ai_local_url, local.url].concat(Array.isArray(local.urls) ? local.urls : []).forEach(function (x) {
+      var u = normalizeBaseUrl(x); if (u && /^http:\/\/127\.0\.0\.1:18234\//i.test(u)) urls.push(u);
+    });
+    if (!urls.length) urls.push('http://127.0.0.1:18234/v1/chat/completions');
+    local.urls = Array.from(new Set(urls));
+    local.key = '';
+    local.engine = 'vscode-qwen';
+    local.timeout = Number(local.timeout) > 0 ? Number(local.timeout) : 90000;
+    plan.local = local;
+    applyVscodeModels(plan, vscode);
+    plan.onlineAllowed = String(vals.ai_mode || '') !== 'local';
+    return plan;
+  }
+  function resolveTranslationPlan() {
+    var vscodeP = root.falcon && root.falcon.ai && typeof root.falcon.ai.vscodeModels === 'function'
+      ? Promise.resolve(root.falcon.ai.vscodeModels()).catch(function () { return null; })
+      : Promise.resolve(null);
+    return Promise.all([readTranslateSettings(), vscodeP]).then(function (r) {
+      var vals = r[0], vscode = r[1], extra = null;
+      if (vals.ai_translate_config) { try { extra = JSON.parse(vals.ai_translate_config); } catch (e) { extra = null; } }
+      return buildPlan(vals, extra, vscode);
+    });
+  }
+  function errInfo(provider, model, err) {
+    var code = 'error', status = 0, retryable = false, msg = String(err && err.message || '');
+    if (err) {
+      if (err.code && typeof err.code === 'string' && err.code !== 'ERR_TRANSLATE_UNAVAILABLE') code = err.code;
+      else if (err.key || err.status === 401 || err.status === 403 || /ai-key/.test(msg)) code = 'ai-key';
+      else if (err.quota || err.status === 429 || /ai-429/.test(msg)) code = 'quota';
+      else if (err.timeout || /timeout|aborted/i.test(msg)) code = 'timeout';
+      else if (err.net || /offline|network|fetch failed|ECONNREFUSED|ENOTFOUND|Failed to fetch/i.test(msg)) code = 'network';
+      else if (err.status) code = 'http-' + err.status;
+      else if (/^(ai-(?:shape|code|empty|json|config|failed)|fc-[a-z-]+|skip|no-ai)$/.test(msg)) code = msg;
+      else code = msg.slice(0, 80);
+      status = Number(err.status) || status || 0;
+      retryable = !!(err.net || err.timeout || err.quota || err.retry || status === 429 || status >= 500 || !status);
+      if (/^(skip|no-ai|ai-key|ai-config|no-pair)$/.test(code) || (status >= 400 && status < 500 && status !== 429)) retryable = false;
+    }
+    return { provider: provider, model: model || '', ok: false, code: code, status: status, retryable: retryable };
+  }
+  function netError(msg) { var e = new Error(msg || 'network'); e.net = true; if (/timeout|abort/i.test(String(msg))) e.timeout = true; return e; }
+  function chatHttp(url, body, key, timeout) {
+    var ai = F().ai, ms = timeout || 60000;
+    if (ai && ai.request) return Promise.resolve(ai.request({ url: url, body: body, key: key || '', timeout: ms })).then(function (r) {
+      if (r && r.status === 0) throw netError(r.error);
+      return r;
+    });
+    var f = typeof fetch === 'function' ? fetch : root.fetch;
+    if (!f) return Promise.reject(netError('network'));
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    var headers = { 'Content-Type': 'application/json' };
+    if (key) headers.Authorization = 'Bearer ' + key;
+    return Promise.resolve(f(url, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }))
+      .then(function (res) { return res.json().catch(function () { return null; }).then(function (d) { return { status: res.status, data: d }; }); },
+        function (e) { throw netError(e && e.name === 'AbortError' ? 'timeout' : String(e && e.message || e)); })
+      .then(function (r) { clearTimeout(tm); return r; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function chatText(data) {
+    if (!data) return '';
+    if (typeof data === 'string') return data;
+    var c = data.choices && data.choices[0];
+    if (c) {
+      var msg = c.message || c.delta || c;
+      if (msg && typeof msg.content === 'string') return msg.content;
+      if (msg && Array.isArray(msg.content)) return msg.content.map(function (p) { return p && (p.text || p.content) || ''; }).join('');
+    }
+    if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+      return (data.candidates[0].content.parts || []).map(function (p) { return p && p.text || ''; }).join('');
+    }
+    return typeof data.output_text === 'string' ? data.output_text : '';
+  }
+  function parseTranslated(txt) {
+    var t = String(txt || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    var i = t.indexOf('['), j = t.lastIndexOf(']'), a = null;
+    if (i >= 0 && j > i) { try { a = JSON.parse(t.slice(i, j + 1)); } catch (e) { a = null; } }
+    if (!Array.isArray(a)) {
+      var oi = t.indexOf('{'), oj = t.lastIndexOf('}');
+      if (oi >= 0 && oj > oi) {
+        try {
+          var o = JSON.parse(t.slice(oi, oj + 1));
+          a = Array.isArray(o) ? o : (o.list || o.items || o.names || o.translations || o.texts || o.result || o.data || null);
+        } catch (e2) { a = null; }
+      }
+    }
+    if (!Array.isArray(a)) throw new Error('ai-shape');
+    return a.map(function (x) { return String(x == null ? '' : x); });
+  }
+  function codeTokens(s) {
+    return String(s || '').match(/(?:[A-Za-z0-9]+(?:[-./_][A-Za-z0-9]+)+|[A-Za-z]{1,5}\d+[A-Za-z0-9]*|\d+[A-Za-z]+[A-Za-z0-9]*)/g) || [];
+  }
+  function normCode(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function codesKept(src, dst) {
+    var d = String(dst || '').toLowerCase(), dn = normCode(dst);
+    return codeTokens(src).every(function (t) { return /\d/.test(t) && t.length >= 2 ? (d.indexOf(t.toLowerCase()) >= 0 || dn.indexOf(normCode(t)) >= 0) : true; });
+  }
+  function validateTranslated(list, out) {
+    if (!Array.isArray(out) || out.length !== list.length) { var e = new Error('ai-shape'); throw e; }
+    for (var i = 0; i < list.length; i++) {
+      var src = String(list[i] == null ? '' : list[i]), v = String(out[i] == null ? '' : out[i]).trim();
+      if (src.trim() && !v) { var e2 = new Error('ai-empty'); throw e2; }
+      if (!codesKept(src, v)) { var e3 = new Error('ai-code'); throw e3; }
+      out[i] = v;
+    }
+    return out;
+  }
+  function tryChatProvider(p, list, lg) {
+    if (!p || !p.url || !p.model) {
+      var ec = new Error('ai-config'); ec.retry = false;
+      return Promise.reject(ec);
+    }
+    var prompt = translationPrompt(list, lg);
+    var body = { model: p.model, temperature: 0, stream: false, messages: [{ role: 'user', content: prompt }] };
+    return chatHttp(chatUrl(p.url), body, p.key || '', p.timeout || 60000).then(function (res) {
+      if (!res) throw new Error('ai-empty');
+      if (res.status === 401 || res.status === 403) { var e = new Error('ai-key'); e.key = true; e.status = res.status; throw e; }
+      if (res.status === 429) { var q = new Error('ai-429'); q.quota = true; q.status = 429; throw q; }
+      if (res.status !== 200) { var h = new Error('ai-' + res.status); h.status = res.status; throw h; }
+      var txt = chatText(res.data);
+      if (!txt) throw new Error('ai-empty');
+      var arr = validateTranslated(list, parseTranslated(txt));
+      return tagResult(arr, { model: p.model, provider: p.id || p.provider || '', source: 'ai', via: '' });
+    });
+  }
+  function tryLocalQwen(plan, list, lg) {
+    var lc = plan && plan.local || {};
+    var urls = (Array.isArray(lc.urls) ? lc.urls : []).filter(function (u) { return /^http:\/\/127\.0\.0\.1:18234\//i.test(String(u || '')); });
+    if (!urls.length) { var ne = new Error('ai-config'); ne.retry = false; return Promise.reject(ne); }
+    var i = 0, last = null;
+    var next = function () {
+      if (i >= urls.length) return Promise.reject(last || new Error('network'));
+      var prov = { id: 'qwen-local', provider: 'vscode-local', url: urls[i++], model: 'qwen3.5-9b', key: '', timeout: lc.timeout || 90000 };
+      return tryChatProvider(prov, list, lg).then(function (out) {
+        return tagResult(out, { model: 'qwen3.5-9b', provider: 'qwen-local', source: 'ai', engine: 'vscode-qwen', via: 'local' });
+      }, function (e) { last = e; return next(); });
+    };
+    return next();
+  }
+  function isAndroid() {
+    var pl = root.falcon && root.falcon.platform;
+    if (pl === 'android') return true;
+    if (pl === 'desktop') return false;
+    return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+  }
+  var LAN_SEQ = 0;
+  function lanHttpCall(method, url, body, ms, key) {
+    var L = root.FalconLan;
+    if (!L || typeof L.lanHttp !== 'function') return Promise.resolve({ status: 0, body: '' });
+    return new Promise(function (resolve) {
+      var id = 'ft' + (++LAN_SEQ) + '_' + Date.now(), done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve({ status: 0, body: 'timeout' }); } }, (Number(ms) || 20000) + 3000);
+      var wrap = root.__falconLanCb;
+      if (!wrap || !wrap.__ft) {
+        var orig = wrap;
+        var w = function (cid, json) {
+          var f = w.__wait[cid];
+          if (f) { delete w.__wait[cid]; var r; try { r = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { r = { status: 0, body: String(json) }; } f(r); return; }
+          if (orig) return orig.apply(this, arguments);
+        };
+        w.__ft = true; w.__wait = {};
+        root.__falconLanCb = w; wrap = w;
+      }
+      if (!wrap || !wrap.__wait) {
+        clearTimeout(timer); resolve({ status: 0, body: 'no-callback' }); return;
+      }
+      wrap.__wait[id] = function (r) { if (!done) { done = true; clearTimeout(timer); resolve(r || { status: 0 }); } };
+      var ret;
+      try { ret = L.lanHttp(id, method, url, body, Number(ms) || 20000, String(key || '')); }
+      catch (e) { delete wrap.__wait[id]; if (!done) { done = true; clearTimeout(timer); resolve({ status: 0, body: String(e && e.message || e) }); } return; }
+      if (ret && typeof ret.then === 'function') ret.then(function (r) { if (!done) { if (wrap.__wait[id]) delete wrap.__wait[id]; done = true; clearTimeout(timer); resolve(r || { status: 0 }); } }, function (e) {
+        if (!done) { if (wrap.__wait[id]) delete wrap.__wait[id]; done = true; clearTimeout(timer); resolve({ status: 0, body: String(e && e.message || e) }); }
+      });
+    });
+  }
+  function lanPairs() {
+    try {
+      var ls = root.localStorage, m = JSON.parse((ls && ls.getItem('falcon-lan-meta')) || 'null');
+      return m && Array.isArray(m.pairs) ? m.pairs : [];
+    } catch (e) { return []; }
+  }
+  // Android: Windows loopback'ine doğrudan gitmez; yalnız mevcut doğrulanmış Wi‑Fi eşleştirmesindeki bilgisayarın modelini kullanır.
+  function tryPairedComputer(plan, list, lg) {
+    var lc = plan && plan.local || {};
+    var L = root.FalconLan;
+    if (!L || typeof L.lanHttp !== 'function') { var e0 = new Error('no-pair'); e0.retry = false; return Promise.reject(e0); }
+    var pairs = lanPairs().filter(function (p) {
+      return p && p.key && p.port && Array.isArray(p.hosts) && p.hosts.length && (!p.app || p.app === 'falcon-ofis');
+    }).slice(0, 3);
+    if (!pairs.length) { var e1 = new Error('no-pair'); e1.retry = false; return Promise.reject(e1); }
+    var prompt = translationPrompt(list, lg);
+    var tries = [];
+    pairs.forEach(function (p) { p.hosts.slice(0, 2).forEach(function (h) { tries.push({ base: 'http://' + h + ':' + p.port, key: p.key }); }); });
+    var i = 0, last = null;
+    var next = function () {
+      if (i >= tries.length) return Promise.reject(last || new Error('no-pair'));
+      var t = tries[i++];
+      var body = JSON.stringify({ model: 'qwen3.5-9b', temperature: 0, stream: false, messages: [{ role: 'user', content: prompt }] });
+      return lanHttpCall('POST', t.base + '/lan/cevir', body, lc.timeout || 90000, t.key).then(function (r) {
+        var status = Number(r && r.status) || 0;
+        var j = r && r.body; if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
+        if (status !== 200 || !j) { last = new Error('ai-' + (status || 'lan')); if (status) last.status = status; return next(); }
+        if (j.ok === false) { last = new Error('ai-' + (j.error || 'lan')); return next(); }
+        var txt = chatText(j.data || j);
+        if (!txt) { last = new Error('ai-empty'); return next(); }
+        try {
+          var arr = validateTranslated(list, parseTranslated(txt));
+          return tagResult(arr, { model: 'qwen3.5-9b', provider: 'qwen-local', source: 'ai', engine: 'vscode-qwen', via: 'lan' });
+        } catch (e) { last = e; return next(); }
+      }, function (e) { last = e; return next(); });
+    };
+    return next();
+  }
+  function translateOnDevice(list, lg) {
+    var Y = root.FCYZ;
+    if (!Y || !Y.available || !Y.available()) { var e0 = new Error('fc-unavailable'); e0.retry = true; return Promise.reject(e0); }
+    return Promise.resolve(Y.ready('mt')).then(function (ok) {
+      if (ok) return true;
+      return Promise.resolve(Y.ready('llm')).then(function (ok2) { return !!ok2; }, function () { return false; });
+    }).then(function (ok) {
+      if (!ok) { var e1 = new Error('fc-not-ready'); e1.retry = true; throw e1; }
+      var out = [], i = 0, fails = 0, engines = [], last = null;
+      var step = function () {
+        if (i >= list.length) {
+          if (fails && fails === list.length) throw last || new Error('fc-failed');
+          return tagResult(out, { source: 'offline', via: 'yz', engine: engines.join(', '), failed: fails });
+        }
+        var s = String(list[i++] || '');
+        if (!s.trim()) { out.push(s); return step(); }
+        return Promise.resolve(Y.translate(s, 'auto', lg)).then(function (r) {
+          var v = r && r.text != null ? String(r.text).trim() : '';
+          if (r && r.engine && engines.indexOf(r.engine) < 0) engines.push(r.engine);
+          if (v) out.push(v); else { out.push(s); fails++; }
+          return step();
+        }, function (err) { last = err; fails++; out.push(s); return step(); });
+      };
+      return step();
+    });
+  }
+  // v1.86: fatura ürün adı çevirisi. Sıra: seçili izinli çevrimiçi model → varsayılan DeepSeek → çevrimiçi Qwen →
+  // yetkili VS Code yerel qwen3.5-9b (Windows 127.0.0.1:18234; Android'de yalnız doğrulanmış eşleştirme üzerinden) → hazır cihaz içi FCYZ.
+  function translate(list, lg) {
+    if (!list || !list.length) return Promise.resolve([]);
+    if (!{ en: 1, ar: 1, tr: 1 }[lg]) return Promise.resolve(list.slice());
+    var attempts = [];
+    var note = function (provider, model, err, ok) { attempts.push(ok ? { provider: provider, model: model || '', ok: true, code: 'ok', retryable: false } : errInfo(provider, model, err)); };
+    var finish = function (res) {
+      if (res && typeof res === 'object') { try { Object.defineProperty(res, 'attempts', { value: attempts, enumerable: false, configurable: true, writable: true }); } catch (e) {} }
+      return res;
+    };
+    var unavailable = function (last) {
+      var label = attempts.map(function (a) { return a.provider + (a.model ? '[' + a.model + ']' : '') + ':' + a.code; }).join(' -> ');
+      var e = new Error('ERR_TRANSLATE_UNAVAILABLE ' + label);
+      e.code = 'ERR_TRANSLATE_UNAVAILABLE'; e.attempts = attempts; e.retry = true; e.retryable = true;
+      if (last && last.timeout) e.timeout = true;
+      return e;
+    };
+    return resolveTranslationPlan().then(function (plan) {
+      var online = plan.onlineAllowed === false ? [] : (Array.isArray(plan.onlineOrder) ? plan.onlineOrder : (Array.isArray(plan.online) ? plan.online : []));
+      var p = Promise.resolve(null);
+      online.forEach(function (prov) {
+        p = p.then(function (r) {
+          if (r) return r;
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) { var oe = new Error('offline'); oe.net = true; note(prov.id || prov.provider, prov.model, oe, false); return null; }
+          return tryChatProvider(prov, list, lg).then(function (out) { note(prov.id || prov.provider, prov.model, null, true); return out; }, function (err) { note(prov.id || prov.provider, prov.model, err, false); return null; });
+        });
+      });
+      return p.then(function (r) {
+        if (r) return r;
+        var lm = plan.local && plan.local.model || 'qwen3.5-9b';
+        var localP = isAndroid() ? tryPairedComputer(plan, list, lg) : tryLocalQwen(plan, list, lg);
+        return localP.then(function (out) { note('qwen-local', lm, null, true); return out; }, function (err) { note('qwen-local', lm, err, false); return null; });
+      });
+    }, function (e) { note('providers', '', e, false); return null; }).then(function (res) {
+      if (res) return finish(res);
+      return translateOnDevice(list, lg).then(function (out) { note('on-device', out && out.engine || 'FCYZ', null, true); return finish(out); }, function (err) { note('on-device', 'FCYZ', err, false); throw unavailable(err); });
+    }).catch(function (e) { if (e && e.code === 'ERR_TRANSLATE_UNAVAILABLE') throw e; throw unavailable(e); });
+  }
+  function translationPrompt(list, lg) {
+    var LN = { en: 'English', ar: 'Arabic (Modern Standard, as used on official commercial invoices)', tr: 'Turkish' }[lg];
+    if (!LN || !list || !list.length) return '';
+    return ['Translate each product / service name from a commercial invoice into ' + LN + '.',
+      'Rules: use the standard formal technical terminology of the electrical, electronics, automotive, aviation and machine-tool / tooling industries (ISO and manufacturer catalogue language, not everyday language).',
+      'Machine-tool terms (Turkish → English): döner punta = Live Center; takma uçlu = with Interchangeable Tips; punta ucu = Center Tip; gövde = Body; anahtar (ANHT.) = Wrench; dış çap tutucu = OD Turning Tool Holder; iç çap tutucu = ID Boring Tool Holder; delik kater = Boring Bar; delik kater soketi / kovanı = Boring Bar Sleeve; DKT = Boring Bar Holder; UDT = U-Drill Holder; pens = Collet; mandren / ayna = Chuck; kılavuz = Tap; kısa = Short. In Arabic use the equivalent formal Modern Standard Arabic technical terms (e.g. ذنبة دوّارة, حامل قضيب التجويف, جلبة قضيب التجويف).',
+      'Expand Turkish abbreviations into full terms (e.g. "TAK.UC" = takma uçlu, "4UC" = 4 tips, "ANHT." = wrench). Keep Morse-taper codes such as "MK5" exactly as written (the app converts them itself).',
+      'Keep model numbers, part numbers, codes, brand names, sizes, voltages, currents and units (e.g. "LP-12-C04PE-02-001", "GX-16", "SE2600M", "BMT55", "CUTEX-160A-B/MC_BMT55", "Ø40 H60", "D40 d12", "19mm", "6-36V", "200A", "2NO+2NC", "PNP", "NC") exactly as written.',
+      'Do not add or drop information. Return ONLY a JSON array of strings, same length and order as the input.'].concat(glossaryLines(list, lg)).concat(['Input:', JSON.stringify(list)]).join('\n');
   }
   // v1.77: adlarda geçen ve Falcon teknik sözlüğünde bulunan terimler yapay zekâya ZORUNLU terim listesi olarak verilir
   // (yapay zekâ ile çevrimdışı çeviri aynı resmî terimleri kullanır; yanlış / günlük dil karşılık engellenir)
@@ -1366,18 +1760,12 @@
       g.map(function (x) { return '- ' + x[0] + ' => ' + x[1]; }).join('\n')];
   }
   function translateAi(list, lg) {
-    var LN = { en: 'English', ar: 'Arabic (Modern Standard, as used on official commercial invoices)', tr: 'Turkish' }[lg];
-    if (!LN || !list || !list.length) return Promise.resolve(list || []);
+    var prompt = translationPrompt(list, lg);
+    if (!prompt) return Promise.resolve(list || []);
     return Promise.all([setting('ai_gemini_key'), setting('ai_mode')]).then(function (r) {
       var key = r[0].trim();
       if (!key || r[1] === 'local') { var e = new Error('no-ai'); e.skip = true; throw e; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { var e2 = new Error('offline'); e2.net = true; throw e2; }
-      var prompt = ['Translate each product / service name from a commercial invoice into ' + LN + '.',
-        'Rules: use the standard formal technical terminology of the electrical, electronics, automotive, aviation and machine-tool / tooling industries (ISO and manufacturer catalogue language, not everyday language).',
-        'Machine-tool terms (Turkish → English): döner punta = Live Center; takma uçlu = with Interchangeable Tips; punta ucu = Center Tip; gövde = Body; anahtar (ANHT.) = Wrench; dış çap tutucu = OD Turning Tool Holder; iç çap tutucu = ID Boring Tool Holder; delik kater = Boring Bar; delik kater soketi / kovanı = Boring Bar Sleeve; DKT = Boring Bar Holder; UDT = U-Drill Holder; pens = Collet; mandren / ayna = Chuck; kılavuz = Tap; kısa = Short. In Arabic use the equivalent formal Modern Standard Arabic technical terms (e.g. ذنبة دوّارة, حامل قضيب التجويف, جلبة قضيب التجويف).',
-        'Expand Turkish abbreviations into full terms (e.g. "TAK.UC" = takma uçlu, "4UC" = 4 tips, "ANHT." = wrench). Keep Morse-taper codes such as "MK5" exactly as written (the app converts them itself).',
-        'Keep model numbers, part numbers, codes, brand names, sizes, voltages, currents and units (e.g. "LP-12-C04PE-02-001", "GX-16", "SE2600M", "BMT55", "CUTEX-160A-B/MC_BMT55", "Ø40 H60", "D40 d12", "19mm", "6-36V", "200A", "2NO+2NC", "PNP", "NC") exactly as written.',
-        'Do not add or drop information. Return ONLY a JSON array of strings, same length and order as the input.'].concat(glossaryLines(list, lg)).concat(['Input:', JSON.stringify(list)]).join('\n');
       var body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
       // en güçlü model önce (kullanıcı kuralı); gecikirse arayüz çevrimdışı çeviriyle devam eder, bu çeviri gelince önizleme güncellenir
       return models(key).then(function (ms) {
@@ -1392,7 +1780,7 @@
             var txt = parts.map(function (p) { return p.text || ''; }).join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
             var a; try { a = JSON.parse(txt.slice(txt.indexOf('['), txt.lastIndexOf(']') + 1)); } catch (e) { last = e; return next(); }
             if (!Array.isArray(a) || a.length !== list.length) { last = new Error('ai-shape'); return next(); }
-            return a.map(function (x) { return String(x == null ? '' : x); });
+            return tagResult(a.map(function (x) { return String(x == null ? '' : x); }), { model: m, provider: 'gemini', source: 'ai' });
           }, function (e) { if (e && e.timeout) { last = e; return next(); } throw e; });
         };
         return next();

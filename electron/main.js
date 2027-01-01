@@ -797,15 +797,24 @@ function registerIpc() {
   // v1.42: soru botu. Pencere (CSP) dış adreslere bağlanamadığı için yapay zekâ isteği buradan gider; yalnızca Gemini adresi.
   // v1.61.2: süre isteğe göre (10–300 sn); zaman aşımı "timeout" olarak bildirilir (bağlantı yok sanılmasın)
   handle('ai:request', async (_e, { url, body, key, timeout } = {}) => {
-    if (typeof url !== 'string' || !url.startsWith('https://generativelanguage.googleapis.com/')) throw new Error('ERR_AI_URL');
+    let parsed;
+    try { parsed = new URL(String(url || '')); } catch (_) { throw new Error('ERR_AI_URL'); }
+    if (parsed.username || parsed.password) throw new Error('ERR_AI_URL');
+    const gemini = parsed.protocol === 'https:' && parsed.hostname === 'generativelanguage.googleapis.com';
+    const online = parsed.protocol === 'https:' && ['api.blackrock.build', 'api.deepseek.com', 'dashscope.aliyuncs.com', 'api.openai.com', 'api.groq.com'].includes(parsed.hostname);
+    const loopback = parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1' && parsed.port === '18234' && /^\/v1\//.test(parsed.pathname);
+    if (!gemini && !online && !loopback) throw new Error('ERR_AI_URL');
     const ctrl = new AbortController();
     const ms = Math.min(300000, Math.max(10000, Number(timeout) || 90000));
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, ms);
     try {
-      const res = await fetch(url, {
+      const headers = { 'Content-Type': 'application/json' };
+      if (gemini) headers['x-goog-api-key'] = String(key || '');
+      else if (key) headers.Authorization = 'Bearer ' + String(key);
+      const res = await fetch(parsed.toString(), {
         method: body ? 'POST' : 'GET',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': String(key || '') },
+        headers,
         body: body ? JSON.stringify(body) : undefined,
         signal: ctrl.signal,
       });
@@ -830,6 +839,22 @@ function registerIpc() {
   }
   handle('ai:invoiceLocal', (_event, input) => readLocalInvoice(studioConfig(), input));
   handle('ai:assistantLocal', (_event, input) => answerLocalAssistant(studioConfig(), input));
+  handle('ai:vscodeModels', () => {
+    try {
+      const file = path.join(app.getPath('appData'), 'Code', 'User', 'chatLanguageModels.json');
+      const list = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+      if (!Array.isArray(list)) return [];
+      return list.map((entry) => ({
+        name: String(entry && entry.name || ''),
+        vendor: String(entry && entry.vendor || ''),
+        models: (Array.isArray(entry && entry.models) ? entry.models : [])
+          .filter((m) => m && m.id && m.url)
+          .map((m) => ({ id: String(m.id), url: String(m.url) })),
+      }));
+    } catch (_) {
+      return [];
+    }
+  });
   ipcMain.handle('settings:get', (_e, key) => {
     if (!OPEN_SETTINGS.includes(key)) locked();
     return database.get('SELECT value FROM settings WHERE key = ?', [key])?.value ?? null;

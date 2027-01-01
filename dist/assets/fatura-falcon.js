@@ -1968,6 +1968,21 @@
     var required = source.match(/\b(?:[A-Z]{2,}\d*[A-Z]*|[A-Z]+[a-z]*\d+[A-Za-z0-9]*|[\d.]+\s?(?:Gbps|Mbps|GHz|MHz|GB|TB)|[A-Z]+[A-Z0-9]*(?:-[A-Z0-9]+)+|[A-Z][a-z]+[A-Z][A-Za-z0-9]+)\b/g) || [];
     return translated && required.every(function (part) { return translated.includes(part); }) ? translated : source;
   }
+  function aiTexts(out) {
+    var metaOf = function (o) {
+      var model = o.model || o.modelId || '';
+      if (typeof model === 'object' && model) model = model.id || model.name || '';
+      return { model: model ? String(model) : '', engine: typeof o.engine === 'string' ? o.engine : '',
+        via: o.via ? String(o.via) : '', provider: o.provider ? String(o.provider) : '',
+        source: o.source ? String(o.source) : '', attempts: Array.isArray(o.attempts) ? o.attempts : null, retry: !!o.retry };
+    };
+    if (Array.isArray(out)) { var am = metaOf(out); am.list = out; return am; }
+    if (!out || typeof out !== 'object') return null;
+    var list = Array.isArray(out.list) ? out.list : Array.isArray(out.items) ? out.items : Array.isArray(out.names) ? out.names : Array.isArray(out.translations) ? out.translations : Array.isArray(out.texts) ? out.texts : Array.isArray(out.result) ? out.result : Array.isArray(out.data) ? out.data : null;
+    if (!list) return null;
+    var m = metaOf(out); m.list = list;
+    return m;
+  }
   function translateNames(list, lg, onLate, mixed) {
     var uniq = list.filter(function (x, i) { return list.indexOf(x) === i; });
     if (lg === 'tr' && !mixed) { var id = {}; uniq.forEach(function (x) { id[x] = x; }); return Promise.resolve({ map: id, src: 'same' }); }
@@ -1977,26 +1992,44 @@
       uniq.forEach(function (x) { if (uu[x] == null) technical[x] = technicalName(x, lg); });
       var miss = uniq.filter(function (x) { return technical[x] == null && c[x] == null && uu[x] == null; });
       uniq.forEach(function (x) { if (uu[x] != null) user[x] = 1; });
-      var done = function (src) { var map = {}; uniq.forEach(function (x) { map[x] = uu[x] ?? technical[x] ?? c[x] ?? x; }); return { map: map, src: src, user: user }; };
-      if (!miss.length) return done(uniq.some(function (x) { return technical[x] != null; }) ? 'offline' : 'ai');
+      var done = function (src, meta) { var map = {}; uniq.forEach(function (x) { map[x] = uu[x] ?? technical[x] ?? c[x] ?? x; }); return Object.assign({ map: map, src: src, user: user }, meta || {}); };
+      if (!miss.length) return done(uniq.some(function (x) { return technical[x] != null; }) ? 'offline' : 'ai', { via: uniq.some(function (x) { return technical[x] != null; }) ? 'dict' : '' });
       var ai = window.FalconFaturaPdf && window.FalconFaturaPdf.translate;
       var aiP = ai ? Promise.resolve(ai(miss, lg)) : Promise.reject(new Error('no-ai'));
       var keep = function (arr) { miss.forEach(function (x, i) { var v = aiCheck(x, String(arr[i] == null ? '' : arr[i]).trim(), lg); if (v) c[x] = v; }); cache[lg] = c; nameCache(cache); };
-      var offline = function (pending) {
+      var offlineOk = function (ok) {
+        // cihaz içi (FCYZ) çevirisi: önbelleğe yazılmaz; çevrimiçi gelince yeniden denenebilir
+        var own = {};
+        if (ok && ok.list) miss.forEach(function (x, i) { var v = aiCheck(x, String(ok.list[i] == null ? '' : ok.list[i]).trim(), lg); if (v) own[x] = v; });
+        var map = {}; uniq.forEach(function (x) { map[x] = uu[x] ?? technical[x] ?? c[x] ?? own[x] ?? x; });
+        var r = { map: map, src: 'offline', via: ok && ok.via || 'yz', engine: ok && ok.engine || '', model: ok && ok.model || '', pending: false, left: [], user: user };
+        if (ok && ok.attempts) r.attempts = ok.attempts;
+        return r;
+      };
+      var offline = function (pending, err) {
         // çevrimdışı çeviri önbelleğe yazılmaz (internet gelince yapay zekâ ile yeniden çevrilir)
         return offlineNames(miss, lg, mixed).then(function (o) {
           var map = {}; uniq.forEach(function (x) { map[x] = uu[x] ?? technical[x] ?? c[x] ?? o.map[x] ?? x; });
-          return { map: map, src: 'offline', via: o.via, pending: !!pending, left: o.left || [], user: user };
+          var r = { map: map, src: 'offline', via: o.via, engine: o.engine || '', pending: !!pending, left: o.left || [], user: user };
+          if (err) { r.error = String(err.code || err.message || 'error').slice(0, 80); r.retry = true; r.retryable = err.retryable !== false; if (Array.isArray(err.attempts)) r.attempts = err.attempts; }
+          return r;
         });
       };
+      var aiMeta = function (ok, extra) { return Object.assign({ model: ok.model || '', engine: ok.engine || '', via: ok.via || '', provider: ok.provider || '' }, extra || {}); };
       var timer = null;
       var fast = new Promise(function (ok) { timer = setTimeout(function () { ok('slow'); }, NM_FAST); });
-      return Promise.race([aiP.then(function (arr) { return { arr: arr }; }, function (e) { return { err: e }; }), fast]).then(function (w) {
+      return Promise.race([aiP.then(function (out) { return { out: out }; }, function (e) { return { err: e }; }), fast]).then(function (w) {
         clearTimeout(timer);
-        if (w && w.arr) { keep(w.arr); return done('ai'); }
-        if (w && w.err) return offline(false);
+        var ok = w && w.out !== undefined ? aiTexts(w.out) : null;
+        if (ok && ok.source === 'offline') return offlineOk(ok);
+        if (ok) { keep(ok.list); return done('ai', aiMeta(ok)); }
+        if (w && (w.err || w.out !== undefined)) return offline(false, w.err);
         // yapay zekâ gecikti: çevrimdışıyla devam, yapay zekâ gelince güncelle
-        aiP.then(function (arr) { keep(arr); if (onLate) try { onLate(done('ai')); } catch (e) {} }, function () {});
+        aiP.then(function (out) {
+          var late = aiTexts(out); if (!late) return;
+          if (late.source === 'offline') { if (onLate) try { onLate(offlineOk(late)); } catch (e) {} return; }
+          keep(late.list); if (onLate) try { onLate(done('ai', aiMeta(late))); } catch (e) {}
+        }, function () {});
         return offline(true);
       });
     });

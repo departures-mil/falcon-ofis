@@ -141,6 +141,25 @@ async function handle(req, res) {
       const data = phoneCache().part(url.searchParams.get('ad'), url.searchParams.get('bas'), url.searchParams.get('uzun'));
       return send(res, data ? 200 : 404, data ? { ok: true, data } : { ok: false });
     }
+    // v1.86: eşleşmiş telefon yalnız yetkili VS Code yerel qwen3.5-9b çalıştırıcısını (127.0.0.1:18234) kullanabilir
+    if (url.pathname === '/lan/cevir' && req.method === 'POST') {
+      let p;
+      try { p = JSON.parse((await readBody(req)).toString('utf8')); } catch (e) { return send(res, 400, { ok: false, error: 'json' }); }
+      if (!p || !Array.isArray(p.messages) || !p.messages.length || p.messages.length > 8 || (p.model && p.model !== 'qwen3.5-9b')) return send(res, 400, { ok: false, error: 'messages' });
+      const messages = p.messages.map((m) => ({ role: String(m && m.role || 'user').slice(0, 20), content: String(m && m.content || '').slice(0, 500000) })).filter((m) => m.content);
+      if (!messages.length) return send(res, 400, { ok: false, error: 'messages' });
+      try {
+        const r = await fetch('http://127.0.0.1:18234/v1/chat/completions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(90000),
+          body: JSON.stringify({ model: 'qwen3.5-9b', temperature: 0, stream: false, messages }),
+        });
+        let data = null;
+        try { data = await r.json(); } catch (e) { data = null; }
+        return send(res, 200, r.ok && data ? { ok: true, data } : { ok: false, error: 'qwen-unavailable', status: r.status });
+      } catch (e) {
+        return send(res, 200, { ok: false, error: 'qwen-unavailable' });
+      }
+    }
     if (url.pathname === '/lan/sync' && req.method === 'POST') {
       let p;
       try { p = JSON.parse((await readBody(req)).toString('utf8')); } catch (e) { return send(res, 400, { ok: false, error: 'json' }); }
